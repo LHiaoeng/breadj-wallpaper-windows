@@ -1,0 +1,247 @@
+<Page
+    x:Class="Lively.UI.WinUI.Views.Pages.OnlineWallpaperView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:customconverters="using:Lively.UI.WinUI.Helpers.Converters"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    Background="{ThemeResource ApplicationPageBackgroundThemeBrush}"
+    mc:Ignorable="d">
+
+    <Page.Resources>
+        <customconverters:BooleanToVisibilityConverter x:Key="VisibilityConverter" />
+    </Page.Resources>
+
+    <Grid>
+        <Grid
+            Visibility="{Binding IsDetailVisible, Converter={StaticResource VisibilityConverter}, ConverterParameter=Reverse}"
+            RowSpacing="8">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <Grid ColumnSpacing="8" Padding="8,4">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock
+                    x:Uid="OnlineWallpaperTitle"
+                    VerticalAlignment="Center"
+                    Style="{ThemeResource TitleTextBlockStyle}" />
+                <TextBox
+                    x:Name="SearchBox"
+                    x:Uid="OnlineWallpaperSearch"
+                    Grid.Column="1"
+                    Text="{Binding SearchText, Mode=TwoWay}"
+                    VerticalAlignment="Center"
+                    KeyDown="SearchBox_KeyDown" />
+                <Button
+                    x:Uid="OnlineWallpaperSearchButton"
+                    Grid.Column="2"
+                    VerticalAlignment="Center"
+                    Click="SearchButton_Click" />
+                <ComboBox
+                    x:Name="TypeFilter"
+                    x:Uid="OnlineWallpaperFilter"
+                    Grid.Column="3"
+                    MinWidth="130"
+                    SelectedIndex="0"
+                    SelectionChanged="TypeFilter_SelectionChanged"
+                    VerticalAlignment="Center">
+                    <ComboBoxItem x:Uid="OnlineWallpaperFilterAll" Tag="all" />
+                    <ComboBoxItem x:Uid="OnlineWallpaperFilterImages" Tag="1" />
+                    <ComboBoxItem x:Uid="OnlineWallpaperFilterVideos" Tag="2" />
+                </ComboBox>
+                <Button
+                    x:Uid="OnlineWallpaperRefresh"
+                    Grid.Column="4"
+                    VerticalAlignment="Center"
+                    Click="RefreshButton_Click" />
+            </Grid>
+
+            <GridView
+                x:Name="WallpaperGrid"
+                Grid.Row="1"
+                IsItemClickEnabled="True"
+                ItemClick="WallpaperGrid_ItemClick"
+                ItemsSource="{Binding Wallpapers}"
+                SelectionMode="None">
+                <GridView.ItemTemplate>
+                    <DataTemplate>
+                        <Grid
+                            Width="260"
+                            Height="188"
+                            AutomationProperties.Name="{Binding Title}">
+                            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
+                            <TextBlock
+                                x:Uid="OnlineWallpaperCoverMissing"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                Visibility="{Binding IsCoverMissing, Converter={StaticResource VisibilityConverter}}" />
+                            <Image
+                                ImageFailed="CoverImage_ImageFailed"
+                                Source="{Binding PosterImage}"
+                                Stretch="UniformToFill" />
+                            <Border
+                                VerticalAlignment="Bottom"
+                                Background="{ThemeResource SystemControlAcrylicElementBrush}"
+                                Padding="10,6">
+                                <StackPanel Spacing="2">
+                                    <TextBlock
+                                        MaxLines="1"
+                                        Style="{ThemeResource BodyTextBlockStyle}"
+                                        Text="{Binding Title}"
+                                        TextTrimming="CharacterEllipsis" />
+                                    <TextBlock
+                                        Foreground="{ThemeResource SystemControlPageTextBaseMediumBrush}"
+                                        Style="{ThemeResource CaptionTextBlockStyle}"
+                                        Text="{Binding TypeName}" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </DataTemplate>
+                </GridView.ItemTemplate>
+                <GridView.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <ItemsWrapGrid Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                </GridView.ItemsPanel>
+            </GridView>
+
+            <Grid Grid.Row="2" ColumnSpacing="12" Padding="8,4">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock
+                    Text="{Binding StatusText}"
+                    VerticalAlignment="Center"
+                    AutomationProperties.LiveSetting="Polite" />
+                <Button
+                    x:Uid="OnlineWallpaperLoadMore"
+                    Grid.Column="1"
+                    IsEnabled="{Binding CanLoadMore}"
+                    Visibility="{Binding HasMore, Converter={StaticResource VisibilityConverter}}"
+                    Click="LoadMoreButton_Click" />
+            </Grid>
+        </Grid>
+
+        <Grid
+            Visibility="{Binding IsDetailVisible, Converter={StaticResource VisibilityConverter}}"
+            RowSpacing="10">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Padding="8,4">
+                <Button x:Uid="OnlineWallpaperBack" Click="BackButton_Click" />
+                <TextBlock
+                    Grid.Column="1"
+                    Style="{ThemeResource TitleTextBlockStyle}"
+                    Text="{Binding SelectedWallpaper.Title}"
+                    TextTrimming="CharacterEllipsis"
+                    VerticalAlignment="Center" />
+            </Grid>
+
+            <Grid
+                Grid.Row="1"
+                ColumnSpacing="18"
+                Padding="8"
+                ColumnDefinitions="1.2*,*">
+                <Border
+                    CornerRadius="8"
+                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
+                    <Grid>
+                        <Image
+                            x:Name="DetailImage"
+                            ImageFailed="DetailImage_ImageFailed"
+                            Source="{Binding SelectedWallpaper.DetailImage}"
+                            Stretch="Uniform" />
+                        <Image
+                            ImageFailed="DetailPoster_ImageFailed"
+                            Source="{Binding SelectedWallpaper.PosterImage}"
+                            Stretch="Uniform"
+                            Visibility="{Binding SelectedWallpaper.IsVideoPosterVisible, Converter={StaticResource VisibilityConverter}}" />
+                        <TextBlock
+                            x:Uid="OnlineWallpaperNoPreview"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Visibility="{Binding SelectedWallpaper.IsPreviewUnavailableVisible, Converter={StaticResource VisibilityConverter}}" />
+                        <MediaPlayerElement
+                            x:Name="VideoPreview"
+                            AreTransportControlsEnabled="True"
+                            AutoPlay="False"
+                            PosterSource="{Binding SelectedWallpaper.PosterImage}"
+                            Stretch="Uniform"
+                            Visibility="{Binding SelectedWallpaper.IsVideoPlayerVisible, Converter={StaticResource VisibilityConverter}}" />
+                        <Button
+                            x:Uid="OnlineWallpaperPlay"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Bottom"
+                            Margin="12"
+                            Visibility="{Binding SelectedWallpaper.CanStartVideo, Converter={StaticResource VisibilityConverter}}"
+                            Click="PlayVideoButton_Click" />
+                        <ProgressRing
+                            IsActive="{Binding IsDetailLoading}"
+                            IsIndeterminate="True"
+                            Width="36"
+                            Height="36"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center" />
+                    </Grid>
+                </Border>
+
+                <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="10" Padding="4">
+                        <TextBlock
+                            Style="{ThemeResource SubtitleTextBlockStyle}"
+                            Text="{Binding SelectedWallpaper.TypeName}" />
+                        <TextBlock
+                            Text="{Binding SelectedWallpaper.Description}"
+                            TextWrapping="Wrap"
+                            Visibility="{Binding SelectedWallpaper.HasDescription, Converter={StaticResource VisibilityConverter}}" />
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <TextBlock x:Uid="OnlineWallpaperSourceLabel" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding SelectedWallpaper.SourceName}" />
+                        </StackPanel>
+                        <StackPanel
+                            Orientation="Horizontal"
+                            Spacing="6"
+                            Visibility="{Binding SelectedWallpaper.HasCopyright, Converter={StaticResource VisibilityConverter}}">
+                            <TextBlock x:Uid="OnlineWallpaperCopyrightLabel" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding SelectedWallpaper.Copyright}" />
+                            <HyperlinkButton
+                                x:Uid="OnlineWallpaperCopyrightLink"
+                                NavigateUri="{Binding SelectedWallpaper.CopyrightLink}"
+                                Visibility="{Binding SelectedWallpaper.CopyrightLink, Converter={StaticResource VisibilityConverter}}" />
+                        </StackPanel>
+                        <StackPanel
+                            Orientation="Horizontal"
+                            Spacing="6"
+                            Visibility="{Binding SelectedWallpaper.HasLaunchTime, Converter={StaticResource VisibilityConverter}}">
+                            <TextBlock x:Uid="OnlineWallpaperLaunchTimeLabel" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding SelectedWallpaper.LaunchTime}" />
+                        </StackPanel>
+                        <HyperlinkButton
+                            x:Uid="OnlineWallpaperTitleLink"
+                            NavigateUri="{Binding SelectedWallpaper.TitleLink}"
+                            Visibility="{Binding SelectedWallpaper.TitleLink, Converter={StaticResource VisibilityConverter}}" />
+                        <TextBlock
+                            Text="{Binding DetailStatusText}"
+                            TextWrapping="Wrap"
+                            AutomationProperties.LiveSetting="Polite" />
+                        <TextBlock
+                            Text="{Binding SelectedWallpaper.PreviewError}"
+                            TextWrapping="Wrap"
+                            AutomationProperties.LiveSetting="Polite" />
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+        </Grid>
+    </Grid>
+</Page>

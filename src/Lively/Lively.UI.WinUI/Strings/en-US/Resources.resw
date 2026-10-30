@@ -1298,4 +1298,40 @@ If still not working, close &amp; start Lively again/restart windows.
   <data name="RestartWallpaperAfterLockscreen.Header" xml:space="preserve">
     <value>Restart wallpaper when returning from lock screen</value>
   </data>
+  <data name="OnlineWallpaperNavigationItem" xml:space="preserve"><value>Online wallpapers</value></data>
+  <data name="OnlineWallpaperTitle/Text" xml:space="preserve"><value>Online wallpapers</value></data>
+  <data name="OnlineWallpaperSearch/PlaceholderText" xml:space="preserve"><value>Search titles</value></data>
+  <data name="OnlineWallpaperSearchButton/Content" xml:space="preserve"><value>Search</value></data>
+  <data name="OnlineWallpaperFilterAll/Content" xml:space="preserve"><value>All</value></data>
+  <data name="OnlineWallpaperFilterImages/Content" xml:space="preserve"><value>Images</value></data>
+  <data name="OnlineWallpaperFilterVideos/Content" xml:space="preserve"><value>Videos</value></data>
+  <data name="OnlineWallpaperRefresh/Content" xml:space="preserve"><value>Refresh</value></data>
+  <data name="OnlineWallpaperCoverMissing/Text" xml:space="preserve"><value>Cover unavailable</value></data>
+  <data name="OnlineWallpaperLoadMore/Content" xml:space="preserve"><value>Load more</value></data>
+  <data name="OnlineWallpaperBack/Content" xml:space="preserve"><value>Back</value></data>
+  <data name="OnlineWallpaperPlay/Content" xml:space="preserve"><value>Play preview</value></data>
+  <data name="OnlineWallpaperNoPreview/Text" xml:space="preserve"><value>Preview unavailable</value></data>
+  <data name="OnlineWallpaperSourceLabel/Text" xml:space="preserve"><value>Source:</value></data>
+  <data name="OnlineWallpaperCopyrightLabel/Text" xml:space="preserve"><value>Copyright:</value></data>
+  <data name="OnlineWallpaperCopyrightLink/Content" xml:space="preserve"><value>Open link</value></data>
+  <data name="OnlineWallpaperLaunchTimeLabel/Text" xml:space="preserve"><value>Available since:</value></data>
+  <data name="OnlineWallpaperTitleLink/Content" xml:space="preserve"><value>Open source page</value></data>
+  <data name="OnlineWallpaperLoading" xml:space="preserve"><value>Loading wallpapers…</value></data>
+  <data name="OnlineWallpaperDetailLoading" xml:space="preserve"><value>Checking availability…</value></data>
+  <data name="OnlineWallpaperUnavailable" xml:space="preserve"><value>This wallpaper is no longer publicly available.</value></data>
+  <data name="OnlineWallpaperEmpty" xml:space="preserve"><value>No wallpapers match these filters.</value></data>
+  <data name="OnlineWallpaperNoMore" xml:space="preserve"><value>No more wallpapers.</value></data>
+  <data name="OnlineWallpaperRefreshFailed" xml:space="preserve"><value>Refresh failed. Showing the previous results. {0}</value></data>
+  <data name="OnlineWallpaperHttpError" xml:space="preserve"><value>Request failed: {0}</value></data>
+  <data name="OnlineWallpaperFormatError" xml:space="preserve"><value>The wallpaper service returned invalid data.</value></data>
+  <data name="OnlineWallpaperBusinessError" xml:space="preserve"><value>Wallpaper service error: {0}</value></data>
+  <data name="OnlineWallpaperTimeoutError" xml:space="preserve"><value>The request timed out.</value></data>
+  <data name="OnlineWallpaperPreviewFailed" xml:space="preserve"><value>Preview could not be loaded.</value></data>
+  <data name="OnlineWallpaperUntitled" xml:space="preserve"><value>Untitled wallpaper</value></data>
+  <data name="OnlineWallpaperTypeImage" xml:space="preserve"><value>Image</value></data>
+  <data name="OnlineWallpaperTypeVideo" xml:space="preserve"><value>Video</value></data>
+  <data name="OnlineWallpaperUnsupportedType" xml:space="preserve"><value>Unsupported media type</value></data>
+  <data name="OnlineWallpaperSourceLeague" xml:space="preserve"><value>League of Legends</value></data>
+  <data name="OnlineWallpaperSourceBing" xml:space="preserve"><value>Bing</value></data>
+  <data name="OnlineWallpaperSourceUnknown" xml:space="preserve"><value>Other source</value></data>
 </root>

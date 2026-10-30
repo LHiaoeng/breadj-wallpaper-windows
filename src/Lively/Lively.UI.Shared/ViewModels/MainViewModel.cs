@@ -258,6 +258,7 @@ namespace Lively.UI.Shared.ViewModels
             {
                 ContentPageType.library => false,
                 ContentPageType.gallery => false,
+                ContentPageType.onlineWallpapers => false,
                 ContentPageType.appupdate => false,
                 ContentPageType.settingsGeneral => true,
                 ContentPageType.settingsPerformance => true,
@@ -580,7 +581,7 @@ namespace Lively.UI.Shared.ViewModels
         {
             return [
                 new() { Name = GetPageName(ContentPageType.library), Glyph = "\uE8A9", PageType = ContentPageType.library},
-                new() { Name = GetPageName(ContentPageType.gallery), Glyph = "\uE719", PageType = ContentPageType.gallery },
+                new() { Name = GetPageName(ContentPageType.onlineWallpapers), Glyph = "\uE774", PageType = ContentPageType.onlineWallpapers },
                 new()
                 {
                     Name = GetPageName(ContentPageType.appupdate),
@@ -605,6 +606,7 @@ namespace Lively.UI.Shared.ViewModels
             {
                 ContentPageType.library => i18n.GetString("TitleLibrary"),
                 ContentPageType.gallery => i18n.GetString("TitleGallery"),
+                ContentPageType.onlineWallpapers => i18n.GetString("OnlineWallpaperNavigationItem"),
                 ContentPageType.appupdate => i18n.GetString("TitleUpdates"),
                 ContentPageType.settingsGeneral => i18n.GetString("TitleGeneral"),
                 ContentPageType.settingsPerformance => i18n.GetString("TitlePerformance"),

@@ -100,6 +100,7 @@
     <None Remove="Views\Pages\HelpView.xaml" />
     <None Remove="Views\Pages\LibraryAboutView.xaml" />
     <None Remove="Views\Pages\LoginView.xaml" />
+    <None Remove="Views\Pages\OnlineWallpaperView.xaml" />
     <None Remove="Views\Pages\PatreonSupportersView.xaml" />
     <None Remove="Views\Pages\ScreensaverLayoutView.xaml" />
     <None Remove="Views\Pages\SettingsGeneralView.xaml" />
@@ -162,6 +163,9 @@
   </ItemGroup>
   <ItemGroup>
     <Page Update="Views\Pages\ControlPanel\ControlPanelView.xaml">
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Update="Views\Pages\OnlineWallpaperView.xaml">
       <Generator>MSBuild:Compile</Generator>
     </Page>
   </ItemGroup>
