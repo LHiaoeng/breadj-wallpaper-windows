@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>光影壁纸 · 客户端交互原型</title>
+<style>
+  :root { font: 15px/1.5 "Segoe UI", "Microsoft YaHei", sans-serif; color: #20232a; background: #eef1f5; }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  button, select { font: inherit; }
+  button { cursor: pointer; border: 1px solid #cbd2dc; border-radius: 5px; background: white; color: inherit; padding: 7px 12px; }
+  button:hover { border-color: #0067c0; }
+  button:disabled { opacity: .45; cursor: default; }
+  button.primary { background: #0067c0; color: white; border-color: #0067c0; }
+  button.link { border: 0; background: transparent; color: #0067c0; padding: 4px 6px; }
+  .app { max-width: 1190px; margin: 24px auto; background: #f9fafc; min-height: 680px; border: 1px solid #d5dae2; box-shadow: 0 12px 35px #1b304022; }
+  .titlebar { height: 48px; display: flex; align-items: center; gap: 12px; padding: 0 18px; background: #f4f6f9; border-bottom: 1px solid #dce1e8; }
+  .logo { color: #0067c0; font-size: 21px; }
+  .titlebar small { margin-left: auto; color: #687484; }
+  nav { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding: 10px 18px; border-bottom: 1px solid #dce1e8; }
+  nav button.active { background: #e5f1fc; border-color: #b4d6f6; color: #005a9e; }
+  nav .spacer { flex: 1; }
+  .content { padding: 22px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 18px; margin: 0 0 12px; }
+  h3 { font-size: 15px; margin: 14px 0 7px; }
+  p { margin: 5px 0 12px; }
+  .muted { color: #667487; }
+  .notice { padding: 11px 14px; margin: 14px 0; border-left: 3px solid #0067c0; background: #eaf4fd; }
+  .notice.warn { border-color: #b45f00; background: #fff4e5; }
+  .toolbar, .actions, .scenario-steps { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .toolbar { margin: 16px 0; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 14px; }
+  .card { border: 1px solid #d6dce5; background: white; border-radius: 6px; overflow: hidden; }
+  .art { height: 122px; display: grid; place-items: center; color: white; font-size: 28px; letter-spacing: .08em; }
+  .art.a { background: linear-gradient(135deg,#185679,#6fb5bc); }
+  .art.b { background: linear-gradient(135deg,#272e59,#bd7988); }
+  .art.c { background: linear-gradient(135deg,#657184,#bbc1ca); }
+  .card .meta { padding: 11px; }
+  .card strong { display: block; }
+  .tag { color: #667487; font-size: 13px; }
+  .detail { display: grid; grid-template-columns: minmax(200px, 1.2fr) minmax(260px, 1fr); gap: 22px; }
+  .detail .art { height: 250px; border-radius: 6px; }
+  .panel { background: white; border: 1px solid #d6dce5; border-radius: 6px; padding: 16px; margin-bottom: 13px; }
+  .layout { display: grid; grid-template-columns: 1fr 330px; gap: 18px; }
+  .screens { display: flex; gap: 10px; margin: 10px 0 16px; }
+  .screens button { width: 115px; height: 75px; }
+  .screens button.active { border: 2px solid #0067c0; background: #eaf4fd; }
+  .status-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(175px,1fr)); gap: 8px; }
+  .status-grid div { border: 1px solid #e0e5eb; border-radius: 5px; padding: 8px; background: #fafbfd; }
+  .status-grid b { display: block; font-size: 12px; color: #617082; }
+  .workbench { max-width: 1190px; margin: 18px auto 36px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .workbench .panel { margin: 0; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+  .tabs button.active { background: #0067c0; color: white; }
+  .scenario-steps button.current { outline: 2px solid #0067c0; }
+  .scenario-steps button.done { background: #e4f3e9; }
+  .full { grid-column: 1 / -1; }
+  @media(max-width:780px) { .app { margin: 0; } .layout,.detail,.workbench { grid-template-columns: 1fr; } .workbench { margin: 12px; } .full { grid-column: auto; } }
+</style>
+</head>
+<body>
+<main class="app">
+  <div class="titlebar"><span class="logo">▣</span><strong>光影壁纸</strong><small>可操作原型 · 假数据 · 无网络请求</small></div>
+  <nav id="nav"></nav>
+  <div class="content" id="view"></div>
+</main>
+<section class="workbench" aria-label="原型控制台">
+  <div class="panel full"><h2>这份原型要回答什么？</h2><p>独立“在线壁纸”入口与本地库、收藏及账号入口怎样衔接？当登录、内容可用性和下载状态发生变化时，用户接下来该看到和操作什么？上方模拟客户端，下方可以按情境体验或自由触发异常。此处所有账号、媒体、下载和桌面状态都是内存中的模拟数据；刷新页面即重置。</p></div>
+  <div class="panel"><h2>按情境体验</h2><div class="tabs" id="tabs"></div><p id="scenario-description"></p><div class="scenario-steps" id="scenario-steps"></div></div>
+  <div class="panel"><h2>自由触发</h2><div class="actions" id="free-actions"></div></div>
+  <div class="panel full"><h2>当前完整状态</h2><div class="status-grid" id="state"></div><p class="muted" id="last-change"></p></div>
+</section>
+<script>
+// Pure interaction model. The page below only dispatches actions and renders its result.
+const wallpapers = {
+  coast: { title: '海岸晨光', type: '图片', art: 'a', mark: '☀' },
+  city: { title: '城市夜色', type: '视频', art: 'b', mark: '◈' },
+  mist: { title: '山间薄雾', type: '图片', art: 'c', mark: '△' }
+};
+const initial = () => ({
+  page: 'online', selected: 'coast', account: null, auth: 'guest', loginOpen: false,
+  pendingFavorite: null, favorites: { alice: ['mist'], bob: ['city'] },
+  available: { coast: true, city: true, mist: false },
+  local: [], download: { id: null, status: '无', progress: 0, afterSet: false },
+  online: true, screen: '1', arrangement: '单独', desktop: { '1': '原有壁纸', '2': '原有壁纸' },
+  message: '选择卡片或下方情境开始体验。'
+});
+function resumeFavorite(s) {
+  if (!s.pendingFavorite) return s;
+  const id = s.pendingFavorite;
+  s.pendingFavorite = null;
+  if (!s.available[id]) { s.message = '登录后重新核验：这张壁纸已不可用，未加入收藏。'; return s; }
+  if (!s.online) { s.message = '当前离线，收藏未保存。'; return s; }
+  const list = s.favorites[s.account];
+  if (!list.includes(id)) list.unshift(id);
+  s.selected = id;
+  s.message = '已登录并重新核验，仅续接这一次收藏。';
+  return s;
+}
+function reduce(state, action) {
+  const s = structuredClone(state);
+  const id = action.id || s.selected;
+  switch (action.type) {
+    case 'NAV':
+      s.page = action.page;
+      if (action.page === 'local' && s.local.length && !s.local.includes(s.selected)) s.selected = s.local[0];
+      s.message = `已打开${{online:'在线壁纸',local:'本地库',favorites:'我的收藏',account:'账号'}[action.page]}。`;
+      break;
+    case 'SELECT': s.selected = id; s.page = 'detail'; s.message = `已打开“${wallpapers[id].title}”详情。`; break;
+    case 'FAVORITE': {
+      if (!s.account || s.auth === 'expired') { s.pendingFavorite = id; s.loginOpen = true; s.page = 'account'; s.message = '收藏需要用户账号。登录成功后会重新核验并只续接这一次。'; break; }
+      if (s.auth === 'change') { s.pendingFavorite = id; s.page = 'account'; s.message = '请先修改临时密码；此前不能保存收藏。'; break; }
+      if (!s.online) { s.message = '当前离线，收藏未保存，也不会排队。'; break; }
+      if (!s.available[id]) { s.message = '这张壁纸已不可用，不能新增收藏。'; break; }
+      const list = s.favorites[s.account];
+      if (!list.includes(id)) list.unshift(id);
+      s.message = '收藏已保存到当前账号。'; break;
+    }
+    case 'UNFAVORITE': {
+      if (!s.account || s.auth !== 'ready') { s.message = '请先登录以管理收藏。'; break; }
+      if (!s.online) { s.message = '当前离线，取消收藏未提交。'; break; }
+      s.favorites[s.account] = s.favorites[s.account].filter(x => x !== id);
+      s.message = '已取消收藏；本机文件未删除。'; break;
+    }
+    case 'LOGIN_OPEN': s.loginOpen = true; s.page = 'account'; s.message = '模拟打开独立的普通用户系统浏览器登录入口。'; break;
+    case 'LOGIN_CANCEL': s.loginOpen = false; s.pendingFavorite = null; s.message = '已取消登录；待续接的收藏已丢弃。'; break;
+    case 'LOGIN':
+      if (!s.loginOpen) { s.message = '先打开登录入口。'; break; }
+      s.account = action.account; s.auth = action.temporary ? 'change' : 'ready'; s.loginOpen = false; s.page = 'account';
+      s.message = action.temporary ? '模拟首次登录：必须先修改临时密码，收藏暂不可用。' : `已以${action.account}登录。`;
+      if (s.auth === 'ready') resumeFavorite(s);
+      break;
+    case 'CHANGE_PASSWORD':
+      if (s.auth !== 'change') { s.message = '当前没有待修改的临时密码。'; break; }
+      s.auth = 'ready'; s.message = '模拟改密成功：旧临时授权已撤销，并重新取得正常授权。'; resumeFavorite(s); break;
+    case 'EXPIRE': s.auth = 'expired'; s.pendingFavorite = null; s.page = 'account'; s.message = '本机授权失效。云端收藏隐藏；公开壁纸和本地文件仍可使用。'; break;
+    case 'SWITCH': s.account = null; s.auth = 'guest'; s.loginOpen = true; s.pendingFavorite = null; s.page = 'account'; s.message = '旧账号收藏和待续接操作已清除；模拟打开浏览器切换账号。'; break;
+    case 'LOGOUT': s.account = null; s.auth = 'guest'; s.loginOpen = false; s.pendingFavorite = null; s.page = 'online'; s.message = '已退出并清除本机私有视图；本地壁纸仍保留。'; break;
+    case 'AVAILABILITY': s.available[id] = action.value; s.message = action.value ? '模拟内容重新上架。' : '模拟内容下架：收藏仍可识别和取消，远端媒体不可使用。'; break;
+    case 'ONLINE': s.online = action.value; s.message = action.value ? '已模拟联网。' : '已模拟断网；本地文件仍可设置。'; break;
+    case 'DOWNLOAD':
+      if (s.local.includes(id)) { s.message = '已有有效本地副本，直接复用；无需重复下载。'; if (action.afterSet) s.page = 'local'; break; }
+      if (!s.available[id]) { s.message = '下载前核验失败：内容已不可用。'; break; }
+      if (!s.online) { s.message = '当前离线，无法下载。'; break; }
+      if (s.download.status === '下载中' && s.download.id === id) { s.message = '已复用同一在途下载任务。'; break; }
+      s.download = { id, status: '下载中', progress: 0, afterSet: !!action.afterSet }; s.message = action.afterSet ? '下载中；完成导入后还需确认桌面设置结果。' : '下载中；不会自动改变桌面。'; break;
+    case 'PROGRESS':
+      if (s.download.status !== '下载中') { s.message = '当前没有进行中的下载。'; break; }
+      s.download.progress = 60; s.message = '模拟已接收部分媒体，尚未导入本地库。'; break;
+    case 'DOWNLOAD_FAIL':
+      if (s.download.status !== '下载中') { s.message = '当前没有进行中的下载。'; break; }
+      s.download.status = '失败'; s.message = `模拟${action.reason || '下载'}失败；未标为已下载，可重试。`; break;
+    case 'DOWNLOAD_CANCEL':
+      if (s.download.status !== '下载中') { s.message = '当前没有进行中的下载。'; break; }
+      s.download.status = '已取消'; s.message = '已取消并清理临时下载；本地库未增加条目。'; break;
+    case 'RETRY':
+      if (!['失败','已取消'].includes(s.download.status)) { s.message = '当前没有可重试的下载。'; break; }
+      if (!s.online || !s.available[s.download.id]) { s.message = '目前无法重试：请先联网并确认内容可用。'; break; }
+      s.download.status = '下载中'; s.download.progress = 0; s.message = '重新开始下载。'; break;
+    case 'IMPORT':
+      if (s.download.status !== '下载中') { s.message = '请先完成下载。'; break; }
+      if (!s.local.includes(s.download.id)) s.local.push(s.download.id);
+      s.selected = s.download.id; s.download.status = '已导入'; s.download.progress = 100; s.page = 'local';
+      s.message = s.download.afterSet ? '已导入本地库；请选择屏幕并确认设置桌面。' : '已导入本地库；桌面保持不变。'; break;
+    case 'DELETE_LOCAL': s.local = s.local.filter(x => x !== id); s.message = '已移除本地文件；账号收藏保持不变。'; break;
+    case 'SCREEN': s.screen = action.screen; s.message = `已选择显示器 ${action.screen}。`; break;
+    case 'ARRANGEMENT': s.arrangement = action.value; s.message = `已选择${action.value}布局。`; break;
+    case 'SET':
+      if (!s.local.includes(id)) { s.message = '请先下载并导入，或从本地库选择有效文件。'; break; }
+      if (action.fail) { s.message = '模拟桌面核心设置失败；已下载状态不变，桌面未改变。'; break; }
+      if (s.arrangement === '单独') s.desktop[s.screen] = wallpapers[id].title;
+      else { s.desktop['1'] = wallpapers[id].title; s.desktop['2'] = wallpapers[id].title; }
+      s.message = `桌面核心模拟成功：${s.arrangement === '单独' ? `显示器 ${s.screen}` : `两台显示器（${s.arrangement}）`}已设置。`; break;
+    default: s.message = '未识别的操作。';
+  }
+  return s;
+}
+
+let state = initial();
+let scenario = 0;
+let step = 0;
+const scenarios = [
+  { name: '游客收藏续接', description: '游客从在线卡片收藏，经独立登录入口回来后，重新核验并只收藏一次。', steps: [
+    ['打开海岸详情',{type:'SELECT',id:'coast'}],['点收藏',{type:'FAVORITE',id:'coast'}],['模拟登录 Alice',{type:'LOGIN',account:'alice'}],['查看我的收藏',{type:'NAV',page:'favorites'}] ] },
+  { name: '首次改密', description: '管理员交付临时密码后的首次登录。改密前收藏受阻，改密后撤销临时授权并继续。', steps: [
+    ['打开海岸详情',{type:'SELECT',id:'coast'}],['点收藏',{type:'FAVORITE',id:'coast'}],['模拟临时密码登录',{type:'LOGIN',account:'alice',temporary:true}],['完成改密与再授权',{type:'CHANGE_PASSWORD'}] ] },
+  { name: '登录后下架', description: '游客发起收藏后内容下架。登录后重新核验应阻止收藏，不应使用失效媒体。', steps: [
+    ['打开海岸详情',{type:'SELECT',id:'coast'}],['点收藏',{type:'FAVORITE',id:'coast'}],['模拟下架',{type:'AVAILABILITY',id:'coast',value:false}],['模拟登录 Alice',{type:'LOGIN',account:'alice'}] ] },
+  { name: '失效与换号', description: 'Alice 的收藏和 Bob 的收藏必须隔离；失效后公开内容和本地文件仍可用。', steps: [
+    ['打开登录入口',{type:'LOGIN_OPEN'}],['模拟登录 Alice',{type:'LOGIN',account:'alice'}],['模拟授权失效',{type:'EXPIRE'}],['切换账号',{type:'SWITCH'}],['模拟登录 Bob',{type:'LOGIN',account:'bob'}],['查看 Bob 收藏',{type:'NAV',page:'favorites'}] ] },
+  { name: '不可用收藏', description: 'Alice 曾收藏的山间薄雾已下架，保留标题和取消入口；取消收藏不删除本机文件。', steps: [
+    ['打开登录入口',{type:'LOGIN_OPEN'}],['模拟登录 Alice',{type:'LOGIN',account:'alice'}],['查看我的收藏',{type:'NAV',page:'favorites'}],['取消山间薄雾收藏',{type:'UNFAVORITE',id:'mist'}] ] },
+  { name: '下载失败重试', description: '游客直接使用公开壁纸。下载失败不产生已下载假状态；重试导入后再选屏幕设置。', steps: [
+    ['打开海岸详情',{type:'SELECT',id:'coast'}],['下载并设为壁纸',{type:'DOWNLOAD',id:'coast',afterSet:true}],['模拟磁盘不足',{type:'DOWNLOAD_FAIL',reason:'磁盘空间不足'}],['重试',{type:'RETRY'}],['完成下载与导入',{type:'IMPORT'}],['选择显示器 2',{type:'SCREEN',screen:'2'}],['设置桌面',{type:'SET',id:'coast'}] ] },
+  { name: '本地与云端独立', description: '下载不等于收藏；退出、下架、断网后，本机有效文件仍可使用。', steps: [
+    ['下载城市夜色',{type:'DOWNLOAD',id:'city'}],['完成导入',{type:'IMPORT'}],['模拟下架',{type:'AVAILABILITY',id:'city',value:false}],['模拟断网',{type:'ONLINE',value:false}],['选择跨屏布局',{type:'ARRANGEMENT',value:'跨屏'}],['设置桌面',{type:'SET',id:'city'}] ] }
+];
+function dispatch(action) { state = reduce(state, action); render(); }
+function button(label, action, cls = '') { return `<button class="${cls}" data-action='${JSON.stringify(action)}'>${label}</button>`; }
+function card(id, unavailable = false) {
+  const w = wallpapers[id];
+  return `<div class="card"><div class="art ${w.art}">${w.mark}</div><div class="meta"><strong>${w.title}</strong><span class="tag">${w.type}${unavailable ? ' · 不可用' : ''}${state.local.includes(id) ? ' · 已下载' : ''}</span><div>${button('查看详情',{type:'SELECT',id})}</div></div></div>`;
+}
+function render() {
+  document.getElementById('nav').innerHTML = [
+    ['local','本地库'],['online','在线壁纸'],['favorites','我的收藏']
+  ].map(([page,label]) => button(label,{type:'NAV',page},state.page === page ? 'active' : '')).join('') + `<span class="spacer"></span>${button(state.auth === 'ready' ? `账号：${state.account}` : '账号 / 登录',{type:'NAV',page:'account'},state.page === 'account' ? 'active' : '')}`;
+  const visibleFavorites = state.auth === 'ready' ? state.favorites[state.account] : [];
+  const current = wallpapers[state.selected];
+  let html = '';
+  if (state.page === 'online') html = `<h1>在线壁纸</h1><p class="muted">公开目录 · 游客可浏览、下载和设置 · 收藏需要账号</p><div class="toolbar"><span>搜索与类型筛选在正式版沿用现有目录契约。本原型展示状态，不请求服务器。</span></div><div class="cards">${Object.keys(wallpapers).filter(id => state.available[id]).map(id => card(id)).join('')}</div>`;
+  if (state.page === 'favorites') {
+    html = '<h1>我的收藏</h1>';
+    if (state.auth !== 'ready') html += `<div class="notice warn">${state.auth === 'change' ? '请先修改临时密码。' : '需要登录才能查看账号收藏。'} 公开壁纸和本地库仍可用。</div>${button('前往账号',{type:'NAV',page:'account'},'primary')}`;
+    else {
+      html += `<p class="muted">${state.account} 的默认收藏列表 · 按最近收藏排序</p>`;
+      html += visibleFavorites.length ? `<div class="cards">${visibleFavorites.map(id => `<div>${card(id,!state.available[id])}<div class="actions" style="margin-top:6px">${button('取消收藏',{type:'UNFAVORITE',id})}</div></div>`).join('')}</div>` : '<div class="notice">还没有收藏。取消收藏不会删除本地文件。</div>';
+    }
+  }
+  if (state.page === 'detail') html = `<h1>${current.title}</h1><div class="detail"><div class="art ${current.art}">${current.mark}</div><div><p>${current.type} · ${state.available[state.selected] ? '公开可用' : '已下架，不提供远端媒体'}</p><p class="muted">示意详情：沿用标题、类型、描述与来源的显示习惯。此处没有真实媒体链接。</p><div class="actions">${state.available[state.selected] ? button('收藏',{type:'FAVORITE',id:state.selected}) + button('下载到本地',{type:'DOWNLOAD',id:state.selected}) + button('下载并设为壁纸',{type:'DOWNLOAD',id:state.selected,afterSet:true},'primary') : ''}${state.local.includes(state.selected) ? button('使用本地文件',{type:'NAV',page:'local'}) : ''}</div></div></div>`;
+  if (state.page === 'local') html = `<h1>本地库</h1><p class="muted">保留现有本地库和“设置壁纸”路径；账号退出、收藏变化和内容下架不自动删除有效文件。</p><div class="cards">${state.local.length ? state.local.map(id => card(id,!state.available[id])).join('') : '<div class="panel">尚无来自在线壁纸的本地文件。</div>'}</div>${state.local.length ? `<h3>设置桌面 · ${current.title}</h3><p>选择显示器与布局，模拟现有屏幕选择交互。</p><div class="screens">${['1','2'].map(x=>button(`显示器 ${x}`,{type:'SCREEN',screen:x},state.screen===x?'active':'')).join('')}</div><div class="actions">${['单独','跨屏','复制'].map(x=>button(x,{type:'ARRANGEMENT',value:x},state.arrangement===x?'active':'')).join('')}${button('确认设置',{type:'SET',id:state.selected},'primary')}${button('模拟设置失败',{type:'SET',id:state.selected,fail:true})}${button('删除本地文件',{type:'DELETE_LOCAL',id:state.selected})}</div>` : ''}`;
+  if (state.page === 'account') html = `<h1>账号</h1>${state.auth === 'guest' || state.auth === 'expired' ? `<div class="notice">${state.auth === 'expired' ? '授权已失效，请重新登录。' : '登录只用于收藏等个人数据。'} 首版账号由管理员开通；此处不会接收真实凭据。</div>${state.loginOpen ? `<p>已模拟打开独立普通用户系统浏览器入口。请选择模拟结果：</p><div class="actions">${button('以 Alice 登录',{type:'LOGIN',account:'alice'},'primary')}${button('以 Bob 登录',{type:'LOGIN',account:'bob'})}${button('以临时密码首次登录',{type:'LOGIN',account:'alice',temporary:true})}${button('取消登录',{type:'LOGIN_CANCEL'})}</div>` : button('打开登录入口',{type:'LOGIN_OPEN'},'primary')}` : state.auth === 'change' ? `<div class="notice warn">首次登录必须修改临时密码；收藏等私有操作暂不可用。</div>${button('模拟完成改密与再授权',{type:'CHANGE_PASSWORD'},'primary')}` : `<div class="panel"><strong>当前账号：${state.account}</strong><p>云端收藏仅属于此账号。此处不显示真实密码或令牌。</p><div class="actions">${button('查看我的收藏',{type:'NAV',page:'favorites'})}${button('切换账号',{type:'SWITCH'})}${button('退出登录',{type:'LOGOUT'})}</div></div>`}`;
+  document.getElementById('view').innerHTML = html + `<div class="notice ${/失败|不可用|失效|下架|离线|断网|取消/.test(state.message)?'warn':''}" role="status">${state.message}</div>`;
+  document.getElementById('tabs').innerHTML = scenarios.map((x,i)=>`<button data-scenario="${i}" class="${i===scenario?'active':''}">${x.name}</button>`).join('');
+  document.getElementById('scenario-description').textContent = scenarios[scenario].description;
+  document.getElementById('scenario-steps').innerHTML = scenarios[scenario].steps.map(([label,action],i)=>`<button data-step="${i}" class="${i<step?'done':i===step?'current':''}" ${i!==step?'disabled':''}>${i+1}. ${label}</button>`).join('') + `<button data-reset="1">重新开始此情境</button>`;
+  const free = [
+    ['打开登录入口',{type:'LOGIN_OPEN'}],['授权失效',{type:'EXPIRE'}],['切换账号',{type:'SWITCH'}],['退出',{type:'LOGOUT'}],
+    ['下架当前壁纸',{type:'AVAILABILITY',value:false}],['重新上架',{type:'AVAILABILITY',value:true}],
+    ['断网',{type:'ONLINE',value:false}],['联网',{type:'ONLINE',value:true}],
+    ['收藏当前壁纸',{type:'FAVORITE'}],['取消收藏',{type:'UNFAVORITE'}],
+    ['下载当前壁纸',{type:'DOWNLOAD'}],['模拟下载进度',{type:'PROGRESS'}],['模拟下载失败',{type:'DOWNLOAD_FAIL'}],['取消下载',{type:'DOWNLOAD_CANCEL'}],['重试下载',{type:'RETRY'}],['完成导入',{type:'IMPORT'}]
+  ];
+  document.getElementById('free-actions').innerHTML = free.map(([label,action])=>button(label,action)).join('');
+  const fields = [
+    ['页面', {online:'在线壁纸',local:'本地库',favorites:'我的收藏',detail:'壁纸详情',account:'账号'}[state.page]],
+    ['账号 / 授权', `${state.account || '游客'} / ${{guest:'未登录',change:'待首次改密',ready:'正常',expired:'已失效'}[state.auth]}`],
+    ['浏览器入口',state.loginOpen?'模拟打开':'关闭'],['待续接收藏',state.pendingFavorite?wallpapers[state.pendingFavorite].title:'无'],
+    ['当前壁纸',current.title],['公开可用',state.available[state.selected]?'是':'否'],
+    ['账号收藏',state.auth==='ready'?visibleFavorites.map(id=>wallpapers[id].title).join('、')||'空':'隐藏'],
+    ['本地文件',state.local.map(id=>wallpapers[id].title).join('、')||'无'],
+    ['下载任务',`${state.download.id?wallpapers[state.download.id].title:'无'} / ${state.download.status}${state.download.status==='下载中'?' / '+state.download.progress+'%':''}`],
+    ['网络',state.online?'联网':'离线'],['屏幕与布局',`${state.screen} / ${state.arrangement}`],
+    ['当前桌面',`1: ${state.desktop['1']}；2: ${state.desktop['2']}`]
+  ];
+  document.getElementById('state').innerHTML = fields.map(([label,value])=>`<div><b>${label}</b>${value}</div>`).join('');
+  document.getElementById('last-change').textContent = `最近结果：${state.message}`;
+}
+document.addEventListener('click', event => {
+  const target = event.target.closest('button'); if (!target) return;
+  if (target.dataset.scenario !== undefined) { scenario = Number(target.dataset.scenario); state = initial(); step = 0; render(); return; }
+  if (target.dataset.reset) { state = initial(); step = 0; render(); return; }
+  if (target.dataset.step !== undefined) { const n = Number(target.dataset.step); if (n === step) { step++; dispatch(scenarios[scenario].steps[n][1]); } return; }
+  if (target.dataset.action) dispatch(JSON.parse(target.dataset.action));
+});
+render();
+</script>
+</body>
+</html>
