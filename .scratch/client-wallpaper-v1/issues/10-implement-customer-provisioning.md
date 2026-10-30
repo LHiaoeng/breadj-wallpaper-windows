@@ -44,3 +44,7 @@ Status: resolved
 - 未把菜单权限 SQL 应用到共享开发库；因此没有在管理前端浏览器中执行开通操作或展示临时密码。避免对真实账号/共享账号数据写入。前端已完成类型检查、lint 和生产构建；后端完整 HTTP 流程已用隔离持久层验证。
 - 集成测试使用测试专用 `OpaqueTokenIntrospector` 验证实际服务端权限表达式和 SYSTEM/CUSTOMER 边界；未验证正式 OAuth Token 的权限装载映射。测试 Redis 配置指向本机 DB 15，未单独证明 Redis 数据隔离。
 - 未部署正式环境；Windows 登录及首次改密客户端链路不属于本票范围。
+
+## Comments
+
+- 2026-10-31：用户在已执行菜单脚本的本地管理端发现“普通用户管理”误挂在“系统用户”下，打开后仍显示系统用户页。根因是原脚本按 `system:user:read` 的 `parent_id` 取父节点，而该权限是“系统用户”菜单下的按钮。后端提交 `71dbd25578ee9b8c298079fb04c09b5eabb78204` 改为按 `system/user/SysUserPage` 菜单取同级父节点，并支持重新执行脚本修复既有记录。本地 `breadj` 库只更新 `sys_menu.id=990501` 的 `parent_id`（`100100 → 100000`）；只读复查确认与系统用户菜单同级、路径为 `/system/customer`、`ROLE_ADMIN` 授权仍为 1 条。尚未在用户浏览器中确认刷新后的页面。
