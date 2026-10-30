@@ -22,7 +22,7 @@ Status: claimed
 
 - 前置票 10 已完成；三个项目均沿用 `codex/client-wallpaper-v1`。
 - Code-review 基点：Windows `ed521d1d126a4a407d9a02fa6dcbee5cd832ef86`；后端 `bd9b1d2e1b97ff739a26d8495bcc6ae4f79882cd`；管理前端 `94eeff75182839f0ed1608eb01d03ace93ce1e32`。
-- 后端提交：`2ac94f6356bcf169cccac0740df1812b8fa1ff12`；管理前端提交：`b91cc66439f91081d45b225b80c9ce32e901c56d`；Windows 实现提交待记录。
+- Windows 提交：`8f8d01606563304406d078f86590833c01df41bf`；后端提交：`2ac94f6356bcf169cccac0740df1812b8fa1ff12`；管理前端提交：`b91cc66439f91081d45b225b80c9ce32e901c56d`。
 - 后端隔离数据库 HTTP/兼容回归通过：`mvn.cmd -q -pl admin '-Dtest=CustomerProvisioningHttpTest,PublicClientRenewalJdbcTest,ClientAccountBoundaryTest,ClientAuthenticationCompatibilityTest' '-Dclient.m0.databaseConfig=src/main/resources/application-dev.yml' test`（42 个测试，0 失败）；`mvn.cmd -q -pl admin '-DskipTests' package` 通过。覆盖客户真实 HTTP 登录、PKCE、动态回调端口、临时权限、改密撤销和重授权，并发一次性消费、管理员认证兼容及敏感日志检查。
 - 管理前端 `pnpm.cmd run build` 通过（包含类型检查；有现存大 chunk 警告）。Windows Debug/x64 全解决方案构建通过；输出含现存包安全提示、nullable 与 source-generator 警告。
 - 安全与标准复审完成；发现的问题已修复。后端 session 消费锁为 JVM 内锁；若后端扩展为多实例，需换成共享的原子消费。
