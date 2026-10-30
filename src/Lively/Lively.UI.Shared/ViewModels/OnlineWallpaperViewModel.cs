@@ -7,7 +7,6 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
-using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -267,8 +266,6 @@ namespace Lively.UI.Shared.ViewModels
         {
             if (exception is OperationCanceledException)
                 return resources.GetString("OnlineWallpaperTimeoutError");
-            if (exception is HttpRequestException)
-                return string.Format(CultureInfo.CurrentCulture, resources.GetString("OnlineWallpaperHttpError"), exception.Message);
             if (exception is FormatException || exception is JsonException)
                 return resources.GetString("OnlineWallpaperFormatError");
             if (exception is InvalidOperationException)
