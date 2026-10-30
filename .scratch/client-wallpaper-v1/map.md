@@ -24,6 +24,7 @@ Labels: wayfinder:map
 - [核实账号安全候选与三端账号管理的真实接入边界](issues/01-research-account-boundaries.md)：续期及资源边界已有候选，账号管理、首次改密和三端完整联调仍有缺口。
 - [核实公开目录与 Windows 本地使用的可复用契约](issues/02-research-catalog-local-seams.md)：目录可复用，收藏需新增真实业务；媒体下载应衔接本地导入，不能使用图库 ZIP 安装。
 - [确定 M0 登录与普通用户账号操作方案](issues/03-decide-account-route.md)：独立普通用户管理与登录入口；实际使用按设备滚动延长至六个日历月，安全撤销与首次改密必须联调。
+- [确定目录、收藏与本地使用契约](issues/05-decide-data-contracts.md)：复用公开分页并补单条可用性读取；私有单列表收藏、独立本地来源关联与手动安全更新已定。
 
 ## Not yet specified
 
