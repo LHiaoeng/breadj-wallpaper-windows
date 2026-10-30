@@ -30,6 +30,7 @@ Labels: wayfinder:map
 - [核实实际使用滚动续期与撤销的最小适配边界](issues/07-research-rolling-session-feasibility.md)：候选轮换与撤销可复用；须新增授权级活动确认，并同步处理令牌到期、旧摘要保留和资源截止。[调查报告](../../research/client-wallpaper-v1/rolling-session-feasibility.md)。
 - [核实随机回调与浏览器重新认证的接入边界](issues/08-research-browser-callback-session.md)：SAS 0.4.2 已允许 loopback 动态端口；桌面退出后的身份重验及改密后再授权须加桌面专用检查，部署链仍需验证。[调查报告](../../research/client-wallpaper-v1/browser-callback-session.md)。
 - [确定首版验收环境、证据与交付顺序](issues/06-decide-release-evidence.md)：本地完整链路先验 M0 再交付 M1，所有首版功能一次性上线；双屏实机未测试明示风险，正式关键链路由用户核验后才可宣布通过。
+- [管理员开通普通用户账号](issues/10-implement-customer-provisioning.md)：独立管理页与 CUSTOMER 安全开通、一次性密码交付审计已实现；隔离 MySQL 的真实 HTTP 测试、前端构建和后端打包通过。全量后端测试仍有 2 项字典断言失败和 3 项 OAuth2 上下文错误，详见票据。
 
 ## Not yet specified
 
