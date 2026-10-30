@@ -9,6 +9,7 @@
     <Import_RootNamespace>Lively.UI.Shared</Import_RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Services\ClientAccountService.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Factories\AppThemeFactory.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Factories\AudioDeviceFactory.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Factories\IAudioDeviceFactory.cs" />
@@ -34,6 +35,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)ViewModels\LibraryAboutViewModel.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)ViewModels\LibraryViewModel.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)ViewModels\MainViewModel.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)ViewModels\ClientAccountViewModel.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)ViewModels\OnlineWallpaperItem.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)ViewModels\OnlineWallpaperViewModel.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)ViewModels\PatreonSupportersViewModel.cs" />

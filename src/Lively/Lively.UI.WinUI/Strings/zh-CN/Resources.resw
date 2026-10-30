@@ -1303,6 +1303,25 @@ Grid 网格：利用网格算法更精准地确定暂停时机</value>
     <value>从锁屏返回时重启壁纸</value>
   </data>
   <data name="OnlineWallpaperNavigationItem" xml:space="preserve"><value>在线壁纸</value></data>
+  <data name="ClientAccountNavigationItem" xml:space="preserve"><value>账号</value></data>
+  <data name="ClientAccountTitle/Text" xml:space="preserve"><value>壁纸账号</value></data>
+  <data name="ClientAccountGuest" xml:space="preserve"><value>浏览在线壁纸无需登录。</value></data>
+  <data name="ClientAccountOpeningBrowser" xml:space="preserve"><value>请在系统浏览器中完成登录。</value></data>
+  <data name="ClientAccountSignInCancelled" xml:space="preserve"><value>登录已取消。</value></data>
+  <data name="ClientAccountSignInFailed" xml:space="preserve"><value>登录失败：{0}</value></data>
+  <data name="ClientAccountPasswordsDoNotMatch" xml:space="preserve"><value>两次输入的新密码不一致。</value></data>
+  <data name="ClientAccountPasswordChangedReauthorize" xml:space="preserve"><value>密码已修改，请在浏览器中重新登录。</value></data>
+  <data name="ClientAccountSignedOut" xml:space="preserve"><value>已退出登录。</value></data>
+  <data name="ClientAccountRevokeUnconfirmed" xml:space="preserve"><value>本机凭据已清除，但服务器未确认撤销授权。</value></data>
+  <data name="ClientAccountMustChangePassword" xml:space="preserve"><value>{0} 需先修改临时密码才能继续。</value></data>
+  <data name="ClientAccountSignedIn" xml:space="preserve"><value>已登录账号：{0}</value></data>
+  <data name="ClientAccountUsername/Text" xml:space="preserve"><value>用户名</value></data>
+  <data name="ClientAccountSignIn/Content" xml:space="preserve"><value>登录</value></data>
+  <data name="ClientAccountCancel/Content" xml:space="preserve"><value>取消</value></data>
+  <data name="ClientAccountNewPasswordLabel/Text" xml:space="preserve"><value>新密码</value></data>
+  <data name="ClientAccountConfirmPasswordLabel/Text" xml:space="preserve"><value>确认新密码</value></data>
+  <data name="ClientAccountChangePassword/Content" xml:space="preserve"><value>修改密码</value></data>
+  <data name="ClientAccountSignOut/Content" xml:space="preserve"><value>退出登录</value></data>
   <data name="OnlineWallpaperTitle/Text" xml:space="preserve"><value>在线壁纸</value></data>
   <data name="OnlineWallpaperSearch/PlaceholderText" xml:space="preserve"><value>搜索标题</value></data>
   <data name="OnlineWallpaperSearchButton/Content" xml:space="preserve"><value>搜索</value></data>

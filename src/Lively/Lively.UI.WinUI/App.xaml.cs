@@ -150,6 +150,8 @@ namespace Lively.UI.WinUI
                     "https://github.com/login/oauth/authorize?client_id=bbfd46fbb54895ecee74&redirect_uri=http://127.0.0.1:43821/signin-oidc-github&scope=user:email",
                     new JsonTokenStore()))
                 .AddSingleton<WallpaperCatalogService>()
+                .AddSingleton<Lively.UI.Shared.Services.ClientAccountService>()
+                .AddSingleton<ClientAccountViewModel>()
                 .AddSingleton<LibraryViewModel>() //Storing and tracking library items.
                 .AddSingleton<OnlineWallpaperViewModel>()
                 .AddSingleton<GalleryViewModel>()
@@ -191,7 +193,9 @@ namespace Lively.UI.WinUI
                 .AddTransient<IMediaFormatConverter, MediaFormatConverter>()
                 .AddTransient<IAudioDeviceFactory, AudioDeviceFactory>()
                 //https://docs.microsoft.com/en-us/dotnet/architecture/microservices/implement-resilient-applications/use-httpclientfactory-to-implement-resilient-http-requests
-                .AddHttpClient()
+                .AddHttpClient("ClientAccount")
+                .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false })
+                .Services
                 .BuildServiceProvider();
 
             return provider;

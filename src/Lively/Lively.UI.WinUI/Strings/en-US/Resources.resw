@@ -1299,6 +1299,25 @@ If still not working, close &amp; start Lively again/restart windows.
     <value>Restart wallpaper when returning from lock screen</value>
   </data>
   <data name="OnlineWallpaperNavigationItem" xml:space="preserve"><value>Online wallpapers</value></data>
+  <data name="ClientAccountNavigationItem" xml:space="preserve"><value>Account</value></data>
+  <data name="ClientAccountTitle/Text" xml:space="preserve"><value>Wallpaper account</value></data>
+  <data name="ClientAccountGuest" xml:space="preserve"><value>Browsing online wallpapers does not require an account.</value></data>
+  <data name="ClientAccountOpeningBrowser" xml:space="preserve"><value>Complete sign-in in your browser.</value></data>
+  <data name="ClientAccountSignInCancelled" xml:space="preserve"><value>Sign-in was cancelled.</value></data>
+  <data name="ClientAccountSignInFailed" xml:space="preserve"><value>Sign-in failed: {0}</value></data>
+  <data name="ClientAccountPasswordsDoNotMatch" xml:space="preserve"><value>The new passwords do not match.</value></data>
+  <data name="ClientAccountPasswordChangedReauthorize" xml:space="preserve"><value>Password changed. Sign in again in your browser.</value></data>
+  <data name="ClientAccountSignedOut" xml:space="preserve"><value>You are signed out.</value></data>
+  <data name="ClientAccountRevokeUnconfirmed" xml:space="preserve"><value>You are signed out on this device, but the server could not confirm revocation.</value></data>
+  <data name="ClientAccountMustChangePassword" xml:space="preserve"><value>Sign in as {0} and change the temporary password to continue.</value></data>
+  <data name="ClientAccountSignedIn" xml:space="preserve"><value>Signed in as {0}.</value></data>
+  <data name="ClientAccountUsername/Text" xml:space="preserve"><value>Username</value></data>
+  <data name="ClientAccountSignIn/Content" xml:space="preserve"><value>Sign in</value></data>
+  <data name="ClientAccountCancel/Content" xml:space="preserve"><value>Cancel</value></data>
+  <data name="ClientAccountNewPasswordLabel/Text" xml:space="preserve"><value>New password</value></data>
+  <data name="ClientAccountConfirmPasswordLabel/Text" xml:space="preserve"><value>Confirm new password</value></data>
+  <data name="ClientAccountChangePassword/Content" xml:space="preserve"><value>Change password</value></data>
+  <data name="ClientAccountSignOut/Content" xml:space="preserve"><value>Sign out</value></data>
   <data name="OnlineWallpaperTitle/Text" xml:space="preserve"><value>Online wallpapers</value></data>
   <data name="OnlineWallpaperSearch/PlaceholderText" xml:space="preserve"><value>Search titles</value></data>
   <data name="OnlineWallpaperSearchButton/Content" xml:space="preserve"><value>Search</value></data>

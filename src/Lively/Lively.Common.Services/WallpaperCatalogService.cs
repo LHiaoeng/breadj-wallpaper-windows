@@ -64,7 +64,7 @@ namespace Lively.Common.Services
             }
         }
 
-        private static Uri GetApiBaseAddress()
+        public static Uri GetApiBaseAddress()
         {
             var value = Environment.GetEnvironmentVariable("LIGHT_SHADOW_WALLPAPER_API_BASE_URL");
             if (string.IsNullOrWhiteSpace(value))

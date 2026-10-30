@@ -10,6 +10,7 @@
         settingsWallpaper,
         settingsScreensaver,
         settingsSystem,
-        onlineWallpapers
+        onlineWallpapers,
+        clientAccount
     }
 }

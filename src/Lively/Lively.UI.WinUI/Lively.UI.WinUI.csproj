@@ -101,6 +101,7 @@
     <None Remove="Views\Pages\LibraryAboutView.xaml" />
     <None Remove="Views\Pages\LoginView.xaml" />
     <None Remove="Views\Pages\OnlineWallpaperView.xaml" />
+    <None Remove="Views\Pages\ClientAccountView.xaml" />
     <None Remove="Views\Pages\PatreonSupportersView.xaml" />
     <None Remove="Views\Pages\ScreensaverLayoutView.xaml" />
     <None Remove="Views\Pages\SettingsGeneralView.xaml" />
