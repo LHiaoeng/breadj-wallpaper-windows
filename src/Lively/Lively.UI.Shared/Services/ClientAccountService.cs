@@ -303,7 +303,11 @@ namespace Lively.UI.Shared.Services
 
             private static async Task RespondAsync(HttpListenerResponse response, bool accepted)
             {
-                var body = accepted ? "<html><body>Login complete. Return to Lively.</body></html>" : "<html><body>Invalid login callback.</body></html>";
+                var title = accepted ? "授权已完成" : "登录未完成";
+                var message = accepted
+                    ? "可以关闭此标签页并返回 Lively。"
+                    : "请关闭此标签页并返回 Lively 重试。";
+                var body = $"<!doctype html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>{title} - Lively</title></head><body><main><h1>{title}</h1><p>{message}</p></main></body></html>";
                 var bytes = Encoding.UTF8.GetBytes(body);
                 response.StatusCode = accepted ? 200 : 400;
                 response.ContentType = "text/html; charset=utf-8";
