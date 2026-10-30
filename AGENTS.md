@@ -34,7 +34,7 @@ msbuild src/Lively/Lively.sln /restore /p:RestorePackagesConfig=true /p:Configur
 
 ## 提交与 PR 规范
 
-Git 历史采用简短、描述性的提交标题，例如 `Fix Mpv slider serialization culture`；请沿用这一风格，每次提交聚焦一个主题。PR 应说明解决的问题与行为变化，关联相关 Issue，列出验证结果和运行依赖；界面变更应附截图。安全漏洞请按 `SECURITY.md` 中的方式报告。
+Git 提交标题使用简体中文，按 [Git Emoji 指南](https://www.ballcat.cn/guide/other/git-emoji.html#emoji-%E6%8C%87%E5%8D%97) 选择与变更类型对应的 emoji 代码，格式为 `:emoji: 简体中文祈使句摘要`，不超过 50 字，句末不加句号。例如 `:memo: 规定简体中文 Git 提交格式`。每次提交聚焦一个主题；需要补充背景时写提交正文，并在适用时引用相关 Issue 或 PR 编号。PR 应说明解决的问题与行为变化，关联相关 Issue，列出验证结果和运行依赖；界面变更应附截图。安全漏洞请按 `SECURITY.md` 中的方式报告。
 
 ## Agent skills
 
