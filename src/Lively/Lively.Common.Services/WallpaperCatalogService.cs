@@ -23,7 +23,7 @@ namespace Lively.Common.Services
 
         public async Task<WallpaperCatalogPage> GetPageAsync(int current, string title, int? type, CancellationToken cancellationToken)
         {
-            var path = $"rest/wallpaper/page?current={current.ToString(CultureInfo.InvariantCulture)}&size={PageSize}";
+            var path = $"rest/wallpaper/page?page={current.ToString(CultureInfo.InvariantCulture)}&size={PageSize}";
             if (!string.IsNullOrWhiteSpace(title))
                 path += $"&title={Uri.EscapeDataString(title)}";
             if (type.HasValue)
