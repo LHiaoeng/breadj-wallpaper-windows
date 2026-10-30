@@ -13,6 +13,7 @@ using Lively.Gallery.Client;
 using Lively.Grpc.Client;
 using Lively.Models;
 using Lively.Models.Enums;
+using Lively.UI.Shared.Services;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -45,6 +46,7 @@ namespace Lively.UI.Shared.ViewModels
         private readonly IDialogService dialogService;
         private readonly IFileService fileService;
         private readonly GalleryClient galleryClient;
+        private readonly ClientAccountService accountService;
 
         private readonly IResourceService i18n;
         private TaskCompletionSource<LibraryModel> selectionTaskCompletionSource;
@@ -58,7 +60,8 @@ namespace Lively.UI.Shared.ViewModels
             IResourceService i18n,
             IFileService fileService,
             IMediaFormatConverter mediaFormatConverter,
-            GalleryClient galleryClient)
+            GalleryClient galleryClient,
+            ClientAccountService accountService)
         {
             this.wallpaperLibraryFactory = wallpaperLibraryFactory;
             this.mediaFormatConverter = mediaFormatConverter;
@@ -69,6 +72,7 @@ namespace Lively.UI.Shared.ViewModels
             this.dispatcher = dispatcher;
             this.fileService = fileService;
             this.galleryClient = galleryClient;
+            this.accountService = accountService;
 
             this.i18n = i18n;
 
@@ -147,6 +151,7 @@ namespace Lively.UI.Shared.ViewModels
         [RelayCommand]
         private async Task LibraryClick(LibraryModel model)
         {
+            await accountService.ConfirmActiveUseAsync(CancellationToken.None);
             if (IsSelectionOnlyMode)
             {
                 selectionTaskCompletionSource?.TrySetResult(model);

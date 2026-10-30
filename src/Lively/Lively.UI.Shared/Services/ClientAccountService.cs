@@ -1,8 +1,13 @@
 using Lively.Common.Services;
+using Lively.Common;
+using Lively.Common.Helpers;
+using Lively.Common.Helpers.Storage;
+using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Sockets;
@@ -14,32 +19,65 @@ using System.Threading.Tasks;
 
 namespace Lively.UI.Shared.Services
 {
+    public enum ClientAccountSignOutResult
+    {
+        Completed,
+        RevokeUnconfirmed,
+        LocalCredentialCleanupFailed,
+        LocalCleanupAndRevokeUnconfirmed
+    }
+
     public sealed class ClientAccountService
     {
         private const string ClientId = "breadj_windows";
         private const string CallbackPath = "/oauth/callback";
         private readonly HttpClient httpClient;
         private readonly SemaphoreSlim operationGate = new SemaphoreSlim(1, 1);
+        private readonly SemaphoreSlim refreshGate = new SemaphoreSlim(1, 1);
+        private readonly SemaphoreSlim restoreGate = new SemaphoreSlim(1, 1);
+        private readonly object tokenSync = new object();
         private string accessToken;
         private string refreshToken;
+        private string username;
+        private bool passwordChangeRequired;
+        private long credentialVersion;
+        private bool restored;
 
         public ClientAccountService(IHttpClientFactory httpClientFactory)
         {
             httpClient = httpClientFactory.CreateClient("ClientAccount");
             httpClient.Timeout = TimeSpan.FromSeconds(15);
+            LoadCredentials();
         }
 
-        public string Username { get; private set; }
+        public event EventHandler StateChanged;
 
-        public bool PasswordChangeRequired { get; private set; }
+        public string Username
+        {
+            get { lock (tokenSync) return username; }
+        }
 
-        public bool IsSignedIn => !string.IsNullOrEmpty(accessToken);
+        public bool PasswordChangeRequired
+        {
+            get { lock (tokenSync) return passwordChangeRequired; }
+        }
+
+        public bool IsSignedIn
+        {
+            get { lock (tokenSync) return !string.IsNullOrEmpty(accessToken); }
+        }
 
         public async Task SignInAsync(CancellationToken cancellationToken)
         {
             await operationGate.WaitAsync(cancellationToken);
             try
             {
+                var previous = Snapshot();
+                if (!ClearTokens())
+                    throw new IOException("The saved account credentials could not be cleared.");
+                if (!string.IsNullOrEmpty(previous.RefreshToken) && !await RevokeAsync(previous.RefreshToken, cancellationToken))
+                    throw new InvalidOperationException("The previous device authorization could not be revoked.");
+                var signInVersion = Snapshot().Version;
                 var verifier = RandomUrlToken(32);
                 var state = RandomUrlToken(32);
                 var challenge = Base64Url(SHA256.HashData(Encoding.ASCII.GetBytes(verifier)));
@@ -50,17 +88,20 @@ namespace Lively.UI.Shared.Services
 
                 var code = await callback.WaitForCodeAsync(state, cancellationToken);
                 var tokens = await ExchangeCodeAsync(code, verifier, callbackUri, cancellationToken);
-                accessToken = tokens.AccessToken;
-                refreshToken = tokens.RefreshToken;
+                if (!SetTokens(tokens, signInVersion))
+                {
+                    await RevokeAsync(tokens.RefreshToken, CancellationToken.None);
+                    throw new OperationCanceledException("The account changed while authorization was completing.");
+                }
                 try
                 {
                     var account = await GetAccountAsync(cancellationToken);
-                    Username = account.Username;
-                    PasswordChangeRequired = account.PasswordChangeRequired;
+                    if (!SetAccount(account, signInVersion))
+                        throw new OperationCanceledException("The account changed while authorization was completing.");
                 }
                 catch
                 {
-                    ClearTokens();
+                    ClearTokensIfVersion(signInVersion);
                     throw;
                 }
             }
@@ -75,10 +116,12 @@ namespace Lively.UI.Shared.Services
             await operationGate.WaitAsync(cancellationToken);
             try
             {
-                using var request = new HttpRequestMessage(HttpMethod.Put, new Uri(WallpaperCatalogService.GetApiBaseAddress(), "client/v1/me/password"));
-                request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", accessToken);
-                request.Content = new StringContent("{\"newPassword\":" + Newtonsoft.Json.JsonConvert.ToString(newPassword) + "}", Encoding.UTF8, "application/json");
-                using var response = await httpClient.SendAsync(request, cancellationToken);
+                await ConfirmActiveUseAsync(cancellationToken);
+                using var response = await SendAuthorizedAsync(() => new HttpRequestMessage(HttpMethod.Put,
+                    new Uri(WallpaperCatalogService.GetApiBaseAddress(), "client/v1/me/password"))
+                {
+                    Content = new StringContent("{\"newPassword\":" + JsonConvert.ToString(newPassword) + "}", Encoding.UTF8, "application/json")
+                }, cancellationToken);
                 await EnsureBusinessSuccessAsync(response, cancellationToken);
                 ClearTokens();
             }
@@ -88,35 +131,86 @@ namespace Lively.UI.Shared.Services
             }
         }
 
-        public async Task<bool> SignOutAsync(CancellationToken cancellationToken)
+        public async Task<ClientAccountSignOutResult> SignOutAsync(CancellationToken cancellationToken)
         {
+            var snapshot = Snapshot();
+            var localCleared = ClearTokens();
             await operationGate.WaitAsync(cancellationToken);
             try
             {
-                var token = refreshToken;
-                ClearTokens();
-                if (string.IsNullOrEmpty(token))
-                    return true;
-
-                try
-                {
-                    using var form = new FormUrlEncodedContent(new Dictionary<string, string>
-                    {
-                        ["client_id"] = ClientId,
-                        ["token"] = token,
-                        ["token_type_hint"] = "refresh_token"
-                    });
-                    using var response = await httpClient.PostAsync(new Uri(WallpaperCatalogService.GetApiBaseAddress(), "oauth2/revoke"), form, cancellationToken);
-                    return response.IsSuccessStatusCode;
-                }
-                catch
-                {
-                    return false;
-                }
+                var remoteRevoked = string.IsNullOrEmpty(snapshot.RefreshToken)
+                    || await RevokeAsync(snapshot.RefreshToken, cancellationToken);
+                if (localCleared)
+                    return remoteRevoked ? ClientAccountSignOutResult.Completed : ClientAccountSignOutResult.RevokeUnconfirmed;
+                return remoteRevoked ? ClientAccountSignOutResult.LocalCredentialCleanupFailed
+                    : ClientAccountSignOutResult.LocalCleanupAndRevokeUnconfirmed;
             }
             finally
             {
                 operationGate.Release();
+            }
+        }
+
+        public async Task RestoreAsync(CancellationToken cancellationToken)
+        {
+            await restoreGate.WaitAsync(cancellationToken);
+            try
+            {
+                var snapshot = Snapshot();
+                bool isRestored;
+                lock (tokenSync)
+                    isRestored = restored;
+                if (isRestored || string.IsNullOrEmpty(snapshot.AccessToken))
+                {
+                    lock (tokenSync)
+                        restored = true;
+                    return;
+                }
+
+                try
+                {
+                    var account = await GetAccountAsync(cancellationToken);
+                    SetAccount(account, snapshot.Version);
+                    lock (tokenSync)
+                        restored = true;
+                }
+                catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Unauthorized)
+                {
+                    ClearTokensIfVersion(snapshot.Version);
+                    lock (tokenSync)
+                        restored = true;
+                }
+            }
+            finally
+            {
+                restoreGate.Release();
+            }
+        }
+
+        public async Task ConfirmActiveUseAsync(CancellationToken cancellationToken)
+        {
+            try
+            {
+                await RestoreAsync(cancellationToken);
+                var snapshot = Snapshot();
+                if (string.IsNullOrEmpty(snapshot.AccessToken) || snapshot.PasswordChangeRequired)
+                    return;
+
+                using var response = await SendAuthorizedAsync(() => new HttpRequestMessage(HttpMethod.Post,
+                    new Uri(WallpaperCatalogService.GetApiBaseAddress(), "client/v1/me/authorization/activity")), cancellationToken);
+                if (response.StatusCode == HttpStatusCode.Unauthorized || response.StatusCode == HttpStatusCode.Forbidden)
+                    return;
+                await EnsureBusinessSuccessAsync(response, cancellationToken);
+            }
+            catch (Exception ex) when (ex is HttpRequestException
+                || ex is TaskCanceledException && !cancellationToken.IsCancellationRequested
+                || ex is InvalidOperationException
+                || ex is IOException
+                || ex is UnauthorizedAccessException
+                || ex is System.Security.Cryptography.CryptographicException
+                || ex is Newtonsoft.Json.JsonException
+                || ex is FormatException)
+            {
             }
         }
 
@@ -159,9 +253,8 @@ namespace Lively.UI.Shared.Services
 
         private async Task<AccountResponse> GetAccountAsync(CancellationToken cancellationToken)
         {
-            using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(WallpaperCatalogService.GetApiBaseAddress(), "client/v1/me/account"));
-            request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", accessToken);
-            using var response = await httpClient.SendAsync(request, cancellationToken);
+            using var response = await SendAuthorizedAsync(() => new HttpRequestMessage(HttpMethod.Get,
+                new Uri(WallpaperCatalogService.GetApiBaseAddress(), "client/v1/me/account")), cancellationToken);
             var data = await EnsureBusinessSuccessAsync(response, cancellationToken);
             var username = data?.Value<string>("username");
             var required = data?.Value<bool?>("passwordChangeRequired");
@@ -179,12 +272,279 @@ namespace Lively.UI.Shared.Services
             return json["data"] as JObject;
         }
 
-        private void ClearTokens()
+        private async Task<HttpResponseMessage> SendAuthorizedAsync(Func<HttpRequestMessage> createRequest,
+            CancellationToken cancellationToken)
         {
-            accessToken = null;
-            refreshToken = null;
-            Username = null;
-            PasswordChangeRequired = false;
+            var snapshot = Snapshot();
+            if (string.IsNullOrEmpty(snapshot.AccessToken))
+                throw new InvalidOperationException("No desktop account authorization is available.");
+
+            using var request = createRequest();
+            request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", snapshot.AccessToken);
+            var response = await httpClient.SendAsync(request, cancellationToken);
+            if (response.StatusCode != HttpStatusCode.Unauthorized)
+                return response;
+
+            if (!await RefreshOnceAsync(snapshot, cancellationToken))
+            {
+                ClearTokensIfVersion(snapshot.Version);
+                return response;
+            }
+
+            var refreshed = Snapshot();
+            if (string.IsNullOrEmpty(refreshed.AccessToken))
+                return response;
+            response.Dispose();
+            using var retry = createRequest();
+            retry.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", refreshed.AccessToken);
+            var retriedResponse = await httpClient.SendAsync(retry, cancellationToken);
+            if (retriedResponse.StatusCode == HttpStatusCode.Unauthorized)
+                ClearTokensIfVersion(refreshed.Version);
+            return retriedResponse;
+        }
+
+        private async Task<bool> RefreshOnceAsync(CredentialsSnapshot observed, CancellationToken cancellationToken)
+        {
+            await refreshGate.WaitAsync(cancellationToken);
+            try
+            {
+                string token;
+                lock (tokenSync)
+                {
+                    if (credentialVersion != observed.Version)
+                        return false;
+                    if (!string.Equals(accessToken, observed.AccessToken, StringComparison.Ordinal))
+                        return true;
+                    token = refreshToken;
+                }
+                if (string.IsNullOrWhiteSpace(token))
+                {
+                    ClearTokensIfVersion(observed.Version);
+                    return false;
+                }
+
+                using var form = new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["grant_type"] = "refresh_token",
+                    ["client_id"] = ClientId,
+                    ["refresh_token"] = token
+                });
+                using var response = await httpClient.PostAsync(
+                    new Uri(WallpaperCatalogService.GetApiBaseAddress(), "oauth2/token"), form, cancellationToken);
+                if (response.StatusCode == HttpStatusCode.BadRequest || response.StatusCode == HttpStatusCode.Unauthorized)
+                {
+                    ClearTokensIfVersion(observed.Version);
+                    return false;
+                }
+                response.EnsureSuccessStatusCode();
+                var json = JObject.Parse(await response.Content.ReadAsStringAsync());
+                var tokens = new TokenResponse(json.Value<string>("access_token"), json.Value<string>("refresh_token"));
+                if (string.IsNullOrWhiteSpace(tokens.AccessToken) || string.IsNullOrWhiteSpace(tokens.RefreshToken))
+                    throw new FormatException("The refresh response is incomplete.");
+
+                var stored = SetRefreshedTokens(tokens, observed.Version);
+                if (!stored)
+                    await RevokeAsync(tokens.RefreshToken, CancellationToken.None);
+                return stored;
+            }
+            finally
+            {
+                refreshGate.Release();
+            }
+        }
+
+        private async Task<bool> RevokeAsync(string token, CancellationToken cancellationToken)
+        {
+            if (string.IsNullOrWhiteSpace(token))
+                return true;
+            try
+            {
+                using var form = new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["client_id"] = ClientId,
+                    ["token"] = token,
+                    ["token_type_hint"] = "refresh_token"
+                });
+                using var response = await httpClient.PostAsync(
+                    new Uri(WallpaperCatalogService.GetApiBaseAddress(), "oauth2/revoke"), form, cancellationToken);
+                return response.IsSuccessStatusCode;
+            }
+            catch (HttpRequestException)
+            {
+                return false;
+            }
+            catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
+            {
+                return false;
+            }
+        }
+
+        private bool SetTokens(TokenResponse tokens, long expectedVersion)
+        {
+            lock (tokenSync)
+            {
+                if (credentialVersion != expectedVersion)
+                    return false;
+                var saved = new SavedCredentials
+                {
+                    AccessToken = tokens.AccessToken,
+                    RefreshToken = tokens.RefreshToken,
+                    Username = username,
+                    PasswordChangeRequired = passwordChangeRequired
+                };
+                StoreCredentials(saved);
+                accessToken = tokens.AccessToken;
+                refreshToken = tokens.RefreshToken;
+                restored = true;
+            }
+            StateChanged?.Invoke(this, EventArgs.Empty);
+            return true;
+        }
+
+        private bool SetRefreshedTokens(TokenResponse tokens, long expectedVersion)
+        {
+            lock (tokenSync)
+            {
+                if (credentialVersion != expectedVersion)
+                    return false;
+                StoreCredentials(new SavedCredentials
+                {
+                    AccessToken = tokens.AccessToken,
+                    RefreshToken = tokens.RefreshToken,
+                    Username = username,
+                    PasswordChangeRequired = passwordChangeRequired
+                });
+                accessToken = tokens.AccessToken;
+                refreshToken = tokens.RefreshToken;
+            }
+            StateChanged?.Invoke(this, EventArgs.Empty);
+            return true;
+        }
+
+        private bool SetAccount(AccountResponse account, long expectedVersion)
+        {
+            lock (tokenSync)
+            {
+                if (credentialVersion != expectedVersion)
+                    return false;
+                username = account.Username;
+                passwordChangeRequired = account.PasswordChangeRequired;
+                if (!string.IsNullOrEmpty(accessToken))
+                    StoreCredentials(new SavedCredentials
+                    {
+                        AccessToken = accessToken,
+                        RefreshToken = refreshToken,
+                        Username = username,
+                        PasswordChangeRequired = passwordChangeRequired
+                    });
+            }
+            StateChanged?.Invoke(this, EventArgs.Empty);
+            return true;
+        }
+
+        private bool ClearTokens()
+        {
+            bool cleared;
+            lock (tokenSync)
+            {
+                accessToken = null;
+                refreshToken = null;
+                username = null;
+                passwordChangeRequired = false;
+                credentialVersion++;
+                restored = true;
+                cleared = DeleteSavedCredentials();
+            }
+            StateChanged?.Invoke(this, EventArgs.Empty);
+            return cleared;
+        }
+
+        private void ClearTokensIfVersion(long expectedVersion)
+        {
+            lock (tokenSync)
+            {
+                if (credentialVersion != expectedVersion)
+                    return;
+                accessToken = null;
+                refreshToken = null;
+                username = null;
+                passwordChangeRequired = false;
+                credentialVersion++;
+                restored = true;
+                DeleteSavedCredentials();
+            }
+            StateChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        private CredentialsSnapshot Snapshot()
+        {
+            lock (tokenSync)
+                return new CredentialsSnapshot(accessToken, refreshToken, username, passwordChangeRequired, credentialVersion);
+        }
+
+        private void LoadCredentials()
+        {
+            var path = Constants.CommonPaths.ClientAccountTokensPath;
+            if (!File.Exists(path))
+                return;
+            try
+            {
+                var saved = EncryptUtil.Load<SavedCredentials>(path);
+                if (!string.IsNullOrWhiteSpace(saved?.AccessToken) && !string.IsNullOrWhiteSpace(saved.RefreshToken))
+                {
+                    accessToken = saved.AccessToken;
+                    refreshToken = saved.RefreshToken;
+                    username = saved.Username;
+                    passwordChangeRequired = saved.PasswordChangeRequired;
+                }
+                else
+                {
+                    DeleteSavedCredentials();
+                }
+            }
+            catch (Exception ex) when (ex is CryptographicException || ex is IOException || ex is JsonException
+                || ex is FormatException || ex is ArgumentException)
+            {
+                DeleteSavedCredentials();
+            }
+        }
+
+        private static void StoreCredentials(SavedCredentials credentials)
+        {
+            var path = Constants.CommonPaths.ClientAccountTokensPath;
+            var directory = Path.GetDirectoryName(path);
+            Directory.CreateDirectory(directory);
+            var temporaryPath = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try
+            {
+                JsonStorage<byte[]>.StoreData(temporaryPath, EncryptUtil.Protect(credentials));
+                if (File.Exists(path))
+                    File.Replace(temporaryPath, path, null);
+                else
+                    File.Move(temporaryPath, path);
+            }
+            finally
+            {
+                if (File.Exists(temporaryPath))
+                    File.Delete(temporaryPath);
+            }
+        }
+
+        private static bool DeleteSavedCredentials()
+        {
+            try
+            {
+                File.Delete(Constants.CommonPaths.ClientAccountTokensPath);
+                return true;
+            }
+            catch (IOException)
+            {
+                return false;
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return false;
+            }
         }
 
         private static string RandomUrlToken(int size)
@@ -222,6 +582,40 @@ namespace Lively.UI.Shared.Services
             public string Username { get; }
 
             public bool PasswordChangeRequired { get; }
+        }
+
+        private sealed class CredentialsSnapshot
+        {
+            public CredentialsSnapshot(string accessToken, string refreshToken, string username,
+                bool passwordChangeRequired, long version)
+            {
+                AccessToken = accessToken;
+                RefreshToken = refreshToken;
+                Username = username;
+                PasswordChangeRequired = passwordChangeRequired;
+                Version = version;
+            }
+
+            public string AccessToken { get; }
+
+            public string RefreshToken { get; }
+
+            public string Username { get; }
+
+            public bool PasswordChangeRequired { get; }
+
+            public long Version { get; }
+        }
+
+        private sealed class SavedCredentials
+        {
+            public string AccessToken { get; set; }
+
+            public string RefreshToken { get; set; }
+
+            public string Username { get; set; }
+
+            public bool PasswordChangeRequired { get; set; }
         }
 
         private sealed class LoopbackCallback : IDisposable

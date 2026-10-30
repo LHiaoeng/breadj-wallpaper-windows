@@ -23,6 +23,7 @@ namespace Lively.UI.Shared.ViewModels
             Username = accountService.Username;
             PasswordChangeRequired = accountService.PasswordChangeRequired;
             StatusText = IsSignedIn ? GetAccountStatus() : resources.GetString("ClientAccountGuest");
+            accountService.StateChanged += AccountService_StateChanged;
         }
 
         [ObservableProperty]
@@ -97,8 +98,7 @@ namespace Lively.UI.Shared.ViewModels
             try
             {
                 await accountService.ChangePasswordAsync(NewPassword, loginCancellation.Token);
-                NewPassword = string.Empty;
-                ConfirmPassword = string.Empty;
+                ClearPasswordFields();
                 SyncState();
                 StatusText = resources.GetString("ClientAccountPasswordChangedReauthorize");
                 await SignInCoreAsync(loginCancellation.Token);
@@ -129,9 +129,15 @@ namespace Lively.UI.Shared.ViewModels
             IsBusy = true;
             try
             {
-                var revoked = await accountService.SignOutAsync(CancellationToken.None);
+                var result = await accountService.SignOutAsync(CancellationToken.None);
                 SyncState();
-                StatusText = revoked ? resources.GetString("ClientAccountSignedOut") : resources.GetString("ClientAccountRevokeUnconfirmed");
+                StatusText = result switch
+                {
+                    ClientAccountSignOutResult.Completed => resources.GetString("ClientAccountSignedOut"),
+                    ClientAccountSignOutResult.RevokeUnconfirmed => resources.GetString("ClientAccountRevokeUnconfirmed"),
+                    ClientAccountSignOutResult.LocalCredentialCleanupFailed => resources.GetString("ClientAccountLocalClearFailed"),
+                    _ => resources.GetString("ClientAccountLocalAndRevokeUnconfirmed")
+                };
             }
             finally
             {
@@ -144,6 +150,21 @@ namespace Lively.UI.Shared.ViewModels
             loginCancellation?.Cancel();
         }
 
+        public async Task RestoreAsync()
+        {
+            try
+            {
+                await accountService.RestoreAsync(CancellationToken.None);
+                SyncState();
+                StatusText = IsSignedIn ? GetAccountStatus() : resources.GetString("ClientAccountGuest");
+            }
+            catch (Exception ex)
+            {
+                SyncState();
+                StatusText = string.Format(resources.GetString("ClientAccountSignInFailed"), ex.Message);
+            }
+        }
+
         private async Task SignInCoreAsync(CancellationToken cancellationToken)
         {
             await accountService.SignInAsync(cancellationToken);
@@ -153,9 +174,26 @@ namespace Lively.UI.Shared.ViewModels
 
         private void SyncState()
         {
+            var previousUsername = Username;
+            var wasSignedIn = IsSignedIn;
             IsSignedIn = accountService.IsSignedIn;
             Username = accountService.Username;
             PasswordChangeRequired = accountService.PasswordChangeRequired;
+            if (wasSignedIn && (!IsSignedIn || !string.Equals(previousUsername, Username, StringComparison.Ordinal)))
+                ClearPasswordFields();
+        }
+
+        private void ClearPasswordFields()
+        {
+            NewPassword = string.Empty;
+            ConfirmPassword = string.Empty;
+        }
+
+        private void AccountService_StateChanged(object sender, EventArgs e)
+        {
+            SyncState();
+            if (!IsBusy)
+                StatusText = IsSignedIn ? GetAccountStatus() : resources.GetString("ClientAccountGuest");
         }
 
         private string GetAccountStatus()

@@ -1313,6 +1313,8 @@ Grid 网格：利用网格算法更精准地确定暂停时机</value>
   <data name="ClientAccountPasswordChangedReauthorize" xml:space="preserve"><value>密码已修改，请在浏览器中重新登录。</value></data>
   <data name="ClientAccountSignedOut" xml:space="preserve"><value>已退出登录。</value></data>
   <data name="ClientAccountRevokeUnconfirmed" xml:space="preserve"><value>本机凭据已清除，但服务器未确认撤销授权。</value></data>
+  <data name="ClientAccountLocalClearFailed" xml:space="preserve"><value>服务器已尝试撤销授权，但本机凭据文件未能清除。</value></data>
+  <data name="ClientAccountLocalAndRevokeUnconfirmed" xml:space="preserve"><value>本机凭据文件未能清除，服务器也未确认撤销授权。</value></data>
   <data name="ClientAccountMustChangePassword" xml:space="preserve"><value>{0} 需先修改临时密码才能继续。</value></data>
   <data name="ClientAccountSignedIn" xml:space="preserve"><value>已登录账号：{0}</value></data>
   <data name="ClientAccountUsername/Text" xml:space="preserve"><value>用户名</value></data>

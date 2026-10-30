@@ -1309,6 +1309,8 @@ If still not working, close &amp; start Lively again/restart windows.
   <data name="ClientAccountPasswordChangedReauthorize" xml:space="preserve"><value>Password changed. Sign in again in your browser.</value></data>
   <data name="ClientAccountSignedOut" xml:space="preserve"><value>You are signed out.</value></data>
   <data name="ClientAccountRevokeUnconfirmed" xml:space="preserve"><value>You are signed out on this device, but the server could not confirm revocation.</value></data>
+  <data name="ClientAccountLocalClearFailed" xml:space="preserve"><value>The server was asked to revoke authorization, but the local credential file could not be cleared.</value></data>
+  <data name="ClientAccountLocalAndRevokeUnconfirmed" xml:space="preserve"><value>The local credential file could not be cleared, and the server did not confirm revocation.</value></data>
   <data name="ClientAccountMustChangePassword" xml:space="preserve"><value>Sign in as {0} and change the temporary password to continue.</value></data>
   <data name="ClientAccountSignedIn" xml:space="preserve"><value>Signed in as {0}.</value></data>
   <data name="ClientAccountUsername/Text" xml:space="preserve"><value>Username</value></data>

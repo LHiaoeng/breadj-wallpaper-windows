@@ -22,6 +22,7 @@ namespace Lively.UI.WinUI.Views.Pages
         {
             base.OnNavigatedTo(e);
             viewModel.PropertyChanged += ViewModel_PropertyChanged;
+            _ = viewModel.RestoreAsync();
         }
 
         protected override void OnNavigatedFrom(NavigationEventArgs e)

@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using Lively.Common.Services;
 using Lively.Models.OnlineWallpaper;
+using Lively.UI.Shared.Services;
 using Newtonsoft.Json;
 using NLog;
 using System;
@@ -17,6 +18,7 @@ namespace Lively.UI.Shared.ViewModels
         private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
         private const int PageSize = 20;
         private readonly WallpaperCatalogService catalogService;
+        private readonly ClientAccountService accountService;
         private readonly IResourceService resources;
         private readonly HashSet<long> loadedIds = new();
         private CancellationTokenSource listRequest;
@@ -27,9 +29,11 @@ namespace Lively.UI.Shared.ViewModels
         private long listRequestId;
         private long detailRequestId;
 
-        public OnlineWallpaperViewModel(WallpaperCatalogService catalogService, IResourceService resources)
+        public OnlineWallpaperViewModel(WallpaperCatalogService catalogService, ClientAccountService accountService,
+            IResourceService resources)
         {
             this.catalogService = catalogService;
+            this.accountService = accountService;
             this.resources = resources;
             StatusText = resources.GetString("OnlineWallpaperLoading");
         }
@@ -67,13 +71,21 @@ namespace Lively.UI.Shared.ViewModels
         public async Task LoadInitialAsync()
         {
             if (currentPage == 0 && Wallpapers.Count == 0 && !IsLoading)
+            {
+                await accountService.ConfirmActiveUseAsync(CancellationToken.None);
                 await LoadPageAsync(true);
+            }
         }
 
-        public Task RefreshAsync() => LoadPageAsync(true);
+        public async Task RefreshAsync()
+        {
+            await accountService.ConfirmActiveUseAsync(CancellationToken.None);
+            await LoadPageAsync(true);
+        }
 
         public async Task SubmitSearchAsync(string title)
         {
+            await accountService.ConfirmActiveUseAsync(CancellationToken.None);
             var value = (title ?? string.Empty).Trim();
             if (string.Equals(value, submittedTitle, StringComparison.Ordinal))
                 return;
@@ -84,13 +96,20 @@ namespace Lively.UI.Shared.ViewModels
 
         public async Task SetTypeFilterAsync(int? type)
         {
+            await accountService.ConfirmActiveUseAsync(CancellationToken.None);
             if (typeFilter == type)
                 return;
             typeFilter = type;
             await ResetQueryAsync();
         }
 
-        public Task LoadMoreAsync() => LoadPageAsync(false);
+        public async Task LoadMoreAsync()
+        {
+            if (!CanLoadMore)
+                return;
+            await accountService.ConfirmActiveUseAsync(CancellationToken.None);
+            await LoadPageAsync(false);
+        }
 
         public void SetPreviewError(string error)
         {
@@ -101,6 +120,8 @@ namespace Lively.UI.Shared.ViewModels
         {
             if (item == null)
                 return;
+
+            await accountService.ConfirmActiveUseAsync(CancellationToken.None);
 
             detailRequest?.Cancel();
             detailRequest?.Dispose();
