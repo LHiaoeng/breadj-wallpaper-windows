@@ -12,6 +12,7 @@ Labels: wayfinder:map
 - 用户于 2026-10-30 确认：覆盖 Windows、Java 后端和账号开通/重置/冻结所需的最小管理界面；按独立“在线壁纸”入口规划；收藏、登录及下载状态通过原型与用户定案。首版按正式运营交付，账号由管理员开通，暂不提供自行注册；前台实际使用分别滚动延长各设备登录，连续六个日历月无实际使用才过期，后台自动刷新和离线操作不延期。
 - 每次继续先读 wayfinder；HITL 决策使用 grilling 和 domain-modeling；调查使用 research；交互验证使用 prototype。
 - 本地图只规划。M0 必须先验收，之后交付 M1；地图上的依赖仅表示“做决策所需的前提”，不等于允许提前交付功能。
+- 用户于 2026-10-30 最终确认所有首版功能一次性上线；可提前开发 M1，但本地 M0 验收通过后才交付 M1，M1 本地验收通过后才上线。上线后的正式环境关键链路由用户亲自核验，核验前不宣布首版验收通过。
 - 本地票位于 issues/，标题即名称。Type/Labels 表示类型；未写 Status 表示未领取，开始前写 claimed，完成后写 resolved；依赖使用 Blocked by 的实际文件编号。仅选所有依赖 resolved 且未领取的票。
 - 研究允许并行；其他每次只解决一票。主 agent 统一写文件，子 agent 只读，不递归委派。研究成果由主 agent 保存到独立 research/ 分支并推送，不开 PR、不合并；票链接成果。
 - 已有 M0 进展是证据入口，需与源码核对，不因旧测试通过推定整个 M0 完成。
@@ -28,6 +29,7 @@ Labels: wayfinder:map
 - [确定目录、收藏与本地使用契约](issues/05-decide-data-contracts.md)：复用公开分页并补单条可用性读取；私有单列表收藏、独立本地来源关联与手动安全更新已定。
 - [核实实际使用滚动续期与撤销的最小适配边界](issues/07-research-rolling-session-feasibility.md)：候选轮换与撤销可复用；须新增授权级活动确认，并同步处理令牌到期、旧摘要保留和资源截止。[调查报告](../../research/client-wallpaper-v1/rolling-session-feasibility.md)。
 - [核实随机回调与浏览器重新认证的接入边界](issues/08-research-browser-callback-session.md)：SAS 0.4.2 已允许 loopback 动态端口；桌面退出后的身份重验及改密后再授权须加桌面专用检查，部署链仍需验证。[调查报告](../../research/client-wallpaper-v1/browser-callback-session.md)。
+- [确定首版验收环境、证据与交付顺序](issues/06-decide-release-evidence.md)：本地完整链路先验 M0 再交付 M1，所有首版功能一次性上线；双屏实机未测试明示风险，正式关键链路由用户核验后才可宣布通过。
 
 ## Not yet specified
 
