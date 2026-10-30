@@ -201,5 +201,5 @@ Status: ready-for-agent
 - 研究依据：[账号边界](../../research/client-wallpaper-v1/account-boundaries.md)、[目录与本地使用](../../research/client-wallpaper-v1/catalog-local-seams.md)、[滚动期限调查](../../research/client-wallpaper-v1/rolling-session-feasibility.md)、[回调与浏览器调查](../../research/client-wallpaper-v1/browser-callback-session.md)。后两者是源码调查和适配建议，具体方案仍须按本规格验证，不能当已部署能力。
 - 已确认交互参考：[可操作原型](prototype-client-journeys.html)。它只做内存模拟，生产认证、媒体和多屏结果以实际验收为准。
 - 当前实现证据：[原组件验证报告](../../docs/M0账号认证验证报告.md)、[安全续期候选进展](../../docs/M0安全续期实现进展.md)。候选固定 30 天、默认关闭，滚动适配、完整账号流程、Windows 和部署仍待完成；历史测试未在本轮重跑。
-- 2026-10-30，[游客浏览与预览在线壁纸](issues/09-implement-public-catalog-preview.md)已有实现候选：Windows 客户端提交 `4e79ddf0`（含后续修正 `7f0fcc0c`、`11a28164`），Java 后端公开详情提交 `a535851`。WinUI Debug/x64 构建、后端定向测试及本地真实 HTTP 验证结果见任务记录；该票仍为 `claimed`，等待 Windows 客户端真实媒体解码、主题/键盘和桌面连续性验收，不代表 M1 或首版验收通过。
+- 2026-10-30，[游客浏览与预览在线壁纸](issues/09-implement-public-catalog-preview.md)已有实现候选：Windows 客户端提交 `4e79ddf0`（含后续修正 `7f0fcc0c`、`11a28164`），Java 后端公开详情提交 `a535851`。WinUI Debug/x64 构建、后端定向测试及本地真实 HTTP 验证结果见任务记录；该票仍为 `claimed`，等待 Windows 客户端真实媒体解码、视频播放生命周期、主题/键盘和桌面连续性验收，不代表 M1 或首版验收通过。
 - 领域约束：[术语表](../../GLOSSARY.md)、[公开壁纸与账号边界 ADR](../../docs/adr/0001-public-wallpapers-and-account-boundaries.md)、[CUSTOMER 管理员开通 ADR](../../docs/adr/0002-customer-accounts-with-admin-provisioning.md)。技术或部署出现无法满足已确认规则的新事实时，记录证据并返回决策地图，不静默降低需求。
