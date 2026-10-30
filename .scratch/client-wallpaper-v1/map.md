@@ -27,10 +27,11 @@ Labels: wayfinder:map
 - [用原型确定在线壁纸、收藏与账号异常交互](issues/04-prototype-client-journeys.md)：用户确认独立在线入口、隐藏原图库入口及原型中的登录续接、异常与本地使用流程。
 - [确定目录、收藏与本地使用契约](issues/05-decide-data-contracts.md)：复用公开分页并补单条可用性读取；私有单列表收藏、独立本地来源关联与手动安全更新已定。
 - [核实实际使用滚动续期与撤销的最小适配边界](issues/07-research-rolling-session-feasibility.md)：候选轮换与撤销可复用；须新增授权级活动确认，并同步处理令牌到期、旧摘要保留和资源截止。[调查报告](../../research/client-wallpaper-v1/rolling-session-feasibility.md)。
+- [核实随机回调与浏览器重新认证的接入边界](issues/08-research-browser-callback-session.md)：SAS 0.4.2 已允许 loopback 动态端口；桌面退出后的身份重验及改密后再授权须加桌面专用检查，部署链仍需验证。[调查报告](../../research/client-wallpaper-v1/browser-callback-session.md)。
 
 ## Not yet specified
 
-- 真实环境可能暴露兼容问题，要求补充资源可用性或本地安装的决策；待实际部署核对后再具体化。随机回调及浏览器会话已有明确调查票。
+- 真实环境可能暴露兼容问题，要求补充资源可用性或本地安装的决策；待实际部署核对后再具体化。
 - 若实际部署验证暴露新增前置条件，再据具体证据创建环境准备票，不预设供应商、域名或迁移方案。
 
 ## Out of scope
