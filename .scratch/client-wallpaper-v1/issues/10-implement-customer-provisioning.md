@@ -4,7 +4,7 @@
 
 Blocked by: None (can start immediately)
 
-Status: claimed
+Status: resolved
 
 按首版执行规格 v2.0 和已确认决策实施。三个项目使用已有 codex/client-wallpaper-v1，不新增 Git 分支；优先复用本地与对应版本上游能力，不扩大功能。
 
@@ -54,13 +54,21 @@ Status: claimed
 - 移除首次改密列及流程。桌面授权通过独立 `client_account_revision` 表和 `sys_user_client_revision` 触发器绑定账号安全修订号，覆盖密码、状态、类型、逻辑删除及大小写敏感的用户名更新。本机 `breadj` 开发库只创建 2 张独立表、1 个触发器；核验 `sys_user` 新增列为 0，未操作真实账号行。
 - 完整应用隔离 HTTP：`mvn -pl admin test '-Dtest=CustomerProvisioningHttpTest,PublicClientRenewalJdbcTest' '-Dclient.m0.databaseConfig=src/main/resources/application-dev.yml' -q`，HTTP 6 项、JDBC 26 项通过。后续仅重复受影响检查：用户名大小写及冻结往返 2 项通过；新增/重置密文审计 1 项通过。测试只使用随机隔离 schema 和合成账号。
 - `mvn -pl admin spring-javaformat:apply -q`、`mvn -pl admin -am -DskipTests package -q`、`pnpm exec eslint src/views/system/customer/CustomerUserPage.vue src/api/system/customer/index.ts src/api/system/customer/types.ts`、`pnpm run build` 均通过。Standards、Spec 和账号安全只读审查无剩余可操作缺陷。
-- 未在浏览器使用真实管理员账号开通用户；Windows 源码未改，未重复构建其解决方案。管理端开发服务和 Java 开发进程可能需要重启或刷新以加载新代码；本轮未部署正式环境。此前全量 Maven 测试的无关失败见原始验证记录，本轮没有重复运行。
+- 用户于 2026-10-31 确认在本地管理前端通过手工验收：管理员开通 CUSTOMER、核对并记录交付、关闭结果后不再查看密码、确认 CUSTOMER 与 SYSTEM 列表分离、重置密码及冻结/解冻。该验收使用用户自己的本地环境。
+- 未部署正式环境；Windows 源码未改，未重复构建其解决方案。此次用户验收后未重跑测试套件。此前全量 Maven 测试的无关失败见原始验证记录。
+
+### 本地手工验收（2026-10-31）
+
+- 用户确认上述管理前端手工验收全部通过。普通账号由管理员手动填写密码，前端默认值为 `123456` 且可修改；验收覆盖开通、交付审计、关闭结果弹窗后的密码清除、SYSTEM/CUSTOMER 列表分离、重置和冻结/解冻。
+- 用户自行使用本地数据库完成验收；本轮未代用户新增测试账号或启动服务。根据用户验收结果关闭本票。
 
 ## Comments
 
 - 2026-10-31：用户改为自行在本地环境验收，验收完成前本票保持 `claimed`。本轮已启动本地后端 `127.0.0.1:9527` 和管理前端 `localhost:5173`；未登录访问普通用户接口返回 401，页面可进入登录页。直接本机 HTTP 冒烟所建合成 SYSTEM 管理员登录返回 401，响应指出缺少滑块验证码 ID，因而未执行本地开通请求；合成管理员及角色已在清理步骤删除，未创建合成 CUSTOMER，也未操作真实账号。浏览器登录页可完成滑块验证码，待用户手动验证开通、交付、重置和冻结流程后再决定是否关闭。本地 `breadj_windows` OAuth 客户端尚未注册且当前开发进程未启用桌面认证，Windows 登录需另行配置后验收。
 
 - 2026-10-31：用户将本票账号密码约束改为管理员手动填写，管理前端开通与重置默认 `123456` 且可修改；所有账号功能不在 `sys_user` 增加字段，桌面登录与授权一并适配。原 Answer 中随机临时密码、首次改密状态和相关验证仅代表此前版本，待本轮隔离 HTTP、安全复审和构建通过后更新验收结论。新方案使用独立授权修订表记录安全变更，不修改既有用户行结构。
+
+- 2026-10-31：用户反馈本地管理前端手工验收通过，覆盖管理员开通 CUSTOMER、交付审计、关闭结果后清除密码、SYSTEM/CUSTOMER 列表隔离、重置和冻结/解冻。用户自行使用本地数据库验收；本轮未新增用户测试数据。任务状态更新为 `resolved`。
 
 - 2026-10-31：用户在已执行菜单脚本的本地管理端发现“普通用户管理”误挂在“系统用户”下，打开后仍显示系统用户页。根因是原脚本按 `system:user:read` 的 `parent_id` 取父节点，而该权限是“系统用户”菜单下的按钮。后端提交 `71dbd25578ee9b8c298079fb04c09b5eabb78204` 改为按 `system/user/SysUserPage` 菜单取同级父节点，并支持重新执行脚本修复既有记录。本地 `breadj` 库只更新 `sys_menu.id=990501` 的 `parent_id`（`100100 → 100000`）；只读复查确认与系统用户菜单同级、路径为 `/system/customer`、`ROLE_ADMIN` 授权仍为 1 条。尚未在用户浏览器中确认刷新后的页面。
 - 2026-10-31：核对两个列表的数据范围：普通用户接口已固定 `CUSTOMER`，原系统用户页面请求未传类型。前端提交 `9593828a9afedd735aa01d35b688fdcb0f1ef213` 将系统用户列表查询固定为 `type=1`（SYSTEM），与普通用户页 `type=2` 分开显示。`pnpm run build` 通过；定向 ESLint 为 0 错误，现存 CRLF 风格产生 297 条格式警告，未为一行改动重排整个文件。未进行浏览器登录态验证。
