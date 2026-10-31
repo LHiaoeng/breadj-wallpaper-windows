@@ -34,6 +34,7 @@ Labels: wayfinder:map
 - [确定首版验收环境、证据与交付顺序](issues/06-decide-release-evidence.md)：本地完整链路先验 M0 再交付 M1，所有首版功能一次性上线；双屏实机未测试明示风险，正式关键链路由用户核验后才可宣布通过。
 - [管理员开通普通用户账号](issues/10-implement-customer-provisioning.md)：独立 CUSTOMER 管理页支持手动设密；开通、重置及交付不写业务审计，成功后账号与密码一次展示并由单按钮复制；用户确认本地测试通过，任务已 resolved。
 - [Windows 普通用户登录](issues/11-implement-desktop-login-password-change.md)：系统浏览器 PKCE 登录、随机 loopback 回调及本地会话安全；真实 HTTP 与 Windows 登录、取消、超时、重启恢复及退出验收通过，任务已 resolved。M0 仍待单独验收。
+- [登录恢复、安全操作与每设备滚动续期](issues/12-implement-session-recovery-security-rolling.md)：Windows 会话恢复、安全操作和六个月滚动期限实现完成；未测边界转由第 13 票验收，不代表 M0 通过。
 
 ## Not yet specified
 
