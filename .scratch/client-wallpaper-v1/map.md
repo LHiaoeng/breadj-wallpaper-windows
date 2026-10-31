@@ -17,7 +17,7 @@ Labels: wayfinder:map
 - 研究允许并行；其他每次只解决一票。主 agent 统一写文件，子 agent 只读，不递归委派。三个项目统一使用已有 codex/client-wallpaper-v1，不额外创建 Git 分支；用户此要求覆盖技能默认的研究和原型分支规则，成果保存在当前分支并由票引用。
 - 已有 M0 进展是证据入口，需与源码核对，不因旧测试通过推定整个 M0 完成。
 - 用户于 2026-10-30 要求将账号边界和目录/本地使用两份调查报告统一保存到 `codex/client-wallpaper-v1` 并清理原调查分支；报告已纳入该分支的 `research/client-wallpaper-v1/`，以决策票中的仓库内链接为准。
-- 用户于 2026-10-31 要求简化普通账号开通：不记录新增、重置或交付业务审计；成功后一次展示账号和密码并由单个按钮一并复制，关闭后清除。用户反馈其余测试通过，等待确认合并复制按钮。
+- 用户于 2026-10-31 要求简化普通账号开通：不记录新增、重置或交付业务审计；成功后一次展示账号和密码并由单个按钮一并复制，关闭后清除。用户确认全部本地测试通过，第 10 票已关闭。
 
 ## Decisions so far
 
@@ -31,6 +31,7 @@ Labels: wayfinder:map
 - [核实实际使用滚动续期与撤销的最小适配边界](issues/07-research-rolling-session-feasibility.md)：候选轮换与撤销可复用；须新增授权级活动确认，并同步处理令牌到期、旧摘要保留和资源截止。[调查报告](../../research/client-wallpaper-v1/rolling-session-feasibility.md)。
 - [核实随机回调与浏览器重新认证的接入边界](issues/08-research-browser-callback-session.md)：SAS 0.4.2 已允许 loopback 动态端口；桌面退出后的身份重验及改密后再授权须加桌面专用检查，部署链仍需验证。[调查报告](../../research/client-wallpaper-v1/browser-callback-session.md)。
 - [确定首版验收环境、证据与交付顺序](issues/06-decide-release-evidence.md)：本地完整链路先验 M0 再交付 M1，所有首版功能一次性上线；双屏实机未测试明示风险，正式关键链路由用户核验后才可宣布通过。
+- [管理员开通普通用户账号](issues/10-implement-customer-provisioning.md)：独立 CUSTOMER 管理页支持手动设密；开通、重置及交付不写业务审计，成功后账号与密码一次展示并由单按钮复制；用户确认本地测试通过，任务已 resolved。
 
 ## Not yet specified
 
