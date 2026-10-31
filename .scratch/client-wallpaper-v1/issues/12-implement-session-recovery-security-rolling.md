@@ -47,3 +47,7 @@ Status: claimed
 - Java 后端：`98af891c5c18bc765d14acba3ba98b4e0d156932`
 - 管理前端：`84fbb3e688ad1188e963e4f1e5cbe796d8b14121`
 - Windows 客户端：`7c1a512d755f6d9cadba574dcb4c191bed6b92ea`
+
+## Comments
+
+- 2026-10-31：用户在本地 Windows 实机确认换账号登录、冻结账号后的登录限制均通过。DPAPI 重启恢复、退出、前台/后台活动及续期边界仍待实测；本票保持 `claimed`。
