@@ -28,6 +28,7 @@ Status: claimed
 - 分支：三个仓库均为 `codex/client-wallpaper-v1`，未新建分支。
 - 本票开始时 code-review 基点：Windows `fedf3e96b01a9c32eec651eccfb53abe2bf07522`；Java 后端 `98af891dfd700f23dcac736a9e7398b4b0b8e5b1`；管理前端 `84fbb3e0147e68a6055d74e769fd425b2eae8670`。
 - 本轮验收版本：Windows `c8291807969f629eb9855feb5acbc8a277009634`；Java 后端 `d49265b9214b9610d53245246d1d001dfb2e85a8`；管理前端 `81495716d3a1833694abe9a4636027df5a381aac`。
+- 本票提交：Java 后端续期边界断言 `6d21098a97e552ad577e6d810d1a413aac6ed004`；Windows 验收记录 `5e27133c6957bc82581c73f088b0a04b3c308c13`。管理前端没有本票代码改动或提交。
 - 基点后的当前版本改动按本票范围复核；Windows 认证实现没有变化，后端账号设密、审计约束和菜单修复按关联票复用并重跑受影响 HTTP/持久层测试。工作树里后端 `application-dev.yml` 与 `admin/logs/` 是既有本地内容，未纳入本票提交。
 
 ### PRD 安全验收清单
@@ -50,4 +51,5 @@ Status: claimed
 - 实际命令：`mvn.cmd -q -pl admin '-Dtest=CustomerProvisioningHttpTest' '-Dclient.m0.databaseConfig=src/main/resources/application-dev.yml' test`（6 项通过）；`mvn.cmd -q -pl admin '-Dtest=PublicClientRenewalJdbcTest' '-Dclient.m0.databaseConfig=src/main/resources/application-dev.yml' test`（28 项通过）；`mvn.cmd -q -pl admin -DskipTests package`（通过）；`pnpm.cmd run build`（通过，含类型检查）；`dotnet build src/Lively/Lively.UI.WinUI/Lively.UI.WinUI.csproj -c Debug -p:Platform=x64 --no-restore`（复用 issue 12 当前 Windows 代码构建，0 错误）；`mvn.cmd -q -pl admin test`（全套 246 项：2 失败、3 错误、42 跳过）。
 - 全套 Maven 测试的 2 个失败是未改动 League `LolServiceImplTest` 断言；3 个错误是 `OAuth2RegisteredClientTest` 测试上下文缺少 `sqlSessionFactory`，没有进入安全断言。M0 的账号边界、管理员兼容、当前 6 项管理 HTTP 和 28 项续期 JDBC 定向测试均通过。报告该失败，不扩展修复无关模块。
 - 前端构建有既存大 chunk 警告。Windows 构建复用同代码现有结果；本票未改 Windows 认证代码。`git diff --check` 与后端 `spring-javaformat:apply` 通过。
+- 按上述三仓库起始基点完成本票范围 code review：安全/并发审查未发现可操作缺陷；Spec/Standards 审查认为记录与规格相符，仅要求补列本票提交号，已在本记录补全。
 - M0 唯一未完成的安全实测为 Windows 实机断网及恢复联网后不延期。没有因定向候选测试/构建成功关闭此项；本轮不部署正式环境、不宣布 M0 通过或完整首版通过。
