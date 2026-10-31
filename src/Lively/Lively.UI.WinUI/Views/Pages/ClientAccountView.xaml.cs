@@ -21,6 +21,8 @@ namespace Lively.UI.WinUI.Views.Pages
         protected override void OnNavigatedTo(NavigationEventArgs e)
         {
             base.OnNavigatedTo(e);
+            if (e.Parameter is long wallpaperId)
+                viewModel.SetPendingFavorite(wallpaperId);
             viewModel.PropertyChanged += ViewModel_PropertyChanged;
             _ = viewModel.RestoreAsync();
         }

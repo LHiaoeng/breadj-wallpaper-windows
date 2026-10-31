@@ -44,6 +44,7 @@ namespace Lively.UI.WinUI.Services
                 ContentPageType.library => typeof(LibraryView),
                 ContentPageType.gallery => typeof(GalleryView),
                 ContentPageType.onlineWallpapers => typeof(OnlineWallpaperView),
+                ContentPageType.favoriteWallpapers => typeof(FavoritesView),
                 ContentPageType.clientAccount => typeof(ClientAccountView),
                 ContentPageType.appupdate => typeof(AppUpdateView),
                 ContentPageType.settingsGeneral => typeof(SettingsGeneralView),

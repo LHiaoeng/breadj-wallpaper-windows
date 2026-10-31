@@ -1375,4 +1375,22 @@ If still not working, close &amp; start Lively again/restart windows.
   <data name="OnlineWallpaperSourceLeague" xml:space="preserve"><value>League of Legends</value></data>
   <data name="OnlineWallpaperSourceBing" xml:space="preserve"><value>Bing</value></data>
   <data name="OnlineWallpaperSourceUnknown" xml:space="preserve"><value>Other source</value></data>
+  <data name="MyFavoritesNavigationItem" xml:space="preserve"><value>My favorites</value></data>
+  <data name="FavoritesTitle/Text" xml:space="preserve"><value>My favorites</value></data>
+  <data name="FavoritesSignIn/Content" xml:space="preserve"><value>Account</value></data>
+  <data name="FavoritesRefresh/Content" xml:space="preserve"><value>Refresh</value></data>
+  <data name="FavoritesUnavailable/Text" xml:space="preserve"><value>No longer available</value></data>
+  <data name="FavoritesRemove/Content" xml:space="preserve"><value>Remove</value></data>
+  <data name="FavoritesLoadMore/Content" xml:space="preserve"><value>Load more</value></data>
+  <data name="FavoritesLoading" xml:space="preserve"><value>Loading favorites…</value></data>
+  <data name="FavoritesSignInRequired" xml:space="preserve"><value>Sign in to see your favorites.</value></data>
+  <data name="FavoritesEmpty" xml:space="preserve"><value>You have no favorites yet.</value></data>
+  <data name="FavoritesNoMore" xml:space="preserve"><value>No more favorites.</value></data>
+  <data name="FavoritesRefreshFailed" xml:space="preserve"><value>Refresh failed. Showing previous favorites. {0}</value></data>
+  <data name="OnlineWallpaperAddFavorite" xml:space="preserve"><value>Add to favorites</value></data>
+  <data name="OnlineWallpaperRemoveFavorite" xml:space="preserve"><value>Remove favorite</value></data>
+  <data name="OnlineWallpaperFavoriteAdded" xml:space="preserve"><value>Added to favorites.</value></data>
+  <data name="OnlineWallpaperFavoriteRemoved" xml:space="preserve"><value>Removed from favorites.</value></data>
+  <data name="OnlineWallpaperFavoriteFailed" xml:space="preserve"><value>Favorite operation failed. {0}</value></data>
+  <data name="OnlineWallpaperFavoriteUnavailable" xml:space="preserve"><value>This wallpaper is no longer available and was not favorited.</value></data>
 </root>

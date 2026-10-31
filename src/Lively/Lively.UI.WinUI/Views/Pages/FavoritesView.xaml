@@ -1,0 +1,95 @@
+<Page
+    x:Class="Lively.UI.WinUI.Views.Pages.FavoritesView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:converters="using:Lively.UI.WinUI.Helpers.Converters"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    Background="{ThemeResource ApplicationPageBackgroundThemeBrush}"
+    mc:Ignorable="d">
+    <Page.Resources>
+        <converters:BooleanToVisibilityConverter x:Key="VisibilityConverter" />
+    </Page.Resources>
+    <Grid RowSpacing="8">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Padding="8,4">
+            <TextBlock x:Uid="FavoritesTitle" VerticalAlignment="Center" Style="{ThemeResource TitleTextBlockStyle}" />
+            <Button
+                x:Uid="FavoritesSignIn"
+                Grid.Column="1"
+                Command="{Binding SignInCommand}"
+                Visibility="{Binding ShowAccountAction, Converter={StaticResource VisibilityConverter}}" />
+            <Button
+                x:Uid="FavoritesRefresh"
+                Grid.Column="2"
+                Click="RefreshButton_Click" />
+        </Grid>
+        <GridView
+            x:Name="FavoritesGrid"
+            Grid.Row="1"
+            ItemsSource="{Binding Favorites}"
+            SelectionMode="None">
+            <GridView.ItemTemplate>
+                <DataTemplate>
+                    <Grid Width="260" Height="188" AutomationProperties.Name="{Binding Title}">
+                        <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
+                        <Image
+                            ImageFailed="CoverImage_ImageFailed"
+                            Source="{Binding PosterImage}"
+                            Stretch="UniformToFill"
+                            Visibility="{Binding IsUnavailable, Converter={StaticResource VisibilityConverter}, ConverterParameter=Reverse}" />
+                        <TextBlock
+                            x:Uid="FavoritesUnavailable"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Visibility="{Binding IsUnavailable, Converter={StaticResource VisibilityConverter}}" />
+                        <Button
+                            x:Uid="FavoritesRemove"
+                            Tag="{Binding}"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Top"
+                            Margin="8"
+                            Click="RemoveFavoriteButton_Click" />
+                        <Border
+                            VerticalAlignment="Bottom"
+                            Background="{ThemeResource SystemControlAcrylicElementBrush}"
+                            Padding="10,6">
+                            <StackPanel Spacing="2">
+                                <TextBlock
+                                    MaxLines="1"
+                                    Style="{ThemeResource BodyTextBlockStyle}"
+                                    Text="{Binding Title}"
+                                    TextTrimming="CharacterEllipsis" />
+                                <TextBlock
+                                    Style="{ThemeResource CaptionTextBlockStyle}"
+                                    Text="{Binding TypeName}"
+                                    Visibility="{Binding IsUnavailable, Converter={StaticResource VisibilityConverter}, ConverterParameter=Reverse}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </DataTemplate>
+            </GridView.ItemTemplate>
+            <GridView.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <ItemsWrapGrid Orientation="Horizontal" />
+                </ItemsPanelTemplate>
+            </GridView.ItemsPanel>
+        </GridView>
+        <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="12" Padding="8,4">
+            <StackPanel Spacing="2" VerticalAlignment="Center">
+                <TextBlock Text="{Binding StatusText}" AutomationProperties.LiveSetting="Polite" />
+                <TextBlock Text="{Binding FavoriteStatusText}" AutomationProperties.LiveSetting="Polite" />
+            </StackPanel>
+            <Button
+                x:Uid="FavoritesLoadMore"
+                Grid.Column="1"
+                IsEnabled="{Binding CanLoadMore}"
+                Visibility="{Binding HasMore, Converter={StaticResource VisibilityConverter}}"
+                Click="LoadMoreButton_Click" />
+        </Grid>
+    </Grid>
+</Page>

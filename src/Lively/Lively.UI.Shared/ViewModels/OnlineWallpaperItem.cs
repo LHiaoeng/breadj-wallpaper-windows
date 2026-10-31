@@ -40,6 +40,8 @@ namespace Lively.UI.Shared.ViewModels
         public bool HasLaunchTime => !string.IsNullOrWhiteSpace(LaunchTime);
         public bool HasMediaCandidates => mediaCandidates.Count > 0;
         public bool IsDownloaded => DownloadedWallpaper != null;
+        public bool CanChangeFavorite => IsFavorite || !IsUnavailable;
+        public string FavoriteButtonText => resources.GetString(IsFavorite ? "OnlineWallpaperRemoveFavorite" : "OnlineWallpaperAddFavorite");
         public IReadOnlyList<Uri> MediaCandidates => mediaCandidates;
         public bool IsCoverMissing => PosterImage == null;
         public bool IsImage => Type == 1;
@@ -64,6 +66,15 @@ namespace Lively.UI.Shared.ViewModels
         [NotifyPropertyChangedFor(nameof(IsPreviewUnavailableVisible))]
         [NotifyPropertyChangedFor(nameof(CanStartVideo))]
         private bool isAvailable;
+
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(FavoriteButtonText))]
+        [NotifyPropertyChangedFor(nameof(CanChangeFavorite))]
+        private bool isFavorite;
+
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(CanChangeFavorite))]
+        private bool isUnavailable;
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(IsCoverMissing))]
@@ -101,6 +112,7 @@ namespace Lively.UI.Shared.ViewModels
         public void BeginDetailLoad()
         {
             IsAvailable = false;
+            IsUnavailable = false;
             IsPlaying = false;
             PreviewError = null;
             DetailImage = null;
@@ -111,6 +123,7 @@ namespace Lively.UI.Shared.ViewModels
         {
             UpdateRecord(record);
             IsAvailable = true;
+            IsUnavailable = false;
             PreviewError = null;
             imageIndex = 0;
             videoIndex = 0;
@@ -120,6 +133,7 @@ namespace Lively.UI.Shared.ViewModels
         public void MarkUnavailable()
         {
             IsAvailable = false;
+            IsUnavailable = true;
             IsPlaying = false;
             mediaCandidates.Clear();
             DetailImage = null;

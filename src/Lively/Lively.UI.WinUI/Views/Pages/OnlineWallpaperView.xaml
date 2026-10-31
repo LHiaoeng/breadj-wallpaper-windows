@@ -87,6 +87,14 @@
                                 ImageFailed="CoverImage_ImageFailed"
                                 Source="{Binding PosterImage}"
                                 Stretch="UniformToFill" />
+                            <Button
+                                Content="{Binding FavoriteButtonText}"
+                                Tag="{Binding}"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Top"
+                                Margin="8"
+                                IsEnabled="{Binding CanChangeFavorite}"
+                                Click="FavoriteButton_Click" />
                             <Border
                                 VerticalAlignment="Bottom"
                                 Background="{ThemeResource SystemControlAcrylicElementBrush}"
@@ -122,10 +130,10 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <TextBlock
-                    Text="{Binding StatusText}"
-                    VerticalAlignment="Center"
-                    AutomationProperties.LiveSetting="Polite" />
+                <StackPanel Spacing="2" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding StatusText}" AutomationProperties.LiveSetting="Polite" />
+                    <TextBlock Text="{Binding FavoriteStatusText}" AutomationProperties.LiveSetting="Polite" />
+                </StackPanel>
                 <Button
                     x:Uid="OnlineWallpaperLoadMore"
                     Grid.Column="1"
@@ -235,6 +243,11 @@
                             x:Uid="OnlineWallpaperTitleLink"
                             NavigateUri="{Binding SelectedWallpaper.TitleLink}"
                             Visibility="{Binding SelectedWallpaper.TitleLink, Converter={StaticResource VisibilityConverter}}" />
+                        <Button
+                            Content="{Binding SelectedWallpaper.FavoriteButtonText}"
+                            IsEnabled="{Binding SelectedWallpaper.CanChangeFavorite}"
+                            Click="DetailFavoriteButton_Click" />
+                        <TextBlock Text="{Binding FavoriteStatusText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
                         <StackPanel Spacing="8">
                             <Button
                                 x:Uid="OnlineWallpaperDownload"

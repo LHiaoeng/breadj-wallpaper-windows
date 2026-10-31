@@ -12,12 +12,16 @@ namespace Lively.UI.Shared.ViewModels
     public sealed partial class ClientAccountViewModel : ObservableObject
     {
         private readonly ClientAccountService accountService;
+        private readonly WallpaperCatalogService catalogService;
         private readonly IResourceService resources;
         private CancellationTokenSource loginCancellation;
+        private long? pendingFavoriteId;
 
-        public ClientAccountViewModel(ClientAccountService accountService, IResourceService resources)
+        public ClientAccountViewModel(ClientAccountService accountService, WallpaperCatalogService catalogService,
+            IResourceService resources)
         {
             this.accountService = accountService;
+            this.catalogService = catalogService;
             this.resources = resources;
             IsSignedIn = accountService.IsSignedIn;
             Username = accountService.Username;
@@ -61,10 +65,12 @@ namespace Lively.UI.Shared.ViewModels
             }
             catch (OperationCanceledException)
             {
+                pendingFavoriteId = null;
                 StatusText = resources.GetString("ClientAccountSignInCancelled");
             }
             catch (Exception ex)
             {
+                pendingFavoriteId = null;
                 StatusText = string.Format(resources.GetString("ClientAccountSignInFailed"), ex.Message);
                 SyncState();
             }
@@ -79,6 +85,7 @@ namespace Lively.UI.Shared.ViewModels
         [RelayCommand]
         private void CancelSignIn()
         {
+            pendingFavoriteId = null;
             loginCancellation?.Cancel();
         }
 
@@ -105,11 +112,13 @@ namespace Lively.UI.Shared.ViewModels
             }
             catch (OperationCanceledException)
             {
+                pendingFavoriteId = null;
                 StatusText = resources.GetString("ClientAccountSignInCancelled");
                 SyncState();
             }
             catch (Exception ex)
             {
+                pendingFavoriteId = null;
                 StatusText = string.Format(resources.GetString("ClientAccountSignInFailed"), ex.Message);
                 SyncState();
             }
@@ -130,6 +139,7 @@ namespace Lively.UI.Shared.ViewModels
             try
             {
                 var result = await accountService.SignOutAsync(CancellationToken.None);
+                pendingFavoriteId = null;
                 SyncState();
                 StatusText = result switch
                 {
@@ -148,6 +158,12 @@ namespace Lively.UI.Shared.ViewModels
         public void CancelPendingLogin()
         {
             loginCancellation?.Cancel();
+            pendingFavoriteId = null;
+        }
+
+        public void SetPendingFavorite(long wallpaperId)
+        {
+            pendingFavoriteId = wallpaperId > 0 ? wallpaperId : (long?)null;
         }
 
         public async Task RestoreAsync()
@@ -170,6 +186,35 @@ namespace Lively.UI.Shared.ViewModels
             await accountService.SignInAsync(cancellationToken);
             SyncState();
             StatusText = GetAccountStatus();
+            if (!PasswordChangeRequired)
+                await ResumePendingFavoriteAsync(cancellationToken);
+        }
+
+        private async Task ResumePendingFavoriteAsync(CancellationToken cancellationToken)
+        {
+            var wallpaperId = pendingFavoriteId;
+            pendingFavoriteId = null;
+            if (!wallpaperId.HasValue)
+                return;
+
+            try
+            {
+                if (await catalogService.GetAvailableWallpaperAsync(wallpaperId.Value, cancellationToken) == null)
+                {
+                    StatusText = resources.GetString("OnlineWallpaperFavoriteUnavailable");
+                    return;
+                }
+                await accountService.AddFavoriteAsync(wallpaperId.Value, cancellationToken);
+                StatusText = resources.GetString("OnlineWallpaperFavoriteAdded");
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                StatusText = string.Format(resources.GetString("OnlineWallpaperFavoriteFailed"), ex.Message);
+            }
         }
 
         private void SyncState()

@@ -2,11 +2,13 @@ using Lively.Common.Services;
 using Lively.Common;
 using Lively.Common.Helpers;
 using Lively.Common.Helpers.Storage;
+using Lively.Models.OnlineWallpaper;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net;
@@ -65,6 +67,11 @@ namespace Lively.UI.Shared.Services
         public bool IsSignedIn
         {
             get { lock (tokenSync) return !string.IsNullOrEmpty(accessToken); }
+        }
+
+        public long SessionGeneration
+        {
+            get { lock (tokenSync) return credentialVersion; }
         }
 
         public async Task SignInAsync(CancellationToken cancellationToken)
@@ -214,6 +221,71 @@ namespace Lively.UI.Shared.Services
             }
         }
 
+        public async Task<WallpaperFavoritePage> GetFavoritesPageAsync(int page, CancellationToken cancellationToken,
+            bool confirmActiveUse = true)
+        {
+            if (page < 1)
+                throw new ArgumentOutOfRangeException(nameof(page));
+            if (confirmActiveUse)
+                await ConfirmActiveUseAsync(cancellationToken);
+            using var response = await SendAuthorizedAsync(() => new HttpRequestMessage(HttpMethod.Get,
+                new Uri(WallpaperCatalogService.GetApiBaseAddress(),
+                    "client/v1/me/favorites?page=" + page.ToString(CultureInfo.InvariantCulture) + "&size=20")),
+                cancellationToken);
+            var data = await EnsureBusinessSuccessAsync(response, cancellationToken);
+            var result = data?.ToObject<WallpaperFavoritePage>();
+            if (result?.Records == null || !result.Total.HasValue || result.Total.Value < 0)
+                throw new FormatException("The favorites response is incomplete.");
+            return result;
+        }
+
+        public async Task<HashSet<long>> GetFavoriteStatusesAsync(IEnumerable<long> wallpaperIds,
+            CancellationToken cancellationToken)
+        {
+            var ids = wallpaperIds?.ToList() ?? new List<long>();
+            if (ids.Any(id => id <= 0))
+                throw new ArgumentOutOfRangeException(nameof(wallpaperIds));
+            ids = ids.Distinct().ToList();
+            if (ids.Count == 0)
+                return new HashSet<long>();
+            if (ids.Count > 100)
+                throw new ArgumentOutOfRangeException(nameof(wallpaperIds), "At most 100 wallpaper IDs can be checked at once.");
+
+            var content = JsonConvert.SerializeObject(new { wallpaperIds = ids });
+            using var response = await SendAuthorizedAsync(() => new HttpRequestMessage(HttpMethod.Post,
+                new Uri(WallpaperCatalogService.GetApiBaseAddress(), "client/v1/me/favorites/status"))
+            {
+                Content = new StringContent(content, Encoding.UTF8, "application/json")
+            }, cancellationToken);
+            var data = await EnsureBusinessSuccessAsync(response, cancellationToken);
+            var result = data?.ToObject<WallpaperFavoriteStatus>();
+            if (result?.FavoriteWallpaperIds == null)
+                throw new FormatException("The favorite status response is incomplete.");
+            return new HashSet<long>(result.FavoriteWallpaperIds);
+        }
+
+        public async Task AddFavoriteAsync(long wallpaperId, CancellationToken cancellationToken)
+        {
+            if (wallpaperId <= 0)
+                throw new ArgumentOutOfRangeException(nameof(wallpaperId));
+            await ConfirmActiveUseAsync(cancellationToken);
+            using var response = await SendAuthorizedAsync(() => new HttpRequestMessage(HttpMethod.Put,
+                new Uri(WallpaperCatalogService.GetApiBaseAddress(),
+                    "client/v1/me/favorites/" + wallpaperId.ToString(CultureInfo.InvariantCulture))), cancellationToken);
+            await EnsureBusinessSuccessAsync(response, cancellationToken);
+        }
+
+        public async Task RemoveFavoriteAsync(long wallpaperId, CancellationToken cancellationToken)
+        {
+            if (wallpaperId <= 0)
+                throw new ArgumentOutOfRangeException(nameof(wallpaperId));
+            await ConfirmActiveUseAsync(cancellationToken);
+            using var response = await SendAuthorizedAsync(() => new HttpRequestMessage(HttpMethod.Delete,
+                new Uri(WallpaperCatalogService.GetApiBaseAddress(),
+                    "client/v1/me/favorites/" + wallpaperId.ToString(CultureInfo.InvariantCulture))), cancellationToken);
+            await EnsureBusinessSuccessAsync(response, cancellationToken);
+        }
+
         private Uri BuildAuthorizeUri(Uri callbackUri, string state, string challenge)
         {
             var values = new Dictionary<string, string>
@@ -283,7 +355,7 @@ namespace Lively.UI.Shared.Services
             request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", snapshot.AccessToken);
             var response = await httpClient.SendAsync(request, cancellationToken);
             if (response.StatusCode != HttpStatusCode.Unauthorized)
-                return response;
+                return EnsureCurrentSession(response, snapshot.Version);
 
             if (!await RefreshOnceAsync(snapshot, cancellationToken))
             {
@@ -299,8 +371,22 @@ namespace Lively.UI.Shared.Services
             retry.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", refreshed.AccessToken);
             var retriedResponse = await httpClient.SendAsync(retry, cancellationToken);
             if (retriedResponse.StatusCode == HttpStatusCode.Unauthorized)
+            {
                 ClearTokensIfVersion(refreshed.Version);
-            return retriedResponse;
+                return retriedResponse;
+            }
+            return EnsureCurrentSession(retriedResponse, refreshed.Version);
+        }
+
+        private HttpResponseMessage EnsureCurrentSession(HttpResponseMessage response, long expectedVersion)
+        {
+            lock (tokenSync)
+            {
+                if (credentialVersion == expectedVersion)
+                    return response;
+            }
+            response.Dispose();
+            throw new OperationCanceledException("The account changed before the private response completed.");
         }
 
         private async Task<bool> RefreshOnceAsync(CredentialsSnapshot observed, CancellationToken cancellationToken)

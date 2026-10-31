@@ -11,6 +11,7 @@
         settingsScreensaver,
         settingsSystem,
         onlineWallpapers,
+        favoriteWallpapers,
         clientAccount
     }
 }

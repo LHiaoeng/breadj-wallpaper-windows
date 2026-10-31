@@ -17,6 +17,7 @@ namespace Lively.UI.WinUI.Views.Pages
     {
         private readonly OnlineWallpaperViewModel viewModel;
         private readonly MediaPlayer videoPlayer;
+        private MainWindow mainWindow;
         private ScrollViewer wallpaperScrollViewer;
 
         public OnlineWallpaperView()
@@ -35,6 +36,10 @@ namespace Lively.UI.WinUI.Views.Pages
         {
             StopVideo();
             viewModel.OnNavigatedFrom();
+            if (wallpaperScrollViewer != null)
+                wallpaperScrollViewer.ViewChanged -= WallpaperScrollViewer_ViewChanged;
+            if (mainWindow != null)
+                mainWindow.Activated -= MainWindow_Activated;
             videoPlayer.MediaFailed -= VideoPlayer_MediaFailed;
             videoPlayer.Dispose();
             base.OnNavigatedFrom(e);
@@ -42,10 +47,18 @@ namespace Lively.UI.WinUI.Views.Pages
 
         private async void OnlineWallpaperView_Loaded(object sender, RoutedEventArgs e)
         {
+            mainWindow = App.Services.GetRequiredService<MainWindow>();
+            mainWindow.Activated += MainWindow_Activated;
             wallpaperScrollViewer = WallpaperGrid.FindDescendant<ScrollViewer>();
             if (wallpaperScrollViewer != null)
                 wallpaperScrollViewer.ViewChanged += WallpaperScrollViewer_ViewChanged;
             await viewModel.LoadInitialAsync();
+        }
+
+        private async void MainWindow_Activated(object sender, WindowActivatedEventArgs args)
+        {
+            if (args.WindowActivationState != WindowActivationState.Deactivated)
+                await viewModel.RefreshFavoriteStatusesAsync();
         }
 
         private async void SearchButton_Click(object sender, RoutedEventArgs e)
@@ -79,6 +92,17 @@ namespace Lively.UI.WinUI.Views.Pages
         private async void LoadMoreButton_Click(object sender, RoutedEventArgs e)
         {
             await viewModel.LoadMoreAsync();
+        }
+
+        private async void FavoriteButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is Button button && button.Tag is OnlineWallpaperItem item)
+                await viewModel.ToggleFavoriteAsync(item);
+        }
+
+        private async void DetailFavoriteButton_Click(object sender, RoutedEventArgs e)
+        {
+            await viewModel.ToggleFavoriteAsync(viewModel.SelectedWallpaper);
         }
 
         private async void WallpaperGrid_ItemClick(object sender, ItemClickEventArgs e)

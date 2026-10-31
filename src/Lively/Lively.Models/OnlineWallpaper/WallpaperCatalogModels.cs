@@ -26,4 +26,25 @@ namespace Lively.Models.OnlineWallpaper
         public string LaunchTime { get; set; }
         public string BingCountry { get; set; }
     }
+
+    public sealed class WallpaperFavoritePage
+    {
+        public List<WallpaperFavoriteRecord> Records { get; set; }
+        public long? Total { get; set; }
+    }
+
+    public sealed class WallpaperFavoriteRecord
+    {
+        public long? FavoriteId { get; set; }
+        public long? Id { get; set; }
+        public string Title { get; set; }
+        public string FavoriteTime { get; set; }
+        public bool Available { get; set; }
+        public WallpaperCatalogRecord Wallpaper { get; set; }
+    }
+
+    public sealed class WallpaperFavoriteStatus
+    {
+        public List<long> FavoriteWallpaperIds { get; set; }
+    }
 }
