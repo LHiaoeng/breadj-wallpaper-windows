@@ -41,6 +41,7 @@ namespace Lively.UI.WinUI.Views.Pages
             if (mainWindow != null)
                 mainWindow.Activated -= MainWindow_Activated;
             videoPlayer.MediaFailed -= VideoPlayer_MediaFailed;
+            VideoPreview.SetMediaPlayer(null);
             videoPlayer.Dispose();
             base.OnNavigatedFrom(e);
         }
