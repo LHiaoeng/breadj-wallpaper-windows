@@ -148,6 +148,10 @@ namespace Lively.UI.Shared.ViewModels
                 await accountService.ConfirmActiveUseAsync(CancellationToken.None);
                 await LoadPageAsync(true);
             }
+            else if (!IsLoading && Wallpapers.Count > 0)
+            {
+                await RefreshFavoriteStatusesAsync();
+            }
         }
 
         public async Task RefreshAsync()
