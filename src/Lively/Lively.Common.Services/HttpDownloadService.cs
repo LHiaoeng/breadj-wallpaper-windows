@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Diagnostics;
 using System.IO;
 using System.Net.Http;
 using System.Threading;
@@ -16,7 +15,19 @@ namespace Lively.Common.Services
             this.httpClientFactory = httpClientFactory;
         }
 
-        public async Task DownloadFile(Uri url, string filePath, IProgress<(double downloaded, double total)> progress, CancellationToken cancellationToken)
+        public Task DownloadFile(Uri url, string filePath, IProgress<(double downloaded, double total)> progress, CancellationToken cancellationToken)
+        {
+            return DownloadFileAsync(url, filePath, progress, cancellationToken, null, null);
+        }
+
+        public Task DownloadFile(Uri url, string filePath, IProgress<(double downloaded, double total)> progress,
+            CancellationToken cancellationToken, Action<string> responseContentType)
+        {
+            return DownloadFileAsync(url, filePath, progress, cancellationToken, responseContentType, "WallpaperMedia");
+        }
+
+        private async Task DownloadFileAsync(Uri url, string filePath, IProgress<(double downloaded, double total)> progress,
+            CancellationToken cancellationToken, Action<string> responseContentType, string clientName)
         {
             try
             {
@@ -25,30 +36,21 @@ namespace Lively.Common.Services
                     Directory.CreateDirectory(directory);
 
                 using var stream = File.Create(filePath);
-                await DownloadFileAsync(url, stream, cancellationToken, (downloadedBytes, totalBytes) =>
+                await CopyResponseToStreamAsync(url, stream, cancellationToken, clientName, responseContentType, (downloadedBytes, totalBytes) =>
                 {
-                    var downloadedInMB = Math.Truncate(ByteToMegabyte(downloadedBytes));
-                    var totalInMB = Math.Truncate(ByteToMegabyte(totalBytes));
+                    var downloadedInMB = ByteToMegabyte(downloadedBytes);
+                    var totalInMB = totalBytes < 0 ? -1 : ByteToMegabyte(totalBytes);
                     progress?.Report((downloadedInMB, totalInMB));
                 });
             }
             catch (OperationCanceledException)
             {
-                try
-                {
-                    // Clean up if cancel
-                    File.Delete(filePath);
-                }
-                catch { /* Nothing to do */ }
+                TryDelete(filePath);
+                throw;
             }
             catch (Exception)
             {
-                try
-                {
-                    // Clean up if the download failed
-                    File.Delete(filePath);
-                }
-                catch { /* Nothing to do */ }
+                TryDelete(filePath);
                 throw;
             }
         }
@@ -58,41 +60,48 @@ namespace Lively.Common.Services
             await DownloadFile(url, filePath, progress: null, cancellationToken: CancellationToken.None);
         }
 
+        private static void TryDelete(string filePath)
+        {
+            try
+            {
+                File.Delete(filePath);
+            }
+            catch { /* The caller will retry or report the original failure. */ }
+        }
+
         /// <summary>
         /// Downloads a file from the specified Uri into the specified stream
         /// </summary>
         /// <param name="cancellationToken">An optional CancellationToken that can be used to cancel the in-progress download.</param>
         /// <param name="progressCallback">If not null, will be called as the download progress. The first parameter will be the number of bytes downloaded so far, and the second the total size of the expected file after download.</param>
         /// <returns>A task that is completed once the download is complete.</returns>
-        private async Task DownloadFileAsync(Uri uri, Stream toStream, CancellationToken cancellationToken = default, Action<long, long> progressCallback = null)
+        private async Task CopyResponseToStreamAsync(Uri uri, Stream toStream, CancellationToken cancellationToken,
+            string clientName, Action<string> responseContentType, Action<long, long> progressCallback)
         {
             if (uri == null)
                 throw new ArgumentNullException(nameof(uri));
             if (toStream == null)
                 throw new ArgumentNullException(nameof(toStream));
 
-            using var client = httpClientFactory.CreateClient();
+            using var client = string.IsNullOrEmpty(clientName) ? httpClientFactory.CreateClient() : httpClientFactory.CreateClient(clientName);
             using HttpResponseMessage response = await client.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+            response.EnsureSuccessStatusCode();
+            responseContentType?.Invoke(response.Content.Headers.ContentType?.MediaType);
 
-            if (progressCallback != null)
+            long length = response.Content.Headers.ContentLength ?? -1;
+            using var stream = await response.Content.ReadAsStreamAsync().ConfigureAwait(false);
+            byte[] buffer = new byte[81920];
+            int read;
+            long totalRead = 0;
+            while ((read = await stream.ReadAsync(buffer, 0, buffer.Length, cancellationToken).ConfigureAwait(false)) > 0)
             {
-                long length = response.Content.Headers.ContentLength ?? -1;
-                using var stream = await response.Content.ReadAsStreamAsync().ConfigureAwait(false);
-                byte[] buffer = new byte[4096];
-                int read;
-                int totalRead = 0;
-                while ((read = await stream.ReadAsync(buffer, 0, buffer.Length, cancellationToken).ConfigureAwait(false)) > 0)
-                {
-                    await toStream.WriteAsync(buffer, 0, read, cancellationToken).ConfigureAwait(false);
-                    totalRead += read;
-                    progressCallback.Invoke(totalRead, length);
-                }
-                Debug.Assert(totalRead == length || length == -1);
+                await toStream.WriteAsync(buffer, 0, read, cancellationToken).ConfigureAwait(false);
+                totalRead += read;
+                progressCallback?.Invoke(totalRead, length);
             }
-            else
-            {
-                await response.Content.CopyToAsync(toStream).ConfigureAwait(false);
-            }
+
+            if (length >= 0 && totalRead != length)
+                throw new IOException($"The response ended after {totalRead} of {length} bytes.");
         }
 
         static double ByteToMegabyte(double bytes)

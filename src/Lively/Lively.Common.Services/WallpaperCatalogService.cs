@@ -11,6 +11,7 @@ namespace Lively.Common.Services
 {
     public sealed class WallpaperCatalogService
     {
+        public const string SourceId = "light-shadow-wallpaper";
         private const string LocalApiBaseUrl = "http://127.0.0.1:9527/"; // shortcut: local development default, set LIGHT_SHADOW_WALLPAPER_API_BASE_URL for deployments.
         private const int PageSize = 20;
         private readonly HttpClient httpClient;

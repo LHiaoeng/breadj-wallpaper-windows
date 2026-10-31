@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using Lively.Common.Services;
+using Lively.Models;
 using Lively.Models.OnlineWallpaper;
 using Microsoft.UI.Xaml.Media.Imaging;
 using System;
@@ -37,6 +38,9 @@ namespace Lively.UI.Shared.ViewModels
         public bool HasDescription => !string.IsNullOrWhiteSpace(Description);
         public bool HasCopyright => !string.IsNullOrWhiteSpace(Copyright);
         public bool HasLaunchTime => !string.IsNullOrWhiteSpace(LaunchTime);
+        public bool HasMediaCandidates => mediaCandidates.Count > 0;
+        public bool IsDownloaded => DownloadedWallpaper != null;
+        public IReadOnlyList<Uri> MediaCandidates => mediaCandidates;
         public bool IsCoverMissing => PosterImage == null;
         public bool IsImage => Type == 1;
         public bool IsVideo => Type == 2;
@@ -72,6 +76,15 @@ namespace Lively.UI.Shared.ViewModels
 
         [ObservableProperty]
         private string previewError;
+
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(IsDownloaded))]
+        private LibraryModel downloadedWallpaper;
+
+        public void SetDownloadedWallpaper(LibraryModel wallpaper)
+        {
+            DownloadedWallpaper = wallpaper;
+        }
 
         public bool TryNextPoster()
         {
@@ -189,6 +202,8 @@ namespace Lively.UI.Shared.ViewModels
             OnPropertyChanged(nameof(HasDescription));
             OnPropertyChanged(nameof(HasCopyright));
             OnPropertyChanged(nameof(HasLaunchTime));
+            OnPropertyChanged(nameof(HasMediaCandidates));
+            OnPropertyChanged(nameof(IsDownloaded));
             OnPropertyChanged(nameof(IsImage));
             OnPropertyChanged(nameof(IsVideo));
             OnPropertyChanged(nameof(IsImagePreviewVisible));
@@ -212,7 +227,7 @@ namespace Lively.UI.Shared.ViewModels
         private static Uri GetHttpUri(string value)
         {
             return Uri.TryCreate(value, UriKind.Absolute, out var uri) &&
-                (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps) ? uri : null;
+                (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps) && string.IsNullOrEmpty(uri.UserInfo) ? uri : null;
         }
     }
 }

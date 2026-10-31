@@ -77,6 +77,9 @@ namespace Lively.UI.Shared.ViewModels
         private float modelDownloadProgress;
 
         [ObservableProperty]
+        private bool isModelDownloadProgressIndeterminate;
+
+        [ObservableProperty]
         private string modelDownloadProgressText = "--/-- MB";
 
         private string _selectedImage;
@@ -198,11 +201,13 @@ namespace Lively.UI.Shared.ViewModels
                 Directory.CreateDirectory(Constants.MachineLearning.MiDaSDir);
                 var tempPath = Path.Combine(Constants.CommonPaths.TempDir, Path.GetRandomFileName() + ".zip");
                 downloadCts = new CancellationTokenSource();
+                IsModelDownloadProgressIndeterminate = true;
 
                 await downloader.DownloadFile(uri, tempPath, new Progress<(double downloaded, double total)>(progress =>
                 {
-                    ModelDownloadProgressText = $"{progress.downloaded}/{progress.total} MB";
-                    ModelDownloadProgress = (float)(progress.downloaded * 100 / progress.total);
+                    IsModelDownloadProgressIndeterminate = progress.total < 0;
+                    ModelDownloadProgressText = $"{progress.downloaded:0.##}/{(progress.total < 0 ? "—" : progress.total.ToString("0.##"))} MB";
+                    ModelDownloadProgress = progress.total > 0 ? (float)(progress.downloaded * 100 / progress.total) : 0;
                 }), downloadCts.Token);
 
                 if (!downloadCts.Token.IsCancellationRequested)
@@ -221,16 +226,19 @@ namespace Lively.UI.Shared.ViewModels
                 CanRunCommand = IsModelExists;
                 RunCommand.NotifyCanExecuteChanged();
             }
+            catch (OperationCanceledException) when (downloadCts?.IsCancellationRequested == true)
+            {
+                ErrorText = string.Empty;
+            }
             catch(Exception ex)
             {
                 Logger.Error(ex);
                 ErrorText = $"{i18n.GetString("TextError")}: {ex.Message}";
             }
-            //finally
-            //{
-            //    _canDownloadModelCommand = true;
-            //    DownloadModelCommand.NotifyCanExecuteChanged();
-            //}
+            finally
+            {
+                IsModelDownloadProgressIndeterminate = false;
+            }
         }
 
         [RelayCommand(CanExecute = nameof(CanCancelCommand))]

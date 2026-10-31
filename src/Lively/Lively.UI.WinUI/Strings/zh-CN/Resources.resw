@@ -1335,6 +1335,26 @@ Grid 网格：利用网格算法更精准地确定暂停时机</value>
   <data name="OnlineWallpaperLoadMore/Content" xml:space="preserve"><value>加载更多</value></data>
   <data name="OnlineWallpaperBack/Content" xml:space="preserve"><value>返回</value></data>
   <data name="OnlineWallpaperPlay/Content" xml:space="preserve"><value>播放预览</value></data>
+  <data name="OnlineWallpaperDownloadedBadge/Text" xml:space="preserve"><value>已下载</value></data>
+  <data name="OnlineWallpaperDownload/Content" xml:space="preserve"><value>下载到本地</value></data>
+  <data name="OnlineWallpaperDownloadAndSet/Content" xml:space="preserve"><value>下载并设置桌面</value></data>
+  <data name="OnlineWallpaperSetDownloaded/Content" xml:space="preserve"><value>设置桌面</value></data>
+  <data name="OnlineWallpaperRedownload/Content" xml:space="preserve"><value>重新下载</value></data>
+  <data name="OnlineWallpaperCancelDownload/Content" xml:space="preserve"><value>取消下载</value></data>
+  <data name="OnlineWallpaperDownloading" xml:space="preserve"><value>正在下载媒体（{0}/{1}）…</value></data>
+  <data name="OnlineWallpaperDownloadProgressKnown" xml:space="preserve"><value>{0:0.##}/{1:0.##} MB</value></data>
+  <data name="OnlineWallpaperDownloadProgressUnknown" xml:space="preserve"><value>已下载 {0:0.##} MB</value></data>
+  <data name="OnlineWallpaperImporting" xml:space="preserve"><value>正在验证并导入媒体…</value></data>
+  <data name="OnlineWallpaperAlreadyDownloaded" xml:space="preserve"><value>此壁纸已下载到本地。</value></data>
+  <data name="OnlineWallpaperDownloaded" xml:space="preserve"><value>已下载到本地。</value></data>
+  <data name="OnlineWallpaperDownloadCancelled" xml:space="preserve"><value>下载已取消，可重试。</value></data>
+  <data name="OnlineWallpaperCancelling" xml:space="preserve"><value>正在取消下载…</value></data>
+  <data name="OnlineWallpaperDownloadFailed" xml:space="preserve"><value>下载或导入失败，可重试。</value></data>
+  <data name="OnlineWallpaperSetSucceeded" xml:space="preserve"><value>已设置桌面。</value></data>
+  <data name="OnlineWallpaperSetCancelled" xml:space="preserve"><value>未更改桌面。</value></data>
+  <data name="OnlineWallpaperSetFailed" xml:space="preserve"><value>设置桌面失败。</value></data>
+  <data name="OnlineWallpaperRedownloadConfirmation" xml:space="preserve"><value>重新下载会替换当前本地副本。仅在新媒体验证并导入成功后替换；失败时保留旧副本。是否继续？</value></data>
+  <data name="OnlineWallpaperReplaceInUse" xml:space="preserve"><value>此壁纸正在桌面播放，请先切换壁纸后重新下载。</value></data>
   <data name="OnlineWallpaperNoPreview/Text" xml:space="preserve"><value>预览暂不可用</value></data>
   <data name="OnlineWallpaperSourceLabel/Text" xml:space="preserve"><value>来源：</value></data>
   <data name="OnlineWallpaperCopyrightLabel/Text" xml:space="preserve"><value>版权：</value></data>

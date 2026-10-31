@@ -202,7 +202,7 @@
             <ProgressBar
                 Margin="2.5,0,2.5,-1"
                 VerticalAlignment="Bottom"
-                IsIndeterminate="{Binding IsUpdateChecking}"
+                IsIndeterminate="{Binding IsProgressIndeterminate}"
                 Visibility="{Binding IsUpdateDownloaded, Mode=OneWay, Converter={StaticResource VisibilityConverter}, ConverterParameter=Reverse}"
                 Value="{Binding CurrentProgress}" />
         </Grid>

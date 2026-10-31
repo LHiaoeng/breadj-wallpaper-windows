@@ -101,6 +101,10 @@
                                         Foreground="{ThemeResource SystemControlPageTextBaseMediumBrush}"
                                         Style="{ThemeResource CaptionTextBlockStyle}"
                                         Text="{Binding TypeName}" />
+                            <TextBlock
+                                x:Uid="OnlineWallpaperDownloadedBadge"
+                                HorizontalAlignment="Right"
+                                Visibility="{Binding IsDownloaded, Converter={StaticResource VisibilityConverter}}" />
                                 </StackPanel>
                             </Border>
                         </Grid>
@@ -231,6 +235,44 @@
                             x:Uid="OnlineWallpaperTitleLink"
                             NavigateUri="{Binding SelectedWallpaper.TitleLink}"
                             Visibility="{Binding SelectedWallpaper.TitleLink, Converter={StaticResource VisibilityConverter}}" />
+                        <StackPanel Spacing="8">
+                            <Button
+                                x:Uid="OnlineWallpaperDownload"
+                                Command="{Binding DownloadSelectedCommand}"
+                                IsEnabled="{Binding CanDownload}"
+                                Visibility="{Binding SelectedWallpaper.IsDownloaded, Converter={StaticResource VisibilityConverter}, ConverterParameter=Reverse}" />
+                            <Button
+                                x:Uid="OnlineWallpaperDownloadAndSet"
+                                Command="{Binding DownloadAndSetCommand}"
+                                IsEnabled="{Binding CanDownloadAndSet}"
+                                Visibility="{Binding SelectedWallpaper.IsDownloaded, Converter={StaticResource VisibilityConverter}, ConverterParameter=Reverse}" />
+                            <Button
+                                x:Uid="OnlineWallpaperSetDownloaded"
+                                Command="{Binding SetDownloadedCommand}"
+                                IsEnabled="{Binding CanSetDownloaded}"
+                                Visibility="{Binding SelectedWallpaper.IsDownloaded, Converter={StaticResource VisibilityConverter}}" />
+                            <Button
+                                x:Uid="OnlineWallpaperRedownload"
+                                Command="{Binding RedownloadCommand}"
+                                IsEnabled="{Binding CanRedownload}"
+                                Visibility="{Binding SelectedWallpaper.IsDownloaded, Converter={StaticResource VisibilityConverter}}" />
+                            <Button
+                                x:Uid="OnlineWallpaperCancelDownload"
+                                Command="{Binding CancelDownloadCommand}"
+                                Visibility="{Binding IsDownloadBusy, Converter={StaticResource VisibilityConverter}}" />
+                            <ProgressBar
+                                IsIndeterminate="{Binding IsDownloadProgressIndeterminate}"
+                                Maximum="100"
+                                Value="{Binding DownloadProgress}"
+                                Visibility="{Binding IsDownloadBusy, Converter={StaticResource VisibilityConverter}}" />
+                            <TextBlock
+                                Text="{Binding DownloadProgressText}"
+                                Visibility="{Binding IsDownloadBusy, Converter={StaticResource VisibilityConverter}}" />
+                            <TextBlock
+                                Text="{Binding DownloadStatusText}"
+                                TextWrapping="Wrap"
+                                AutomationProperties.LiveSetting="Polite" />
+                        </StackPanel>
                         <TextBlock
                             Text="{Binding DetailStatusText}"
                             TextWrapping="Wrap"

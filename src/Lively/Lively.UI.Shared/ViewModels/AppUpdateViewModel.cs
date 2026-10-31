@@ -80,7 +80,11 @@ namespace Lively.UI.Shared.ViewModels
         private bool isWebView2Installing;
 
         [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(IsProgressIndeterminate))]
         private bool isUpdateChecking;
+
+        [ObservableProperty]
+        private bool isDownloadProgressIndeterminate;
 
         [ObservableProperty]
         private bool isUpdateAvailable;
@@ -105,6 +109,8 @@ namespace Lively.UI.Shared.ViewModels
 
         [ObservableProperty]
         private AppUpdateStatus updateStatus;
+
+        public bool IsProgressIndeterminate => IsUpdateChecking || IsDownloadProgressIndeterminate;
 
         [RelayCommand]
         private async Task CheckUpdate()
@@ -132,6 +138,7 @@ namespace Lively.UI.Shared.ViewModels
             try
             {
                 IsUpdateDownloading = true;
+                IsDownloadProgressIndeterminate = true;
 
                 var fileName = appUpdater.LastCheckFileName;
                 var filePath = Path.Combine(Constants.CommonPaths.TempDir, fileName);
@@ -140,11 +147,15 @@ namespace Lively.UI.Shared.ViewModels
                 Logger.Info($"Downloading update: {filePath}");
                 await downloader.DownloadFile(appUpdater.LastCheckUri, filePath, new Progress<(double downloaded, double total)>(progress =>
                 {
-                    CurrentProgress = (float)(progress.downloaded * 100 / progress.total);
+                    IsDownloadProgressIndeterminate = progress.total < 0;
+                    CurrentProgress = progress.total > 0 ? (float)(progress.downloaded * 100 / progress.total) : 0;
                 }), downloadCts.Token);
 
                 if (!downloadCts.Token.IsCancellationRequested)
                     IsUpdateDownloaded = true;
+            }
+            catch (OperationCanceledException) when (downloadCts?.IsCancellationRequested == true)
+            {
             }
             catch (Exception ex)
             {
@@ -156,6 +167,7 @@ namespace Lively.UI.Shared.ViewModels
             finally
             {
                 IsUpdateDownloading = false;
+                IsDownloadProgressIndeterminate = false;
             }
         }
 

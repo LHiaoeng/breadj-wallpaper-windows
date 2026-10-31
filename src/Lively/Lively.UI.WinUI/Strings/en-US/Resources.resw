@@ -1331,6 +1331,26 @@ If still not working, close &amp; start Lively again/restart windows.
   <data name="OnlineWallpaperLoadMore/Content" xml:space="preserve"><value>Load more</value></data>
   <data name="OnlineWallpaperBack/Content" xml:space="preserve"><value>Back</value></data>
   <data name="OnlineWallpaperPlay/Content" xml:space="preserve"><value>Play preview</value></data>
+  <data name="OnlineWallpaperDownloadedBadge/Text" xml:space="preserve"><value>Downloaded</value></data>
+  <data name="OnlineWallpaperDownload/Content" xml:space="preserve"><value>Download</value></data>
+  <data name="OnlineWallpaperDownloadAndSet/Content" xml:space="preserve"><value>Download and set</value></data>
+  <data name="OnlineWallpaperSetDownloaded/Content" xml:space="preserve"><value>Set wallpaper</value></data>
+  <data name="OnlineWallpaperRedownload/Content" xml:space="preserve"><value>Redownload</value></data>
+  <data name="OnlineWallpaperCancelDownload/Content" xml:space="preserve"><value>Cancel download</value></data>
+  <data name="OnlineWallpaperDownloading" xml:space="preserve"><value>Downloading media ({0}/{1})…</value></data>
+  <data name="OnlineWallpaperDownloadProgressKnown" xml:space="preserve"><value>{0:0.##}/{1:0.##} MB</value></data>
+  <data name="OnlineWallpaperDownloadProgressUnknown" xml:space="preserve"><value>{0:0.##} MB downloaded</value></data>
+  <data name="OnlineWallpaperImporting" xml:space="preserve"><value>Validating and importing media…</value></data>
+  <data name="OnlineWallpaperAlreadyDownloaded" xml:space="preserve"><value>This wallpaper is already downloaded.</value></data>
+  <data name="OnlineWallpaperDownloaded" xml:space="preserve"><value>Downloaded to this device.</value></data>
+  <data name="OnlineWallpaperDownloadCancelled" xml:space="preserve"><value>Download cancelled. You can retry.</value></data>
+  <data name="OnlineWallpaperCancelling" xml:space="preserve"><value>Cancelling download…</value></data>
+  <data name="OnlineWallpaperDownloadFailed" xml:space="preserve"><value>Download or import failed. You can retry.</value></data>
+  <data name="OnlineWallpaperSetSucceeded" xml:space="preserve"><value>Wallpaper set.</value></data>
+  <data name="OnlineWallpaperSetCancelled" xml:space="preserve"><value>Wallpaper was not changed.</value></data>
+  <data name="OnlineWallpaperSetFailed" xml:space="preserve"><value>Could not set the wallpaper.</value></data>
+  <data name="OnlineWallpaperRedownloadConfirmation" xml:space="preserve"><value>Redownloading will replace the local copy only after the new media is validated and imported. The existing copy is kept if it fails. Continue?</value></data>
+  <data name="OnlineWallpaperReplaceInUse" xml:space="preserve"><value>This wallpaper is currently active. Switch to another wallpaper before redownloading it.</value></data>
   <data name="OnlineWallpaperNoPreview/Text" xml:space="preserve"><value>Preview unavailable</value></data>
   <data name="OnlineWallpaperSourceLabel/Text" xml:space="preserve"><value>Source:</value></data>
   <data name="OnlineWallpaperCopyrightLabel/Text" xml:space="preserve"><value>Copyright:</value></data>

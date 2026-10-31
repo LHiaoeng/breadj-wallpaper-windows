@@ -193,6 +193,9 @@ namespace Lively.UI.WinUI
                 .AddTransient<IMediaFormatConverter, MediaFormatConverter>()
                 .AddTransient<IAudioDeviceFactory, AudioDeviceFactory>()
                 //https://docs.microsoft.com/en-us/dotnet/architecture/microservices/implement-resilient-applications/use-httpclientfactory-to-implement-resilient-http-requests
+                .AddHttpClient("WallpaperMedia")
+                .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { UseCookies = false })
+                .Services
                 .AddHttpClient("ClientAccount")
                 .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false })
                 .Services

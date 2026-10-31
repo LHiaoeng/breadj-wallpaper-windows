@@ -131,6 +131,7 @@
                 <ProgressBar
                     Width="300"
                     Margin="0,4.5,5,0"
+                    IsIndeterminate="{Binding IsModelDownloadProgressIndeterminate}"
                     Value="{Binding ModelDownloadProgress, Mode=OneWay}" />
                 <TextBlock Text="{Binding ModelDownloadProgressText, Mode=OneWay}" />
             </StackPanel>
