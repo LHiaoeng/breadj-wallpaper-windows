@@ -25,11 +25,11 @@
 | 设置桌面 | 通过（UI-4）。单屏设置图片成功，随后将原视频 `online-wallpaper-25085` 重新设回。`WallpaperLayout.json` 最终 SHA-256 与验收前一致：`5FAAAEBAF6F56BBCC50E162970169170C773454BA1B0217FBDCB14D6B3D9941E`。 |
 | 在线视频详情预览后切换图库 | 修复后通过（UI-5），见下节。 |
 
-## 修复并复验的崩溃
+## 崩溃复现与修复验证
 
 - 修复前可稳定复现：在线视频详情启动预览后点击“图库”，`Lively.UI.WinUI.exe` 在 `CoreMessagingXP.dll` 以 `0xc000027b` 退出；Windows Application Error 1000 时间为 2026-10-31 17:57:24。
-- 根因路径：`OnlineWallpaperView.OnNavigatedFrom()` 释放 `MediaPlayer` 前，`MediaPlayerElement` 仍绑定该对象。修复是在释放前调用 `VideoPreview.SetMediaPlayer(null)`。
-- 修复后按同一路径复验：启动本次构建、打开在线视频详情、主动播放至 2 秒、切换“图库”；UI 进程仍在，图库正常呈现。17:57:25 之后未发现新的 `Lively.UI.WinUI.exe` Application Error 1000。
+- 观察到的释放路径与崩溃表现一致：`OnlineWallpaperView.OnNavigatedFrom()` 释放 `MediaPlayer` 前，`MediaPlayerElement` 仍绑定该对象。改动是在释放前调用 `VideoPreview.SetMediaPlayer(null)`；当前没有崩溃转储来单独证明根因。
+- 修复后按同一路径复验一次：启动本次构建、打开在线视频详情、主动播放至 2 秒、切换“图库”；该复现操作本次通过，UI 进程仍在，图库正常呈现。17:57:25 之后未发现新的 `Lively.UI.WinUI.exe` Application Error 1000。其他媒体错误和快速导航时序未复验。
 
 ## 仍未覆盖与门槛
 
@@ -44,4 +44,4 @@
 
 ## 结论
 
-本地首条用户业务主链通过，播放器导航崩溃已修复并通过同操作复验。整体本地发布门槛仍未通过，主要原因是 M0 安全实测和数个功能验收缺项；#13、#14、#15 与本票继续保持未解决状态，不部署、不宣布首版验收通过。
+本地首条用户业务主链通过；播放器释放顺序已调整，已观察到的导航崩溃操作在一次同路径复验中通过。整体本地发布门槛仍未通过，主要原因是 M0 安全实测和数个功能验收缺项；#13、#14、#15 与本票继续保持未解决状态，不部署、不宣布首版验收通过。
