@@ -1,6 +1,6 @@
 # 10: 管理员开通普通用户账号
 
-**What to build:** 有专用权限的管理员在独立普通用户管理页开通 CUSTOMER，并一次取得可受控交付的独立临时密码；普通账号不获得后台权限。
+**What to build:** 有专用权限的管理员在独立普通用户管理页开通 CUSTOMER，手动设置密码并审计交付；普通账号不获得后台权限。
 
 Blocked by: None (can start immediately)
 
@@ -9,14 +9,16 @@ Status: resolved
 按首版执行规格 v2.0 和已确认决策实施。三个项目使用已有 codex/client-wallpaper-v1，不新增 Git 分支；优先复用本地与对应版本上游能力，不扩大功能。
 
 - [x] 新增独立普通用户管理页，复用现有列表、分页与弹窗；既有 SYSTEM 管理流程保持可用，不新增独立账号表或迁移其他身份。
-- [x] 专用接口固定创建 sys_user 的 CUSTOMER，使用既有 userId、密码哈希和可持久化的首次改密状态；拒绝角色、特权和归属注入，排除管理员保留身份并核对用户名唯一约束。
-- [x] 每个账号独立随机临时密码仅向执行管理员显示一次，不保存可再次查询的明文；关闭结果后不提供明文找回。
+- [x] 专用接口固定创建 sys_user 的 CUSTOMER，使用既有 userId 和密码哈希，不增加 sys_user 字段；拒绝角色、特权和归属注入，排除管理员保留身份并核对用户名唯一约束。
+- [x] 管理员手填开通及重置密码，管理前端默认填入 `123456` 且可修改；后端不回传明文，前端仅在本次操作中展示并在关闭结果后清除。
 - [x] 界面支持管理员核实接收人后当面或经已核验的一对一渠道交付；无可信渠道时暂缓，不新增自动邮件或短信。
 - [x] 页面可见性与服务端权限分别控制，仅有专用权限的 SYSTEM 可开通；游客、CUSTOMER 和无权限管理员通过直接 HTTP 均不能越权。
 - [x] 审计开通结果及交付操作，记录管理员、目标账号、时间、结果和交付对象，不记录密码或令牌。
-- [x] 完整应用真实 HTTP 与隔离持久层验证创建结果、权限和敏感字段保护；独立管理页已实现开通与一次展示流程。记录版本及验证结果，本票不要求 Windows 登录已实现。
+- [x] 完整应用真实 HTTP 与隔离持久层验证创建结果、权限、敏感字段保护和桌面登录；桌面授权修订号保存在独立表，不在用户表增加字段。
 
 ## Answer
+
+以下原始交付记录描述用户变更要求前的临时密码方案；本轮最终验收以其后的“手填密码修订验收”为准。
 
 已完成三端普通用户开通链路。管理端新增独立 CUSTOMER 页面及中英文文案，开通后只在结果弹窗展示新生成的临时密码；管理员记录已核实的接收对象后才能提交交付审计，关闭弹窗会清除密码。后端固定创建 CUSTOMER、拒绝身份/角色字段注入、保留管理员身份并持久化首次改密状态；SYSTEM 与 `system:customer:manage` 权限由服务端共同校验。开通响应和 CUSTOMER 写请求体不写入访问日志，操作审计仅记录已验证参数且不记录返回值。
 
@@ -45,7 +47,18 @@ Status: resolved
 - 集成测试使用测试专用 `OpaqueTokenIntrospector` 验证实际服务端权限表达式和 SYSTEM/CUSTOMER 边界；未验证正式 OAuth Token 的权限装载映射。测试 Redis 配置指向本机 DB 15，未单独证明 Redis 数据隔离。
 - 未部署正式环境；Windows 登录及首次改密客户端链路不属于本票范围。
 
+### 手填密码修订验收（2026-10-31）
+
+- 以本轮开始提交为 code-review 基点：Windows `d2a5aa8d`、Java 后端 `71dbd25`、管理前端 `9593828`。提交：后端 `c8a4da4704b139c6a872b5029e223277ea5860bf`、管理前端 `aaf00e72462757b851d79c3e001f48da1ee79854`；Windows 本票仅更新此记录。
+- 后端新增和重置都接收经现有 AES 约定传输的管理员输入密码，校验后哈希存储；响应不返回密码。开通及重置操作审计保留目标账号，Jackson 只写字段与访问日志策略屏蔽明文和密文。CUSTOMER 权限和独立列表保持服务端约束。
+- 移除首次改密列及流程。桌面授权通过独立 `client_account_revision` 表和 `sys_user_client_revision` 触发器绑定账号安全修订号，覆盖密码、状态、类型、逻辑删除及大小写敏感的用户名更新。本机 `breadj` 开发库只创建 2 张独立表、1 个触发器；核验 `sys_user` 新增列为 0，未操作真实账号行。
+- 完整应用隔离 HTTP：`mvn -pl admin test '-Dtest=CustomerProvisioningHttpTest,PublicClientRenewalJdbcTest' '-Dclient.m0.databaseConfig=src/main/resources/application-dev.yml' -q`，HTTP 6 项、JDBC 26 项通过。后续仅重复受影响检查：用户名大小写及冻结往返 2 项通过；新增/重置密文审计 1 项通过。测试只使用随机隔离 schema 和合成账号。
+- `mvn -pl admin spring-javaformat:apply -q`、`mvn -pl admin -am -DskipTests package -q`、`pnpm exec eslint src/views/system/customer/CustomerUserPage.vue src/api/system/customer/index.ts src/api/system/customer/types.ts`、`pnpm run build` 均通过。Standards、Spec 和账号安全只读审查无剩余可操作缺陷。
+- 未在浏览器使用真实管理员账号开通用户；Windows 源码未改，未重复构建其解决方案。管理端开发服务和 Java 开发进程可能需要重启或刷新以加载新代码；本轮未部署正式环境。此前全量 Maven 测试的无关失败见原始验证记录，本轮没有重复运行。
+
 ## Comments
+
+- 2026-10-31：用户将本票账号密码约束改为管理员手动填写，管理前端开通与重置默认 `123456` 且可修改；所有账号功能不在 `sys_user` 增加字段，桌面登录与授权一并适配。原 Answer 中随机临时密码、首次改密状态和相关验证仅代表此前版本，待本轮隔离 HTTP、安全复审和构建通过后更新验收结论。新方案使用独立授权修订表记录安全变更，不修改既有用户行结构。
 
 - 2026-10-31：用户在已执行菜单脚本的本地管理端发现“普通用户管理”误挂在“系统用户”下，打开后仍显示系统用户页。根因是原脚本按 `system:user:read` 的 `parent_id` 取父节点，而该权限是“系统用户”菜单下的按钮。后端提交 `71dbd25578ee9b8c298079fb04c09b5eabb78204` 改为按 `system/user/SysUserPage` 菜单取同级父节点，并支持重新执行脚本修复既有记录。本地 `breadj` 库只更新 `sys_menu.id=990501` 的 `parent_id`（`100100 → 100000`）；只读复查确认与系统用户菜单同级、路径为 `/system/customer`、`ROLE_ADMIN` 授权仍为 1 条。尚未在用户浏览器中确认刷新后的页面。
 - 2026-10-31：核对两个列表的数据范围：普通用户接口已固定 `CUSTOMER`，原系统用户页面请求未传类型。前端提交 `9593828a9afedd735aa01d35b688fdcb0f1ef213` 将系统用户列表查询固定为 `type=1`（SYSTEM），与普通用户页 `type=2` 分开显示。`pnpm run build` 通过；定向 ESLint 为 0 错误，现存 CRLF 风格产生 297 条格式警告，未为一行改动重排整个文件。未进行浏览器登录态验证。
