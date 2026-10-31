@@ -18,6 +18,7 @@ Labels: wayfinder:map
 - 已有 M0 进展是证据入口，需与源码核对，不因旧测试通过推定整个 M0 完成。
 - 用户于 2026-10-30 要求将账号边界和目录/本地使用两份调查报告统一保存到 `codex/client-wallpaper-v1` 并清理原调查分支；报告已纳入该分支的 `research/client-wallpaper-v1/`，以决策票中的仓库内链接为准。
 - 用户于 2026-10-31 要求简化普通账号开通：不记录新增、重置或交付业务审计；成功后一次展示账号和密码并由单个按钮一并复制，关闭后清除。用户确认全部本地测试通过，第 10 票已关闭。
+- 用户于 2026-10-31 按上游调整账号登录：管理员手动设密，不强制首次改密；Windows 普通用户登录与会话恢复由手工验收确认通过。
 
 ## Decisions so far
 
@@ -25,13 +26,14 @@ Labels: wayfinder:map
 
 - [核实账号安全候选与三端账号管理的真实接入边界](issues/01-research-account-boundaries.md)：续期及资源边界已有候选，账号管理、首次改密和三端完整联调仍有缺口。
 - [核实公开目录与 Windows 本地使用的可复用契约](issues/02-research-catalog-local-seams.md)：目录可复用，收藏需新增真实业务；媒体下载应衔接本地导入，不能使用图库 ZIP 安装。
-- [确定 M0 登录与普通用户账号操作方案](issues/03-decide-account-route.md)：独立普通用户管理与登录入口；实际使用按设备滚动延长至六个日历月，安全撤销与首次改密必须联调。
+- [确定 M0 登录与普通用户账号操作方案](issues/03-decide-account-route.md)：独立普通用户管理与登录入口；实际使用按设备滚动延长至六个日历月。首次强制改密要求后经上游修订为管理员手动设密。
 - [用原型确定在线壁纸、收藏与账号异常交互](issues/04-prototype-client-journeys.md)：用户确认独立在线入口、隐藏原图库入口及原型中的登录续接、异常与本地使用流程。
 - [确定目录、收藏与本地使用契约](issues/05-decide-data-contracts.md)：复用公开分页并补单条可用性读取；私有单列表收藏、独立本地来源关联与手动安全更新已定。
 - [核实实际使用滚动续期与撤销的最小适配边界](issues/07-research-rolling-session-feasibility.md)：候选轮换与撤销可复用；须新增授权级活动确认，并同步处理令牌到期、旧摘要保留和资源截止。[调查报告](../../research/client-wallpaper-v1/rolling-session-feasibility.md)。
 - [核实随机回调与浏览器重新认证的接入边界](issues/08-research-browser-callback-session.md)：SAS 0.4.2 已允许 loopback 动态端口；桌面退出后的身份重验及改密后再授权须加桌面专用检查，部署链仍需验证。[调查报告](../../research/client-wallpaper-v1/browser-callback-session.md)。
 - [确定首版验收环境、证据与交付顺序](issues/06-decide-release-evidence.md)：本地完整链路先验 M0 再交付 M1，所有首版功能一次性上线；双屏实机未测试明示风险，正式关键链路由用户核验后才可宣布通过。
 - [管理员开通普通用户账号](issues/10-implement-customer-provisioning.md)：独立 CUSTOMER 管理页支持手动设密；开通、重置及交付不写业务审计，成功后账号与密码一次展示并由单按钮复制；用户确认本地测试通过，任务已 resolved。
+- [Windows 普通用户登录](issues/11-implement-desktop-login-password-change.md)：系统浏览器 PKCE 登录、随机 loopback 回调及本地会话安全；真实 HTTP 与 Windows 登录、取消、超时、重启恢复及退出验收通过，任务已 resolved。M0 仍待单独验收。
 
 ## Not yet specified
 
