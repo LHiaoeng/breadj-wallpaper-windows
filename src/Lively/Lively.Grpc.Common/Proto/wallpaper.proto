@@ -4,6 +4,7 @@ import "google/protobuf/empty.proto";
 
 service DesktopService {
   rpc SetWallpaper (SetWallpaperRequest) returns (google.protobuf.Empty);
+  rpc ReplaceOnlineWallpaperDirectories (ReplaceOnlineWallpaperDirectoriesRequest) returns (ReplaceOnlineWallpaperDirectoriesResponse);
   rpc GetWallpapers (google.protobuf.Empty) returns (stream GetWallpapersResponse);
   rpc PreviewWallpaper (PreviewWallpaperRequest) returns (google.protobuf.Empty);
   rpc CloseAllWallpapers(CloseAllWallpapersRequest) returns (google.protobuf.Empty);
@@ -45,6 +46,16 @@ message SetWallpaperRequest {
   string lively_info_path = 1;
   string monitor_id = 2;
   LibraryItemCategory type = 3 [deprecated = true];
+}
+
+message ReplaceOnlineWallpaperDirectoriesRequest {
+	string source_directory = 1;
+	string target_directory = 2;
+	string backup_directory = 3;
+}
+
+message ReplaceOnlineWallpaperDirectoriesResponse {
+	bool is_replaced = 1;
 }
 
 message GetWallpapersResponse {

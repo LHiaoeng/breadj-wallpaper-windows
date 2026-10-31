@@ -86,6 +86,15 @@ namespace Lively.RPC
             return await Task.FromResult(new Empty());
         }
 
+        public override async Task<ReplaceOnlineWallpaperDirectoriesResponse> ReplaceOnlineWallpaperDirectories(ReplaceOnlineWallpaperDirectoriesRequest request, ServerCallContext context)
+        {
+            return new ReplaceOnlineWallpaperDirectoriesResponse
+            {
+                IsReplaced = await desktopCore.ReplaceOnlineWallpaperDirectoriesAsync(
+                    request.SourceDirectory, request.TargetDirectory, request.BackupDirectory, context.CancellationToken)
+            };
+        }
+
         public override async Task<CreateWallpaperResponse> CreateWallpaper(CreateWallpaperRequest request, ServerCallContext context)
         {
             bool isSuccess = false;

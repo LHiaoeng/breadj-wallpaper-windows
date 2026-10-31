@@ -332,13 +332,6 @@ namespace Lively.UI.Shared.ViewModels
             if (item == null || IsDownloadBusy)
                 return;
 
-            if (replace && libraryViewModel.IsWallpaperActive(item.DownloadedWallpaper))
-            {
-                DownloadStatusText = resources.GetString("OnlineWallpaperReplaceInUse");
-                await dialogService.ShowDialogAsync(DownloadStatusText, resources.GetString("TextError"), resources.GetString("TextOK"));
-                return;
-            }
-
             IsDownloadBusy = true;
             downloadRequest?.Dispose();
             downloadRequest = new CancellationTokenSource();
@@ -371,13 +364,6 @@ namespace Lively.UI.Shared.ViewModels
                         DownloadStatusText = resources.GetString("OnlineWallpaperAlreadyDownloaded");
                     return;
                 }
-                if (replace && libraryViewModel.IsWallpaperActive(existing))
-                {
-                    DownloadStatusText = resources.GetString("OnlineWallpaperReplaceInUse");
-                    await dialogService.ShowDialogAsync(DownloadStatusText, resources.GetString("TextError"), resources.GetString("TextOK"));
-                    return;
-                }
-
                 var candidates = item.MediaCandidates.Take(2).ToList();
                 if (candidates.Count == 0 || item.Type is not (1 or 2))
                     throw new FormatException("The public wallpaper has no supported HTTP(S) media URL.");
@@ -422,6 +408,13 @@ namespace Lively.UI.Shared.ViewModels
                     {
                         throw;
                     }
+                    catch (OnlineWallpaperInUseException)
+                    {
+                        TryDelete(downloadedFile);
+                        TryDelete(importedMediaFile);
+                        downloadedFile = null;
+                        throw;
+                    }
                     catch (Exception ex)
                     {
                         lastError = ex;
@@ -439,12 +432,17 @@ namespace Lively.UI.Shared.ViewModels
                 DownloadProgress = 100;
                 IsDownloadProgressIndeterminate = false;
                 DownloadStatusText = resources.GetString("OnlineWallpaperDownloaded");
-                if (setAfterDownload)
+                if (setAfterDownload && !token.IsCancellationRequested)
                     await SetDownloadedWallpaperAsync(imported);
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested)
             {
                 DownloadStatusText = resources.GetString("OnlineWallpaperDownloadCancelled");
+            }
+            catch (OnlineWallpaperInUseException)
+            {
+                DownloadStatusText = resources.GetString("OnlineWallpaperReplaceInUse");
+                await dialogService.ShowDialogAsync(DownloadStatusText, resources.GetString("TextError"), resources.GetString("TextOK"));
             }
             catch (Exception ex)
             {
@@ -468,8 +466,13 @@ namespace Lively.UI.Shared.ViewModels
                 return;
             try
             {
-                var applied = await libraryViewModel.SetOnlineWallpaperAsync(model);
-                DownloadStatusText = resources.GetString(applied ? "OnlineWallpaperSetSucceeded" : "OnlineWallpaperSetCancelled");
+                var result = await libraryViewModel.SetOnlineWallpaperAsync(model);
+                DownloadStatusText = resources.GetString(result switch
+                {
+                    OnlineWallpaperSetResult.Succeeded => "OnlineWallpaperSetSucceeded",
+                    OnlineWallpaperSetResult.Cancelled => "OnlineWallpaperSetCancelled",
+                    _ => "OnlineWallpaperSetFailed"
+                });
             }
             catch (Exception ex)
             {

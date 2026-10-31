@@ -10,6 +10,7 @@ using Lively.Models.Enums;
 using Lively.Models.Message;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Collections.ObjectModel;
 using System.Threading;
 using System.Threading.Tasks;
@@ -74,6 +75,26 @@ namespace Lively.Grpc.Client
                 MonitorId = display.DeviceId,
             };
             _ = await client.SetWallpaperAsync(request);
+        }
+
+        public async Task<bool> SetWallpaperAndVerifyAsync(LibraryModel item, DisplayMonitor display, IReadOnlyCollection<string> expectedDisplayIds)
+        {
+            await SetWallpaper(item, display);
+            var wallpapers = await GetWallpapers();
+            return expectedDisplayIds != null && expectedDisplayIds.Count > 0 && expectedDisplayIds.All(displayId => wallpapers.Any(x =>
+                string.Equals(x.LivelyInfoFolderPath, item.LivelyInfoFolderPath, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(x.Display.DeviceId, displayId, StringComparison.OrdinalIgnoreCase)));
+        }
+
+        public async Task<bool> ReplaceOnlineWallpaperDirectoriesAsync(string sourceDirectory, string targetDirectory, string backupDirectory, CancellationToken cancellationToken)
+        {
+            var result = await client.ReplaceOnlineWallpaperDirectoriesAsync(new ReplaceOnlineWallpaperDirectoriesRequest
+            {
+                SourceDirectory = sourceDirectory,
+                TargetDirectory = targetDirectory,
+                BackupDirectory = backupDirectory,
+            }, cancellationToken: cancellationToken).ConfigureAwait(false);
+            return result.IsReplaced;
         }
 
         public async Task<bool> EditWallpaper(string livelyInfoPath)

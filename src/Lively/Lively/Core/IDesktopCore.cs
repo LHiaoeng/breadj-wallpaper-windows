@@ -3,6 +3,7 @@ using Lively.Models.Enums;
 using Lively.Models.Message;
 using System;
 using System.Collections.ObjectModel;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Lively.Core
@@ -25,6 +26,7 @@ namespace Lively.Core
         void SendMessageWallpaper(string info_path, IpcMessage msg);
         void SendMessageWallpaper(DisplayMonitor display, string info_path, IpcMessage msg);
         Task SetWallpaperAsync(LibraryModel wallpaper, DisplayMonitor display);
+        Task<bool> ReplaceOnlineWallpaperDirectoriesAsync(string sourceDirectory, string targetDirectory, string backupDirectory, CancellationToken cancellationToken);
 
         /// <summary>
         /// Wallpaper set/removed.

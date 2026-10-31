@@ -402,6 +402,82 @@ namespace Lively.Core
             }
         }
 
+        public async Task<bool> ReplaceOnlineWallpaperDirectoriesAsync(string sourceDirectory, string targetDirectory, string backupDirectory, CancellationToken cancellationToken)
+        {
+            await semaphoreSlimWallpaperLoadingLock.WaitAsync(cancellationToken);
+            try
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var wallpaperDirectory = Path.GetFullPath(userSettings.Settings.WallpaperDir);
+                var installDirectory = Path.Combine(wallpaperDirectory, Constants.CommonPartialPaths.WallpaperInstallDir);
+                var stagingDirectory = Path.Combine(wallpaperDirectory, Constants.CommonPartialPaths.WallpaperInstallTempDir, "online-wallpaper-staging");
+                var backupRoot = Path.Combine(wallpaperDirectory, Constants.CommonPartialPaths.WallpaperInstallTempDir, "online-wallpaper-backup");
+                sourceDirectory = Path.GetFullPath(sourceDirectory);
+                targetDirectory = Path.GetFullPath(targetDirectory);
+                backupDirectory = Path.GetFullPath(backupDirectory);
+                var sourceIsStaged = IsDirectChildOf(sourceDirectory, stagingDirectory);
+                var sourceIsBackup = IsDirectChildOf(sourceDirectory, backupRoot) &&
+                    !Path.GetFileName(sourceDirectory).StartsWith("invalid-target-", StringComparison.OrdinalIgnoreCase);
+                if (!(sourceIsStaged || sourceIsBackup) || !IsOnlineWallpaperTarget(targetDirectory, installDirectory) ||
+                    !IsDirectChildOf(backupDirectory, backupRoot) || string.Equals(sourceDirectory, backupDirectory, StringComparison.OrdinalIgnoreCase) ||
+                    !Directory.Exists(sourceDirectory))
+                    throw new InvalidOperationException("The online wallpaper replacement paths are invalid.");
+
+                if (wallpapers.Any(x => string.Equals(Path.GetFullPath(x.Model.LivelyInfoFolderPath), targetDirectory, StringComparison.OrdinalIgnoreCase)))
+                    return false;
+                if (Directory.Exists(backupDirectory))
+                    throw new IOException("The online wallpaper backup destination already exists.");
+
+                var movedOldDirectory = false;
+                try
+                {
+                    if (Directory.Exists(targetDirectory))
+                    {
+                        Directory.CreateDirectory(Path.GetDirectoryName(backupDirectory));
+                        Directory.Move(targetDirectory, backupDirectory);
+                        movedOldDirectory = true;
+                    }
+
+                    Directory.CreateDirectory(Path.GetDirectoryName(targetDirectory));
+                    Directory.Move(sourceDirectory, targetDirectory);
+                    return true;
+                }
+                catch
+                {
+                    if (movedOldDirectory && Directory.Exists(backupDirectory) && !Directory.Exists(targetDirectory))
+                    {
+                        try
+                        {
+                            Directory.Move(backupDirectory, targetDirectory);
+                        }
+                        catch (Exception ex)
+                        {
+                            Logger.Error($"Could not restore replaced public wallpaper; backup remains at {backupDirectory}: {ex}");
+                        }
+                    }
+                    throw;
+                }
+            }
+            finally
+            {
+                semaphoreSlimWallpaperLoadingLock.Release();
+            }
+        }
+
+        private static bool IsDirectChildOf(string path, string parentDirectory)
+        {
+            return string.Equals(Path.GetDirectoryName(path), Path.GetFullPath(parentDirectory).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar), StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool IsOnlineWallpaperTarget(string path, string installDirectory)
+        {
+            const string directoryPrefix = "online-wallpaper-";
+            var directoryName = Path.GetFileName(path);
+            return IsDirectChildOf(path, installDirectory) && directoryName.StartsWith(directoryPrefix, StringComparison.OrdinalIgnoreCase) &&
+                long.TryParse(directoryName.Substring(directoryPrefix.Length), System.Globalization.NumberStyles.None,
+                    System.Globalization.CultureInfo.InvariantCulture, out var remoteId) && remoteId > 0;
+        }
+
         private async void Wallpaper_Loaded(object sender, EventArgs e)
         {
             await SetDesktopPictureOrLockscreen(sender as IWallpaper);

@@ -101,10 +101,10 @@
                                         Foreground="{ThemeResource SystemControlPageTextBaseMediumBrush}"
                                         Style="{ThemeResource CaptionTextBlockStyle}"
                                         Text="{Binding TypeName}" />
-                            <TextBlock
-                                x:Uid="OnlineWallpaperDownloadedBadge"
-                                HorizontalAlignment="Right"
-                                Visibility="{Binding IsDownloaded, Converter={StaticResource VisibilityConverter}}" />
+                                    <TextBlock
+                                        x:Uid="OnlineWallpaperDownloadedBadge"
+                                        HorizontalAlignment="Right"
+                                        Visibility="{Binding IsDownloaded, Converter={StaticResource VisibilityConverter}}" />
                                 </StackPanel>
                             </Border>
                         </Grid>

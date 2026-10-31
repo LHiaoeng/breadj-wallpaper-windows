@@ -2,7 +2,9 @@
 using Lively.Models.Enums;
 using Lively.Models.Message;
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Lively.Grpc.Client
@@ -19,6 +21,8 @@ namespace Lively.Grpc.Client
         Task CloseWallpaper(LibraryModel item);
         Task CloseWallpaper(WallpaperType type);
         Task SetWallpaper(LibraryModel item, DisplayMonitor display);
+        Task<bool> SetWallpaperAndVerifyAsync(LibraryModel item, DisplayMonitor display, IReadOnlyCollection<string> expectedDisplayIds);
+        Task<bool> ReplaceOnlineWallpaperDirectoriesAsync(string sourceDirectory, string targetDirectory, string backupDirectory, CancellationToken cancellationToken);
         Task SetWallpaper(string livelyInfoPath, string monitorId);
         Task<bool> EditWallpaper(string livelyInfoPath);
         Task<string> CreateWallpaper(string filePath, WallpaperType type, string arguments = null);
