@@ -174,7 +174,7 @@
                             Click="FavoriteButton_Click">
                             <Grid>
                                 <FontIcon Glyph="&#xEB51;" Visibility="{Binding IsFavorite, Converter={StaticResource VisibilityConverter}, ConverterParameter=Reverse}" />
-                                <FontIcon Glyph="&#xEB52;" Visibility="{Binding IsFavorite, Converter={StaticResource VisibilityConverter}}" />
+                                <FontIcon Foreground="Red" Glyph="&#xEB52;" Visibility="{Binding IsFavorite, Converter={StaticResource VisibilityConverter}}" />
                             </Grid>
                         </Button>
                         <Button
@@ -239,23 +239,27 @@
                 </Style>
             </GridView.ItemContainerStyle>
         </GridView>
-        <Grid Grid.Row="1" VerticalAlignment="Bottom" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Padding="8,4" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
-            <ProgressRing
-                Width="20"
-                Height="20"
-                IsActive="{Binding IsLoading}"
-                Visibility="{Binding IsLoading, Converter={StaticResource VisibilityConverter}}"
-                VerticalAlignment="Center" />
-            <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+        <InfoBar
+            Grid.Row="1"
+            Margin="12,8,12,0"
+            VerticalAlignment="Top"
+            IsOpen="{Binding HasPageStatus}"
+            IsClosable="False"
+            Severity="Informational">
+            <StackPanel Spacing="4">
+                <ProgressRing
+                    Width="20"
+                    Height="20"
+                    IsActive="{Binding IsLoading}"
+                    Visibility="{Binding IsLoading, Converter={StaticResource VisibilityConverter}}" />
                 <TextBlock Text="{Binding StatusText}" TextWrapping="WrapWholeWords" AutomationProperties.LiveSetting="Polite" />
                 <TextBlock Text="{Binding FavoriteStatusText}" TextWrapping="WrapWholeWords" AutomationProperties.LiveSetting="Polite" />
+                <Button
+                    x:Uid="OnlineWallpaperRetryLoading"
+                    IsEnabled="{Binding CanRetry}"
+                    Visibility="{Binding HasLoadError, Converter={StaticResource VisibilityConverter}}"
+                    Click="RetryButton_Click" />
             </StackPanel>
-            <Button
-                x:Uid="OnlineWallpaperRetryLoading"
-                Grid.Column="2"
-                IsEnabled="{Binding CanRetry}"
-                Visibility="{Binding HasLoadError, Converter={StaticResource VisibilityConverter}}"
-                Click="RetryButton_Click" />
-        </Grid>
+        </InfoBar>
     </Grid>
 </Page>

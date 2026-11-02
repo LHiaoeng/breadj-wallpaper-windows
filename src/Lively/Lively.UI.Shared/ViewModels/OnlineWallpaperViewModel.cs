@@ -79,6 +79,7 @@ namespace Lively.UI.Shared.ViewModels
         private string searchText;
 
         [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasPageStatus))]
         [NotifyPropertyChangedFor(nameof(CanLoadMore))]
         [NotifyPropertyChangedFor(nameof(CanRetry))]
         private bool isLoading;
@@ -88,18 +89,22 @@ namespace Lively.UI.Shared.ViewModels
         private bool hasMore;
 
         [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasPageStatus))]
         private string statusText;
 
         [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasPageStatus))]
         [NotifyPropertyChangedFor(nameof(CanLoadMore))]
         [NotifyPropertyChangedFor(nameof(CanRetry))]
         private bool hasLoadError;
 
         [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasPageStatus))]
         private string favoriteStatusText;
 
         public bool CanLoadMore => HasMore && !IsLoading && !HasLoadError;
         public bool CanRetry => HasLoadError && !IsLoading;
+        public bool HasPageStatus => IsLoading || HasLoadError || !string.IsNullOrWhiteSpace(StatusText) || !string.IsNullOrWhiteSpace(FavoriteStatusText);
         public bool HasActiveFilters => !string.IsNullOrWhiteSpace(submittedTitle) || typeFilter.HasValue;
 
         public void OnNavigatedTo()
