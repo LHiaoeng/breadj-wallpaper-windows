@@ -14,11 +14,10 @@
         <customconverters:BooleanToVisibilityConverter x:Key="VisibilityConverter" />
         <customconverters:FloatToBoolConverter x:Key="ProgressRingIsIndeterminateConverter" />
     </Page.Resources>
-    <Grid RowSpacing="8">
+    <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <Grid
             x:Name="Toolbar"
@@ -45,16 +44,17 @@
                     TextChanged="SearchBox_TextChanged"
                     QuerySubmitted="SearchBox_QuerySubmitted" />
             </Grid>
-            <RadioButtons
+            <ComboBox
                 x:Name="TypeFilter"
                 Grid.Column="1"
-                MaxColumns="3"
+                Width="120"
                 SelectedIndex="0"
+                VerticalAlignment="Center"
                 SelectionChanged="TypeFilter_SelectionChanged">
-                <RadioButton x:Uid="OnlineWallpaperFilterAll" Tag="all" />
-                <RadioButton x:Uid="OnlineWallpaperFilterImages" Tag="1" />
-                <RadioButton x:Uid="OnlineWallpaperFilterVideos" Tag="2" />
-            </RadioButtons>
+                <ComboBoxItem x:Uid="OnlineWallpaperFilterAll" Tag="all" />
+                <ComboBoxItem x:Uid="OnlineWallpaperFilterImages" Tag="1" />
+                <ComboBoxItem x:Uid="OnlineWallpaperFilterVideos" Tag="2" />
+            </ComboBox>
             <Button
                 x:Uid="OnlineWallpaperClearFilters"
                 x:Name="ClearFiltersButton"
@@ -74,6 +74,7 @@
         <GridView
             x:Name="WallpaperGrid"
             Grid.Row="1"
+            Margin="5"
             IsItemClickEnabled="True"
             ItemClick="WallpaperGrid_ItemClick"
             ItemsSource="{Binding Wallpapers}"
@@ -111,17 +112,22 @@
                         </Grid.ContextFlyout>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="*" />
-                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="60" />
                         </Grid.RowDefinitions>
-                        <Border Grid.RowSpan="2" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" CornerRadius="5" />
-                        <Image Grid.RowSpan="2" ImageFailed="CoverImage_ImageFailed" Source="{Binding PosterImage}" Stretch="UniformToFill" />
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="45" />
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.RowSpan="2" Grid.ColumnSpan="2" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" CornerRadius="5" />
+                        <Image Grid.RowSpan="2" Grid.ColumnSpan="2" ImageFailed="CoverImage_ImageFailed" Source="{Binding PosterImage}" Stretch="UniformToFill" />
                         <TextBlock
                             x:Uid="OnlineWallpaperCoverMissing"
                             Grid.RowSpan="2"
+                            Grid.ColumnSpan="2"
                             HorizontalAlignment="Center"
                             VerticalAlignment="Center"
                             Visibility="{Binding IsCoverMissing, Converter={StaticResource VisibilityConverter}}" />
-                        <Border Grid.RowSpan="2" IsHitTestVisible="False">
+                        <Border Grid.RowSpan="2" Grid.ColumnSpan="2" IsHitTestVisible="False">
                             <Border.Background>
                                 <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
                                     <GradientStop Offset="0" Color="#00000000" />
@@ -130,7 +136,7 @@
                                 </LinearGradientBrush>
                             </Border.Background>
                         </Border>
-                        <Grid Grid.RowSpan="2" Visibility="{Binding IsDownloading, Converter={StaticResource VisibilityConverter}}" IsHitTestVisible="False">
+                        <Grid Grid.RowSpan="2" Grid.ColumnSpan="2" Visibility="{Binding IsDownloading, Converter={StaticResource VisibilityConverter}}" IsHitTestVisible="False">
                             <Border>
                                 <Border.Background>
                                     <media:BackdropBlurBrush Amount="3" />
@@ -138,6 +144,7 @@
                             </Border>
                         </Grid>
                         <Border
+                            Grid.ColumnSpan="2"
                             HorizontalAlignment="Left"
                             VerticalAlignment="Top"
                             Margin="8"
@@ -154,6 +161,7 @@
                         </Border>
                         <Button
                             Tag="{Binding}"
+                            Grid.Column="1"
                             HorizontalAlignment="Right"
                             VerticalAlignment="Top"
                             Margin="6"
@@ -170,39 +178,37 @@
                             </Grid>
                         </Button>
                         <Button
-                            HorizontalAlignment="Right"
-                            VerticalAlignment="Bottom"
-                            Margin="0,0,6,6"
-                            Width="44"
-                            Height="44"
-                            Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
+                            Grid.Row="1"
+                            Grid.Column="1"
+                            VerticalAlignment="Stretch"
+                            Background="Transparent"
+                            BorderBrush="Transparent"
                             AutomationProperties.Name="{Binding CancelDownloadButtonText}"
                             Command="{Binding DataContext.CancelDownloadItemCommand, ElementName=rootPage}"
                             CommandParameter="{Binding}"
                             Visibility="{Binding IsDownloading, Converter={StaticResource VisibilityConverter}}">
                             <Grid>
                                 <ProgressRing
-                                    Width="24"
-                                    Height="24"
+                                    Width="22"
+                                    Height="22"
                                     IsActive="{Binding IsDownloading}"
                                     IsIndeterminate="{Binding DownloadingProgress, Converter={StaticResource ProgressRingIsIndeterminateConverter}}"
                                     Value="{Binding DownloadingProgress}" />
-                                <FontIcon HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="9" Glyph="&#xE978;" />
+                                <FontIcon HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="8" Glyph="&#xE978;" />
                             </Grid>
                         </Button>
                         <Button
                             x:Uid="OnlineWallpaperMoreActions"
-                            HorizontalAlignment="Right"
-                            VerticalAlignment="Bottom"
-                            Margin="0,0,6,6"
-                            Width="44"
-                            Height="44"
-                            Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
+                            Grid.Row="1"
+                            Grid.Column="1"
+                            VerticalAlignment="Stretch"
+                            Background="Transparent"
+                            BorderBrush="Transparent"
                             Click="MoreActionsButton_Click"
                             Visibility="{Binding IsDownloading, Converter={StaticResource VisibilityConverter}, ConverterParameter=Reverse}">
-                            <FontIcon Glyph="&#xE712;" />
+                            <FontIcon Glyph="&#xE10C;" />
                         </Button>
-                        <StackPanel Grid.Row="1" Margin="10,4,54,8" Spacing="2" IsHitTestVisible="False">
+                        <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Padding="7" Spacing="2" IsHitTestVisible="False">
                             <TextBlock MaxLines="1" FontWeight="SemiBold" Foreground="White" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
                             <TextBlock MaxLines="2" Foreground="White" Opacity="0.85" Style="{ThemeResource CaptionTextBlockStyle}" Text="{Binding Description}" TextTrimming="CharacterEllipsis" TextWrapping="WrapWholeWords" />
                         </StackPanel>
@@ -231,7 +237,7 @@
                 </Style>
             </GridView.ItemContainerStyle>
         </GridView>
-        <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Padding="8,4">
+        <Grid Grid.Row="1" VerticalAlignment="Bottom" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Padding="8,4" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
             <ProgressRing
                 Width="20"
                 Height="20"

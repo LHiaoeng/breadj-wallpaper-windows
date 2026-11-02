@@ -98,7 +98,7 @@ namespace Lively.UI.WinUI.Views.Pages
 
         private async void TypeFilter_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            if (viewModel == null || isUpdatingTypeFilter || TypeFilter.SelectedItem is not RadioButton item)
+            if (viewModel == null || isUpdatingTypeFilter || TypeFilter.SelectedItem is not ComboBoxItem item)
                 return;
             var value = item.Tag?.ToString();
             var type = value == "1" ? 1 : value == "2" ? 2 : (int?)null;
