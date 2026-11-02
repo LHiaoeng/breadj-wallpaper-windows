@@ -1382,6 +1382,7 @@ Grid 网格：利用网格算法更精准地确定暂停时机</value>
   <data name="OnlineWallpaperDetailLoading" xml:space="preserve"><value>正在核验可用性…</value></data>
   <data name="OnlineWallpaperUnavailable" xml:space="preserve"><value>这张壁纸已不再公开可用。</value></data>
   <data name="OnlineWallpaperEmpty" xml:space="preserve"><value>没有符合条件的壁纸。</value></data>
+  <data name="OnlineWallpaperEmptyUnfiltered" xml:space="preserve"><value>暂时没有公开壁纸。</value></data>
   <data name="OnlineWallpaperNoMore" xml:space="preserve"><value>没有更多壁纸了。</value></data>
   <data name="OnlineWallpaperRefreshFailed" xml:space="preserve"><value>刷新失败，当前显示上次结果。{0}</value></data>
   <data name="OnlineWallpaperHttpError" xml:space="preserve"><value>请求失败：{0}</value></data>
@@ -1417,6 +1418,13 @@ Grid 网格：利用网格算法更精准地确定暂停时机</value>
   <data name="ClientAccountFlyout/Label" xml:space="preserve"><value>账号</value></data>
   <data name="ClientAccountFlyoutLabel" xml:space="preserve"><value>账号</value></data>
   <data name="OnlineWallpaperClearFilters/Content" xml:space="preserve"><value>清除筛选</value></data>
+  <data name="OnlineWallpaperSearch/AutomationProperties.Name" xml:space="preserve"><value>搜索壁纸标题</value></data>
+  <data name="OnlineWallpaperRefreshAction/AutomationProperties.Name" xml:space="preserve"><value>刷新</value></data>
+  <data name="OnlineWallpaperRefreshAction/ToolTipService.ToolTip" xml:space="preserve"><value>刷新</value></data>
+  <data name="OnlineWallpaperDownloadMenu/Text" xml:space="preserve"><value>下载到本地</value></data>
+  <data name="OnlineWallpaperSetDownloadedMenu/Text" xml:space="preserve"><value>设置桌面</value></data>
+  <data name="OnlineWallpaperMoreActions/AutomationProperties.Name" xml:space="preserve"><value>更多操作</value></data>
+  <data name="OnlineWallpaperMoreActions/ToolTipService.ToolTip" xml:space="preserve"><value>更多操作</value></data>
   <data name="OnlineWallpaperAbout/Text" xml:space="preserve"><value>关于此壁纸</value></data>
   <data name="OnlineWallpaperShowOnDisk/Text" xml:space="preserve"><value>显示本地文件</value></data>
   <data name="OnlineWallpaperRetryLoading/Content" xml:space="preserve"><value>重试</value></data>

@@ -3,11 +3,11 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:winex="using:WinUIEx"
-    Width="960"
-    Height="540"
+    Width="1281"
+    Height="762"
     MinWidth="640"
     MinHeight="360">
-    <Grid Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+    <Grid Background="#000000">
         <Image
             x:Name="StillImage"
             ImageFailed="StillImage_ImageFailed"
@@ -18,7 +18,8 @@
             <MediaPlayerElement
                 x:Name="VideoPreview"
                 AreTransportControlsEnabled="False"
-                AutoPlay="False" />
+                AutoPlay="False"
+                Background="Transparent" />
             <Button
                 x:Name="PlayButton"
                 HorizontalAlignment="Center"

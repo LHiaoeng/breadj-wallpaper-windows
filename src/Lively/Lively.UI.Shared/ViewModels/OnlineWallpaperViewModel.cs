@@ -100,6 +100,7 @@ namespace Lively.UI.Shared.ViewModels
 
         public bool CanLoadMore => HasMore && !IsLoading && !HasLoadError;
         public bool CanRetry => HasLoadError && !IsLoading;
+        public bool HasActiveFilters => !string.IsNullOrWhiteSpace(submittedTitle) || typeFilter.HasValue;
 
         public void OnNavigatedTo()
         {
@@ -137,6 +138,7 @@ namespace Lively.UI.Shared.ViewModels
                 return;
             submittedTitle = value;
             SearchText = value;
+            OnPropertyChanged(nameof(HasActiveFilters));
             await ResetQueryAsync();
         }
 
@@ -146,6 +148,7 @@ namespace Lively.UI.Shared.ViewModels
             if (typeFilter == type)
                 return;
             typeFilter = type;
+            OnPropertyChanged(nameof(HasActiveFilters));
             await ResetQueryAsync();
         }
 
@@ -155,6 +158,7 @@ namespace Lively.UI.Shared.ViewModels
             submittedTitle = string.Empty;
             typeFilter = null;
             SearchText = string.Empty;
+            OnPropertyChanged(nameof(HasActiveFilters));
             await ResetQueryAsync();
         }
 
@@ -313,6 +317,7 @@ namespace Lively.UI.Shared.ViewModels
             string downloadedFile = null;
             item.IsDownloading = true;
             item.IsDownloadSuccess = false;
+            item.DownloadStatusText = null;
             item.ResetDownloadProgress();
             try
             {
@@ -621,7 +626,8 @@ namespace Lively.UI.Shared.ViewModels
                 currentPage = page;
                 HasMore = rawCount > 0 && (long)page * PageSize < result.Total.Value;
                 HasLoadError = false;
-                StatusText = Wallpapers.Count == 0 ? resources.GetString("OnlineWallpaperEmpty") :
+                StatusText = Wallpapers.Count == 0
+                    ? resources.GetString(HasActiveFilters ? "OnlineWallpaperEmpty" : "OnlineWallpaperEmptyUnfiltered") :
                     HasMore ? string.Empty : resources.GetString("OnlineWallpaperNoMore");
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested)

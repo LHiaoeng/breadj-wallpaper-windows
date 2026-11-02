@@ -1378,6 +1378,7 @@ If still not working, close &amp; start Lively again/restart windows.
   <data name="OnlineWallpaperDetailLoading" xml:space="preserve"><value>Checking availability…</value></data>
   <data name="OnlineWallpaperUnavailable" xml:space="preserve"><value>This wallpaper is no longer publicly available.</value></data>
   <data name="OnlineWallpaperEmpty" xml:space="preserve"><value>No wallpapers match these filters.</value></data>
+  <data name="OnlineWallpaperEmptyUnfiltered" xml:space="preserve"><value>No public wallpapers are available yet.</value></data>
   <data name="OnlineWallpaperNoMore" xml:space="preserve"><value>No more wallpapers.</value></data>
   <data name="OnlineWallpaperRefreshFailed" xml:space="preserve"><value>Refresh failed. Showing the previous results. {0}</value></data>
   <data name="OnlineWallpaperHttpError" xml:space="preserve"><value>Request failed: {0}</value></data>
@@ -1413,6 +1414,13 @@ If still not working, close &amp; start Lively again/restart windows.
   <data name="ClientAccountFlyout/Label" xml:space="preserve"><value>Account</value></data>
   <data name="ClientAccountFlyoutLabel" xml:space="preserve"><value>Account</value></data>
   <data name="OnlineWallpaperClearFilters/Content" xml:space="preserve"><value>Clear filters</value></data>
+  <data name="OnlineWallpaperSearch/AutomationProperties.Name" xml:space="preserve"><value>Search wallpaper titles</value></data>
+  <data name="OnlineWallpaperRefreshAction/AutomationProperties.Name" xml:space="preserve"><value>Refresh</value></data>
+  <data name="OnlineWallpaperRefreshAction/ToolTipService.ToolTip" xml:space="preserve"><value>Refresh</value></data>
+  <data name="OnlineWallpaperDownloadMenu/Text" xml:space="preserve"><value>Download</value></data>
+  <data name="OnlineWallpaperSetDownloadedMenu/Text" xml:space="preserve"><value>Set wallpaper</value></data>
+  <data name="OnlineWallpaperMoreActions/AutomationProperties.Name" xml:space="preserve"><value>More actions</value></data>
+  <data name="OnlineWallpaperMoreActions/ToolTipService.ToolTip" xml:space="preserve"><value>More actions</value></data>
   <data name="OnlineWallpaperAbout/Text" xml:space="preserve"><value>About this wallpaper</value></data>
   <data name="OnlineWallpaperShowOnDisk/Text" xml:space="preserve"><value>Show local file</value></data>
   <data name="OnlineWallpaperRetryLoading/Content" xml:space="preserve"><value>Retry</value></data>
