@@ -94,20 +94,61 @@
                         ContextRequested="Card_ContextRequested">
                         <Grid.ContextFlyout>
                             <MenuFlyout>
-                                <MenuFlyoutItem x:Uid="PreviewWallpaper" Tag="{Binding}" Visibility="{Binding CanPreview, Converter={StaticResource VisibilityConverter}}" Click="PreviewMenuItem_Click" />
+                                <MenuFlyoutItem
+                                    x:Uid="AboutMenu"
+                                    Tag="{Binding}"
+                                    Visibility="{Binding HasAboutInformation, Converter={StaticResource VisibilityConverter}}"
+                                    Click="AboutMenuItem_Click">
+                                    <MenuFlyoutItem.Icon>
+                                        <FontIcon Glyph="&#xE946;" />
+                                    </MenuFlyoutItem.Icon>
+                                </MenuFlyoutItem>
                                 <MenuFlyoutItem
                                     x:Uid="OnlineWallpaperDownloadMenu"
                                     Command="{Binding DataContext.DownloadCommand, ElementName=rootPage}"
                                     CommandParameter="{Binding}"
-                                    Visibility="{Binding CanDownload, Converter={StaticResource VisibilityConverter}}" />
+                                    Visibility="{Binding CanDownload, Converter={StaticResource VisibilityConverter}}">
+                                    <MenuFlyoutItem.Icon>
+                                        <FontIcon Glyph="&#xE896;" />
+                                    </MenuFlyoutItem.Icon>
+                                </MenuFlyoutItem>
                                 <MenuFlyoutItem
-                                    x:Uid="OnlineWallpaperSetDownloadedMenu"
+                                    x:Uid="SetWallpaper"
                                     Tag="{Binding}"
                                     Visibility="{Binding CanSetWallpaper, Converter={StaticResource VisibilityConverter}}"
-                                    Click="SetWallpaperMenuItem_Click" />
-                                <MenuFlyoutItem x:Uid="OnlineWallpaperShowOnDisk" Tag="{Binding}" Visibility="{Binding CanShowOnDisk, Converter={StaticResource VisibilityConverter}}" Click="ShowOnDiskMenuItem_Click" />
-                                <MenuFlyoutItem Text="{Binding FavoriteButtonText}" Tag="{Binding}" AutomationProperties.Name="{Binding FavoriteButtonText}" Visibility="{Binding CanChangeFavorite, Converter={StaticResource VisibilityConverter}}" Click="FavoriteMenuItem_Click" />
-                                <MenuFlyoutItem x:Uid="OnlineWallpaperAbout" Tag="{Binding}" Visibility="{Binding HasAboutInformation, Converter={StaticResource VisibilityConverter}}" Click="AboutMenuItem_Click" />
+                                    Click="SetWallpaperMenuItem_Click">
+                                    <MenuFlyoutItem.Icon>
+                                        <FontIcon Glyph="&#xE73E;" />
+                                    </MenuFlyoutItem.Icon>
+                                </MenuFlyoutItem>
+                                <MenuFlyoutItem
+                                    x:Uid="PreviewWallpaper"
+                                    Tag="{Binding}"
+                                    Visibility="{Binding CanPreview, Converter={StaticResource VisibilityConverter}}"
+                                    Click="PreviewMenuItem_Click">
+                                    <MenuFlyoutItem.Icon>
+                                        <FontIcon Glyph="&#xE890;" />
+                                    </MenuFlyoutItem.Icon>
+                                </MenuFlyoutItem>
+                                <MenuFlyoutItem
+                                    x:Uid="ShowOnDisk"
+                                    Tag="{Binding}"
+                                    Visibility="{Binding CanShowOnDisk, Converter={StaticResource VisibilityConverter}}"
+                                    Click="ShowOnDiskMenuItem_Click">
+                                    <MenuFlyoutItem.Icon>
+                                        <FontIcon Glyph="&#xED25;" />
+                                    </MenuFlyoutItem.Icon>
+                                </MenuFlyoutItem>
+                                <MenuFlyoutItem
+                                    Text="{Binding FavoriteButtonText}"
+                                    Tag="{Binding}"
+                                    AutomationProperties.Name="{Binding FavoriteButtonText}"
+                                    Visibility="{Binding CanChangeFavorite, Converter={StaticResource VisibilityConverter}}"
+                                    Click="FavoriteMenuItem_Click">
+                                    <MenuFlyoutItem.Icon>
+                                        <FontIcon Glyph="&#xEB51;" />
+                                    </MenuFlyoutItem.Icon>
+                                </MenuFlyoutItem>
                             </MenuFlyout>
                         </Grid.ContextFlyout>
                         <Grid.RowDefinitions>
