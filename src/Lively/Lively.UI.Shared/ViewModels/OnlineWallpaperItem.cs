@@ -14,15 +14,13 @@ namespace Lively.UI.Shared.ViewModels
         private readonly List<Uri> posterCandidates = new();
         private readonly IResourceService resources;
         private int posterIndex;
-        private int imageIndex;
-        private int videoIndex;
 
         public OnlineWallpaperItem(long id, WallpaperCatalogRecord record, IResourceService resources)
         {
             Id = id;
             this.resources = resources;
             UpdateRecord(record);
-            IsAvailable = false;
+            IsUnavailable = false;
         }
 
         public long Id { get; }
@@ -36,8 +34,10 @@ namespace Lively.UI.Shared.ViewModels
         public Uri TitleLink { get; private set; }
         public Uri CopyrightLink { get; private set; }
         public bool HasDescription => !string.IsNullOrWhiteSpace(Description);
+        public bool HasSource { get; private set; }
         public bool HasCopyright => !string.IsNullOrWhiteSpace(Copyright);
         public bool HasLaunchTime => !string.IsNullOrWhiteSpace(LaunchTime);
+        public bool HasAboutInformation => HasDescription || HasSource || HasCopyright || HasLaunchTime || TitleLink != null || CopyrightLink != null;
         public bool HasMediaCandidates => mediaCandidates.Count > 0;
         public bool IsDownloaded => DownloadedWallpaper != null;
         public bool CanChangeFavorite => IsFavorite || !IsUnavailable;
@@ -46,26 +46,11 @@ namespace Lively.UI.Shared.ViewModels
         public bool IsCoverMissing => PosterImage == null;
         public bool IsImage => Type == 1;
         public bool IsVideo => Type == 2;
-        public bool IsImagePreviewVisible => IsAvailable && IsImage && mediaCandidates.Count > 0;
-        public bool IsVideoPlayerVisible => IsAvailable && IsVideo && IsPlaying;
-        public bool IsVideoPosterVisible => IsAvailable && IsVideo && !IsPlaying && PosterImage != null;
-        public bool IsPreviewUnavailableVisible => IsAvailable && !IsImagePreviewVisible && !IsVideoPlayerVisible && !IsVideoPosterVisible;
-        public bool CanStartVideo => IsAvailable && IsVideo && mediaCandidates.Count > 0 && !IsPlaying;
-
-        [ObservableProperty]
-        [NotifyPropertyChangedFor(nameof(IsVideoPlayerVisible))]
-        [NotifyPropertyChangedFor(nameof(IsVideoPosterVisible))]
-        [NotifyPropertyChangedFor(nameof(CanStartVideo))]
-        [NotifyPropertyChangedFor(nameof(IsPreviewUnavailableVisible))]
-        private bool isPlaying;
-
-        [ObservableProperty]
-        [NotifyPropertyChangedFor(nameof(IsImagePreviewVisible))]
-        [NotifyPropertyChangedFor(nameof(IsVideoPlayerVisible))]
-        [NotifyPropertyChangedFor(nameof(IsVideoPosterVisible))]
-        [NotifyPropertyChangedFor(nameof(IsPreviewUnavailableVisible))]
-        [NotifyPropertyChangedFor(nameof(CanStartVideo))]
-        private bool isAvailable;
+        public bool CanPreview => !IsUnavailable && (IsDownloaded || (IsImage || IsVideo) && HasMediaCandidates);
+        public bool CanDownload => !IsUnavailable && !IsDownloading && !IsDownloaded &&
+            (IsImage || IsVideo) && HasMediaCandidates;
+        public bool CanSetWallpaper => !IsUnavailable && IsDownloaded;
+        public bool CanShowOnDisk => !IsUnavailable && IsDownloaded;
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(FavoriteButtonText))]
@@ -74,27 +59,76 @@ namespace Lively.UI.Shared.ViewModels
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(CanChangeFavorite))]
+        [NotifyPropertyChangedFor(nameof(CanPreview))]
+        [NotifyPropertyChangedFor(nameof(CanDownload))]
+        [NotifyPropertyChangedFor(nameof(CanSetWallpaper))]
+        [NotifyPropertyChangedFor(nameof(CanShowOnDisk))]
         private bool isUnavailable;
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(IsCoverMissing))]
-        [NotifyPropertyChangedFor(nameof(IsVideoPosterVisible))]
-        [NotifyPropertyChangedFor(nameof(IsPreviewUnavailableVisible))]
         private BitmapImage posterImage;
 
         [ObservableProperty]
-        private BitmapImage detailImage;
-
-        [ObservableProperty]
-        private string previewError;
-
-        [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(IsDownloaded))]
+        [NotifyPropertyChangedFor(nameof(CanPreview))]
+        [NotifyPropertyChangedFor(nameof(CanDownload))]
+        [NotifyPropertyChangedFor(nameof(CanSetWallpaper))]
+        [NotifyPropertyChangedFor(nameof(CanShowOnDisk))]
         private LibraryModel downloadedWallpaper;
+
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasDownloadProgress))]
+        [NotifyPropertyChangedFor(nameof(ShowDownloadCancelButton))]
+        [NotifyPropertyChangedFor(nameof(CanDownload))]
+        private bool isDownloading;
+
+        [ObservableProperty]
+        private bool isDownloadSuccess;
+
+        [ObservableProperty]
+        private bool showDownloadSetResult;
+
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasDownloadProgress))]
+        private double downloadingProgress;
+
+        [ObservableProperty]
+        private string downloadingProgressText;
+
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasStatusText))]
+        private string downloadStatusText;
+
+        public bool HasDownloadProgress => IsDownloading && DownloadingProgress > 0;
+        public bool HasStatusText => !string.IsNullOrEmpty(DownloadStatusText);
+        public bool ShowDownloadCancelButton => IsDownloading;
+        public string DownloadActionButtonText => resources.GetString(IsDownloaded ? "OnlineWallpaperDownloadedBadge/Text" : "OnlineWallpaperDownload/Content");
+        public string SetWallpaperButtonText => resources.GetString("OnlineWallpaperSetDownloaded/Content");
+        public string CancelDownloadButtonText => resources.GetString("OnlineWallpaperCancelDownload/Content");
 
         public void SetDownloadedWallpaper(LibraryModel wallpaper)
         {
             DownloadedWallpaper = wallpaper;
+            OnPropertyChanged(nameof(DownloadActionButtonText));
+            if (wallpaper != null)
+            {
+                IsDownloading = false;
+                IsDownloadSuccess = false;
+                DownloadingProgress = 0;
+            }
+        }
+
+        public void SetDownloadProgress(double progress, string progressText)
+        {
+            DownloadingProgress = progress;
+            DownloadingProgressText = progressText;
+        }
+
+        public void ResetDownloadProgress()
+        {
+            DownloadingProgress = 0;
+            DownloadingProgressText = null;
         }
 
         public bool TryNextPoster()
@@ -104,79 +138,20 @@ namespace Lively.UI.Shared.ViewModels
             return PosterImage != null;
         }
 
-        public void SetPreviewError(string error)
-        {
-            PreviewError = error;
-        }
-
-        public void BeginDetailLoad()
-        {
-            IsAvailable = false;
-            IsUnavailable = false;
-            IsPlaying = false;
-            PreviewError = null;
-            DetailImage = null;
-            mediaCandidates.Clear();
-        }
-
         public void ApplyDetails(WallpaperCatalogRecord record)
         {
             UpdateRecord(record);
-            IsAvailable = true;
             IsUnavailable = false;
-            PreviewError = null;
-            imageIndex = 0;
-            videoIndex = 0;
-            DetailImage = IsImage && mediaCandidates.Count > 0 ? new BitmapImage(mediaCandidates[0]) : null;
         }
 
         public void MarkUnavailable()
         {
-            IsAvailable = false;
             IsUnavailable = true;
-            IsPlaying = false;
             mediaCandidates.Clear();
-            DetailImage = null;
-        }
-
-        public bool TryNextImage()
-        {
-            imageIndex++;
-            if (imageIndex >= mediaCandidates.Count)
-            {
-                DetailImage = null;
-                return false;
-            }
-
-            DetailImage = new BitmapImage(mediaCandidates[imageIndex]);
-            return true;
-        }
-
-        public Uri StartVideo()
-        {
-            if (!CanStartVideo)
-                return null;
-
-            videoIndex = 0;
-            IsPlaying = true;
-            return mediaCandidates[videoIndex];
-        }
-
-        public Uri TryNextVideo()
-        {
-            videoIndex++;
-            if (videoIndex >= mediaCandidates.Count)
-            {
-                IsPlaying = false;
-                return null;
-            }
-
-            return mediaCandidates[videoIndex];
         }
 
         public void StopVideo()
         {
-            IsPlaying = false;
         }
 
         private void UpdateRecord(WallpaperCatalogRecord record)
@@ -186,6 +161,7 @@ namespace Lively.UI.Shared.ViewModels
             TypeName = Type == 1 ? resources.GetString("OnlineWallpaperTypeImage") :
                 Type == 2 ? resources.GetString("OnlineWallpaperTypeVideo") : resources.GetString("OnlineWallpaperUnsupportedType");
             Description = record.Description;
+            HasSource = record.Source.HasValue;
             SourceName = record.Source == 1 ? resources.GetString("OnlineWallpaperSourceLeague") :
                 record.Source == 2 ? resources.GetString("OnlineWallpaperSourceBing") : resources.GetString("OnlineWallpaperSourceUnknown");
             Copyright = record.Copyright;
@@ -200,8 +176,6 @@ namespace Lively.UI.Shared.ViewModels
             if (posterCandidates.Count == 0 && IsImage)
                 posterCandidates.AddRange(mediaCandidates);
             posterIndex = 0;
-            imageIndex = 0;
-            videoIndex = 0;
             PosterImage = posterCandidates.Count > 0 ? new BitmapImage(posterCandidates[0]) : null;
 
             OnPropertyChanged(nameof(Title));
@@ -214,15 +188,23 @@ namespace Lively.UI.Shared.ViewModels
             OnPropertyChanged(nameof(TitleLink));
             OnPropertyChanged(nameof(CopyrightLink));
             OnPropertyChanged(nameof(HasDescription));
+            OnPropertyChanged(nameof(HasSource));
             OnPropertyChanged(nameof(HasCopyright));
             OnPropertyChanged(nameof(HasLaunchTime));
+            OnPropertyChanged(nameof(HasAboutInformation));
             OnPropertyChanged(nameof(HasMediaCandidates));
+            OnPropertyChanged(nameof(CanPreview));
+            OnPropertyChanged(nameof(CanDownload));
+            OnPropertyChanged(nameof(CanSetWallpaper));
+            OnPropertyChanged(nameof(CanShowOnDisk));
             OnPropertyChanged(nameof(IsDownloaded));
             OnPropertyChanged(nameof(IsImage));
             OnPropertyChanged(nameof(IsVideo));
-            OnPropertyChanged(nameof(IsImagePreviewVisible));
-            OnPropertyChanged(nameof(IsPreviewUnavailableVisible));
-            OnPropertyChanged(nameof(CanStartVideo));
+            OnPropertyChanged(nameof(IsCoverMissing));
+            OnPropertyChanged(nameof(CanChangeFavorite));
+            OnPropertyChanged(nameof(FavoriteButtonText));
+            OnPropertyChanged(nameof(ShowDownloadCancelButton));
+            OnPropertyChanged(nameof(HasDownloadProgress));
         }
 
         private static List<Uri> GetHttpUris(params string[] values)

@@ -13,6 +13,7 @@ namespace Lively.UI.WinUI.Services
     {
         /// <inheritdoc/>
         public event EventHandler<ContentPageType>? ContentPageChanged;
+        public event EventHandler AccountRequested;
 
         public object? RootFrame { get; set; }
 
@@ -21,8 +22,15 @@ namespace Lively.UI.WinUI.Services
 
         public ContentPageType? CurrentPage { get; private set; } = null;
 
+        public void OpenAccount() => AccountRequested?.Invoke(this, EventArgs.Empty);
+
         public void NavigateTo(ContentPageType contentPage, object navArgs = null)
         {
+            if (contentPage == ContentPageType.clientAccount)
+            {
+                OpenAccount();
+                return;
+            }
             if (CurrentPage == contentPage)
                 return;
 
@@ -45,7 +53,6 @@ namespace Lively.UI.WinUI.Services
                 ContentPageType.gallery => typeof(GalleryView),
                 ContentPageType.onlineWallpapers => typeof(OnlineWallpaperView),
                 ContentPageType.favoriteWallpapers => typeof(FavoritesView),
-                ContentPageType.clientAccount => typeof(ClientAccountView),
                 ContentPageType.appupdate => typeof(AppUpdateView),
                 ContentPageType.settingsGeneral => typeof(SettingsGeneralView),
                 ContentPageType.settingsPerformance => typeof(SettingsPerformanceView),

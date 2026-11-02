@@ -204,17 +204,21 @@ namespace Lively.UI.Shared.Services
             }
         }
 
-        public async Task ConfirmActiveUseAsync(CancellationToken cancellationToken)
+        public async Task ConfirmActiveUseAsync(CancellationToken cancellationToken,
+            long? expectedSessionGeneration = null)
         {
             try
             {
+                EnsureSessionGeneration(expectedSessionGeneration);
                 await RestoreAsync(cancellationToken);
                 var snapshot = Snapshot();
-                if (string.IsNullOrEmpty(snapshot.AccessToken) || snapshot.PasswordChangeRequired)
+                EnsureSessionGeneration(expectedSessionGeneration, snapshot.Version);
+                if (string.IsNullOrEmpty(snapshot.AccessToken))
                     return;
 
                 using var response = await SendAuthorizedAsync(() => new HttpRequestMessage(HttpMethod.Post,
-                    new Uri(apiBaseAddress, "client/v1/me/authorization/activity")), cancellationToken);
+                    new Uri(apiBaseAddress, "client/v1/me/authorization/activity")), cancellationToken,
+                    expectedSessionGeneration);
                 if (response.StatusCode == HttpStatusCode.Unauthorized || response.StatusCode == HttpStatusCode.Forbidden)
                     return;
                 await EnsureBusinessSuccessAsync(response, cancellationToken);
@@ -274,25 +278,31 @@ namespace Lively.UI.Shared.Services
             return new HashSet<long>(result.FavoriteWallpaperIds);
         }
 
-        public async Task AddFavoriteAsync(long wallpaperId, CancellationToken cancellationToken)
+        public async Task AddFavoriteAsync(long wallpaperId, CancellationToken cancellationToken,
+            long? expectedSessionGeneration = null)
         {
             if (wallpaperId <= 0)
                 throw new ArgumentOutOfRangeException(nameof(wallpaperId));
-            await ConfirmActiveUseAsync(cancellationToken);
+            EnsureSessionGeneration(expectedSessionGeneration);
+            await ConfirmActiveUseAsync(cancellationToken, expectedSessionGeneration);
+            EnsureSessionGeneration(expectedSessionGeneration);
             using var response = await SendAuthorizedAsync(() => new HttpRequestMessage(HttpMethod.Put,
-                new Uri(apiBaseAddress,
-                    "client/v1/me/favorites/" + wallpaperId.ToString(CultureInfo.InvariantCulture))), cancellationToken);
+                new Uri(apiBaseAddress, "client/v1/me/favorites/" + wallpaperId.ToString(CultureInfo.InvariantCulture))),
+                cancellationToken, expectedSessionGeneration);
             await EnsureBusinessSuccessAsync(response, cancellationToken);
         }
 
-        public async Task RemoveFavoriteAsync(long wallpaperId, CancellationToken cancellationToken)
+        public async Task RemoveFavoriteAsync(long wallpaperId, CancellationToken cancellationToken,
+            long? expectedSessionGeneration = null)
         {
             if (wallpaperId <= 0)
                 throw new ArgumentOutOfRangeException(nameof(wallpaperId));
-            await ConfirmActiveUseAsync(cancellationToken);
+            EnsureSessionGeneration(expectedSessionGeneration);
+            await ConfirmActiveUseAsync(cancellationToken, expectedSessionGeneration);
+            EnsureSessionGeneration(expectedSessionGeneration);
             using var response = await SendAuthorizedAsync(() => new HttpRequestMessage(HttpMethod.Delete,
-                new Uri(apiBaseAddress,
-                    "client/v1/me/favorites/" + wallpaperId.ToString(CultureInfo.InvariantCulture))), cancellationToken);
+                new Uri(apiBaseAddress, "client/v1/me/favorites/" + wallpaperId.ToString(CultureInfo.InvariantCulture))),
+                cancellationToken, expectedSessionGeneration);
             await EnsureBusinessSuccessAsync(response, cancellationToken);
         }
 
@@ -355,9 +365,10 @@ namespace Lively.UI.Shared.Services
         }
 
         private async Task<HttpResponseMessage> SendAuthorizedAsync(Func<HttpRequestMessage> createRequest,
-            CancellationToken cancellationToken)
+            CancellationToken cancellationToken, long? expectedSessionGeneration = null)
         {
             var snapshot = Snapshot();
+            EnsureSessionGeneration(expectedSessionGeneration, snapshot.Version);
             if (string.IsNullOrEmpty(snapshot.AccessToken))
                 throw new InvalidOperationException("No desktop account authorization is available.");
 
@@ -374,6 +385,11 @@ namespace Lively.UI.Shared.Services
             }
 
             var refreshed = Snapshot();
+            if (expectedSessionGeneration.HasValue && refreshed.Version != expectedSessionGeneration.Value)
+            {
+                response.Dispose();
+                EnsureSessionGeneration(expectedSessionGeneration, refreshed.Version);
+            }
             if (string.IsNullOrEmpty(refreshed.AccessToken))
                 return response;
             response.Dispose();
@@ -386,6 +402,13 @@ namespace Lively.UI.Shared.Services
                 return retriedResponse;
             }
             return EnsureCurrentSession(retriedResponse, refreshed.Version);
+        }
+
+        private void EnsureSessionGeneration(long? expectedSessionGeneration, long? actualSessionGeneration = null)
+        {
+            if (expectedSessionGeneration.HasValue &&
+                (actualSessionGeneration ?? SessionGeneration) != expectedSessionGeneration.Value)
+                throw new OperationCanceledException("The account changed before the favorite request completed.");
         }
 
         private HttpResponseMessage EnsureCurrentSession(HttpResponseMessage response, long expectedVersion)

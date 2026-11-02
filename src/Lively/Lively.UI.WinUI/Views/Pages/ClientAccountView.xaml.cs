@@ -2,12 +2,11 @@ using Lively.UI.Shared.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Navigation;
 using System.ComponentModel;
 
 namespace Lively.UI.WinUI.Views.Pages
 {
-    public sealed partial class ClientAccountView : Page
+    public sealed partial class ClientAccountView : UserControl
     {
         private readonly ClientAccountViewModel viewModel;
 
@@ -18,22 +17,17 @@ namespace Lively.UI.WinUI.Views.Pages
             DataContext = viewModel;
         }
 
-        protected override void OnNavigatedTo(NavigationEventArgs e)
+        private void ClientAccountView_Loaded(object sender, RoutedEventArgs e)
         {
-            base.OnNavigatedTo(e);
-            if (e.Parameter is long wallpaperId)
-                viewModel.SetPendingFavorite(wallpaperId);
             viewModel.PropertyChanged += ViewModel_PropertyChanged;
             _ = viewModel.RestoreAsync();
         }
 
-        protected override void OnNavigatedFrom(NavigationEventArgs e)
+        private void ClientAccountView_Unloaded(object sender, RoutedEventArgs e)
         {
-            viewModel.CancelPendingLogin();
             viewModel.NewPassword = string.Empty;
             viewModel.ConfirmPassword = string.Empty;
             viewModel.PropertyChanged -= ViewModel_PropertyChanged;
-            base.OnNavigatedFrom(e);
         }
 
         private void NewPasswordBox_PasswordChanged(object sender, RoutedEventArgs e)

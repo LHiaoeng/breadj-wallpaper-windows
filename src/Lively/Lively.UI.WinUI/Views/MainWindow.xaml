@@ -11,6 +11,7 @@
     xmlns:enums="using:Lively.Models.Enums"
     xmlns:helper="using:Lively.UI.WinUI.Helpers"
     xmlns:local="using:Lively.UI.WinUI"
+    xmlns:pages="using:Lively.UI.WinUI.Views.Pages"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:toolkit="using:CommunityToolkit.WinUI.Controls"
     xmlns:ui="using:CommunityToolkit.WinUI"
@@ -129,7 +130,7 @@
                 QuerySubmitted="AutoSuggestBox_QuerySubmitted"
                 SuggestionChosen="AutoSuggestBox_SuggestionChosen"
                 TextChanged="AutoSuggestBox_TextChanged"
-                Visibility="Visible" />
+                Visibility="{Binding ShowLibrarySearch, Converter={StaticResource BoolToVisibilityConverter}}" />
         </Grid>
 
         <TeachingTip
@@ -296,6 +297,22 @@
                                         HorizontalAlignment="Center"
                                         Command="{Binding GalleryAuthCommand}" />
                                 </StackPanel>
+                            </Flyout>
+                        </AppBarButton.Flyout>
+                    </AppBarButton>
+                    <AppBarButton
+                        x:Name="ClientAccountButton"
+                        x:Uid="ClientAccountFlyout"
+                        MaxWidth="50"
+                        LabelPosition="Collapsed"
+                        AutomationProperties.Name="{Binding AccountFlyoutLabel}"
+                        ToolTipService.ToolTip="{Binding AccountFlyoutLabel}">
+                        <AppBarButton.Content>
+                            <PersonPicture x:Name="ClientAccountPicture" Width="32" Height="32" />
+                        </AppBarButton.Content>
+                        <AppBarButton.Flyout>
+                            <Flyout x:Name="ClientAccountFlyout" Placement="Top">
+                                <pages:ClientAccountView />
                             </Flyout>
                         </AppBarButton.Flyout>
                     </AppBarButton>

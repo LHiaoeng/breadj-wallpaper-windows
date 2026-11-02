@@ -1377,7 +1377,7 @@ If still not working, close &amp; start Lively again/restart windows.
   <data name="OnlineWallpaperSourceUnknown" xml:space="preserve"><value>Other source</value></data>
   <data name="MyFavoritesNavigationItem" xml:space="preserve"><value>My favorites</value></data>
   <data name="FavoritesTitle/Text" xml:space="preserve"><value>My favorites</value></data>
-  <data name="FavoritesSignIn/Content" xml:space="preserve"><value>Account</value></data>
+  <data name="FavoritesSignIn/Content" xml:space="preserve"><value>Sign in</value></data>
   <data name="FavoritesRefresh/Content" xml:space="preserve"><value>Refresh</value></data>
   <data name="FavoritesUnavailable/Text" xml:space="preserve"><value>No longer available</value></data>
   <data name="FavoritesRemove/Content" xml:space="preserve"><value>Remove</value></data>
@@ -1393,4 +1393,17 @@ If still not working, close &amp; start Lively again/restart windows.
   <data name="OnlineWallpaperFavoriteRemoved" xml:space="preserve"><value>Removed from favorites.</value></data>
   <data name="OnlineWallpaperFavoriteFailed" xml:space="preserve"><value>Favorite operation failed. {0}</value></data>
   <data name="OnlineWallpaperFavoriteUnavailable" xml:space="preserve"><value>This wallpaper is no longer available and was not favorited.</value></data>
+  <data name="ClientAccountFlyout/Label" xml:space="preserve"><value>Account</value></data>
+  <data name="ClientAccountFlyoutLabel" xml:space="preserve"><value>Account</value></data>
+  <data name="OnlineWallpaperClearFilters/Content" xml:space="preserve"><value>Clear filters</value></data>
+  <data name="OnlineWallpaperAbout/Text" xml:space="preserve"><value>About this wallpaper</value></data>
+  <data name="OnlineWallpaperShowOnDisk/Text" xml:space="preserve"><value>Show local file</value></data>
+  <data name="OnlineWallpaperRetryLoading/Content" xml:space="preserve"><value>Retry</value></data>
+  <data name="OnlineWallpaperRetryPreview/Content" xml:space="preserve"><value>Retry</value></data>
+  <data name="OnlineWallpaperSetFailedDetails" xml:space="preserve"><value>Could not set the wallpaper. {0}</value></data>
+  <data name="FavoritesUndo/Content" xml:space="preserve"><value>Undo</value></data>
+  <data name="FavoritesRetry/Content" xml:space="preserve"><value>Retry</value></data>
+  <data name="FavoritesRemovedUndo" xml:space="preserve"><value>Favorite removed. Undo</value></data>
+  <data name="FavoritesRemovalUndone" xml:space="preserve"><value>Favorite restored.</value></data>
+  <data name="FavoritesUnavailableRemoveConfirmation" xml:space="preserve"><value>This wallpaper is no longer available. Remove it from your favorites?</value></data>
 </root>

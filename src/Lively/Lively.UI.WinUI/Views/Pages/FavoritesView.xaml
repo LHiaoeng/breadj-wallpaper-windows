@@ -5,10 +5,12 @@
     xmlns:converters="using:Lively.UI.WinUI.Helpers.Converters"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    NavigationCacheMode="Enabled"
     Background="{ThemeResource ApplicationPageBackgroundThemeBrush}"
     mc:Ignorable="d">
     <Page.Resources>
         <converters:BooleanToVisibilityConverter x:Key="VisibilityConverter" />
+        <converters:FloatToBoolConverter x:Key="ProgressRingIsIndeterminateConverter" />
     </Page.Resources>
     <Grid RowSpacing="8">
         <Grid.RowDefinitions>
@@ -23,73 +25,159 @@
                 Grid.Column="1"
                 Command="{Binding SignInCommand}"
                 Visibility="{Binding ShowAccountAction, Converter={StaticResource VisibilityConverter}}" />
-            <Button
-                x:Uid="FavoritesRefresh"
-                Grid.Column="2"
-                Click="RefreshButton_Click" />
+            <Button x:Uid="FavoritesRefresh" Grid.Column="2" Click="RefreshButton_Click" />
         </Grid>
         <GridView
             x:Name="FavoritesGrid"
             Grid.Row="1"
+            IsItemClickEnabled="True"
+            ItemClick="FavoritesGrid_ItemClick"
             ItemsSource="{Binding Favorites}"
-            SelectionMode="None">
+            ScrollViewer.HorizontalScrollMode="Disabled"
+            ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+            SelectionMode="None"
+            SizeChanged="FavoritesGrid_SizeChanged">
             <GridView.ItemTemplate>
                 <DataTemplate>
-                    <Grid Width="260" Height="188" AutomationProperties.Name="{Binding Title}">
-                        <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
+                    <Grid
+                        CornerRadius="6"
+                        HorizontalAlignment="Stretch"
+                        VerticalAlignment="Stretch"
+                        AutomationProperties.Name="{Binding Title}">
+                        <Grid.ContextFlyout>
+                            <MenuFlyout>
+                                <MenuFlyoutItem x:Uid="OnlineWallpaperAbout" Tag="{Binding}" Visibility="{Binding HasAboutInformation, Converter={StaticResource VisibilityConverter}}" Click="AboutMenuItem_Click" />
+                                <MenuFlyoutItem x:Uid="OnlineWallpaperShowOnDisk" Tag="{Binding}" Visibility="{Binding CanShowOnDisk, Converter={StaticResource VisibilityConverter}}" Click="ShowOnDiskMenuItem_Click" />
+                            </MenuFlyout>
+                        </Grid.ContextFlyout>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Border Grid.RowSpan="2" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" CornerRadius="6" />
                         <Image
+                            Grid.RowSpan="2"
                             ImageFailed="CoverImage_ImageFailed"
                             Source="{Binding PosterImage}"
                             Stretch="UniformToFill"
                             Visibility="{Binding IsUnavailable, Converter={StaticResource VisibilityConverter}, ConverterParameter=Reverse}" />
                         <TextBlock
                             x:Uid="FavoritesUnavailable"
+                            Grid.RowSpan="2"
                             HorizontalAlignment="Center"
                             VerticalAlignment="Center"
                             Visibility="{Binding IsUnavailable, Converter={StaticResource VisibilityConverter}}" />
+                        <Border Grid.RowSpan="2" IsHitTestVisible="False">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                    <GradientStop Offset="0" Color="#00000000" />
+                                    <GradientStop Offset="0.58" Color="#10000000" />
+                                    <GradientStop Offset="1" Color="#E6000000" />
+                                </LinearGradientBrush>
+                            </Border.Background>
+                        </Border>
                         <Button
-                            x:Uid="FavoritesRemove"
                             Tag="{Binding}"
                             HorizontalAlignment="Right"
                             VerticalAlignment="Top"
                             Margin="8"
-                            Click="RemoveFavoriteButton_Click" />
-                        <Border
+                            Padding="7"
+                            Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
+                            AutomationProperties.Name="{Binding FavoriteButtonText}"
+                            Click="RemoveFavoriteButton_Click">
+                            <FontIcon Glyph="&#xE74D;" />
+                        </Button>
+                        <Button
+                            HorizontalAlignment="Right"
                             VerticalAlignment="Bottom"
-                            Background="{ThemeResource SystemControlAcrylicElementBrush}"
-                            Padding="10,6">
-                            <StackPanel Spacing="2">
-                                <TextBlock
-                                    MaxLines="1"
-                                    Style="{ThemeResource BodyTextBlockStyle}"
-                                    Text="{Binding Title}"
-                                    TextTrimming="CharacterEllipsis" />
-                                <TextBlock
-                                    Style="{ThemeResource CaptionTextBlockStyle}"
-                                    Text="{Binding TypeName}"
-                                    Visibility="{Binding IsUnavailable, Converter={StaticResource VisibilityConverter}, ConverterParameter=Reverse}" />
-                            </StackPanel>
-                        </Border>
+                            Margin="0,0,8,54"
+                            Padding="8"
+                            Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
+                            AutomationProperties.Name="{Binding DownloadActionButtonText}"
+                            Tag="{Binding}"
+                            Click="DownloadButton_Click"
+                            Visibility="{Binding CanDownload, Converter={StaticResource VisibilityConverter}}">
+                            <FontIcon Glyph="&#xE896;" />
+                        </Button>
+                        <Button
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Bottom"
+                            Margin="0,0,8,54"
+                            Padding="6"
+                            Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
+                            AutomationProperties.Name="{Binding CancelDownloadButtonText}"
+                            Tag="{Binding}"
+                            Click="CancelDownloadButton_Click"
+                            Visibility="{Binding IsDownloading, Converter={StaticResource VisibilityConverter}}">
+                            <Grid>
+                                <ProgressRing
+                                    Width="24"
+                                    Height="24"
+                                    IsActive="{Binding IsDownloading}"
+                                    IsIndeterminate="{Binding DownloadingProgress, Converter={StaticResource ProgressRingIsIndeterminateConverter}}"
+                                    Value="{Binding DownloadingProgress}" />
+                                <FontIcon HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="9" Glyph="&#xE978;" />
+                            </Grid>
+                        </Button>
+                        <Button
+                            Tag="{Binding}"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Bottom"
+                            Margin="0,0,8,54"
+                            Padding="8"
+                            Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
+                            AutomationProperties.Name="{Binding SetWallpaperButtonText}"
+                            ToolTipService.ToolTip="{Binding SetWallpaperButtonText}"
+                            Click="SetWallpaperButton_Click"
+                            Visibility="{Binding CanSetWallpaper, Converter={StaticResource VisibilityConverter}}">
+                            <FontIcon Glyph="&#xE73E;" />
+                        </Button>
+                        <TextBlock HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8" Text="{Binding DownloadingProgressText}" Visibility="{Binding HasDownloadProgress, Converter={StaticResource VisibilityConverter}}" />
+                        <StackPanel Grid.Row="1" Margin="10,4,54,10" Spacing="2" IsHitTestVisible="False">
+                            <TextBlock MaxLines="1" FontWeight="SemiBold" Foreground="White" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock MaxLines="1" Foreground="White" Opacity="0.85" Style="{ThemeResource CaptionTextBlockStyle}" Text="{Binding TypeName}" Visibility="{Binding IsUnavailable, Converter={StaticResource VisibilityConverter}, ConverterParameter=Reverse}" />
+                        </StackPanel>
                     </Grid>
                 </DataTemplate>
             </GridView.ItemTemplate>
             <GridView.ItemsPanel>
                 <ItemsPanelTemplate>
-                    <ItemsWrapGrid Orientation="Horizontal" />
+                    <ItemsWrapGrid ItemHeight="146" ItemWidth="260" Orientation="Horizontal" />
                 </ItemsPanelTemplate>
             </GridView.ItemsPanel>
+            <GridView.ItemContainerStyle>
+                <Style TargetType="GridViewItem">
+                    <Setter Property="Margin" Value="5" />
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="GridViewItem">
+                                <ListViewItemPresenter
+                                    PressedBackground="Transparent"
+                                    SelectedBackground="Transparent"
+                                    SelectedPointerOverBackground="Transparent"
+                                    SelectedPressedBackground="Transparent" />
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+            </GridView.ItemContainerStyle>
         </GridView>
-        <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="12" Padding="8,4">
+        <Grid Grid.Row="2" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Padding="8,4">
             <StackPanel Spacing="2" VerticalAlignment="Center">
                 <TextBlock Text="{Binding StatusText}" AutomationProperties.LiveSetting="Polite" />
                 <TextBlock Text="{Binding FavoriteStatusText}" AutomationProperties.LiveSetting="Polite" />
             </StackPanel>
             <Button
-                x:Uid="FavoritesLoadMore"
+                x:Uid="FavoritesUndo"
                 Grid.Column="1"
-                IsEnabled="{Binding CanLoadMore}"
-                Visibility="{Binding HasMore, Converter={StaticResource VisibilityConverter}}"
-                Click="LoadMoreButton_Click" />
+                Command="{Binding UndoRemovalCommand}"
+                Visibility="{Binding CanUndoRemoval, Converter={StaticResource VisibilityConverter}}" />
+            <Button
+                x:Uid="FavoritesRetry"
+                Grid.Column="2"
+                IsEnabled="{Binding CanRetry}"
+                Visibility="{Binding HasLoadError, Converter={StaticResource VisibilityConverter}}"
+                Command="{Binding RetryLoadingCommand}" />
         </Grid>
     </Grid>
 </Page>

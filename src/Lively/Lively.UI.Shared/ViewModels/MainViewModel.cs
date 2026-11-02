@@ -115,6 +115,11 @@ namespace Lively.UI.Shared.ViewModels
         [ObservableProperty]
         private string searchPlaceholderText;
 
+        public string AccountFlyoutLabel => i18n.GetString("ClientAccountFlyoutLabel");
+
+        [ObservableProperty]
+        private bool showLibrarySearch;
+
         [ObservableProperty]
         private bool isWebView2InstallNotify;
 
@@ -193,6 +198,7 @@ namespace Lively.UI.Shared.ViewModels
         private void I18n_CultureChanged(object sender, string e)
         {
             SearchPlaceholderText = GetSearchPlaceholderText();
+            OnPropertyChanged(nameof(AccountFlyoutLabel));
             foreach (var item in MenuItems)
                 item.Name = GetPageName(item.PageType);
 
@@ -253,6 +259,7 @@ namespace Lively.UI.Shared.ViewModels
 
         private void Navigator_ContentPageChanged(object sender, Models.Enums.ContentPageType e)
         {
+            ShowLibrarySearch = e == ContentPageType.library;
             // Update state
             IsSettingsPage = e switch
             {
@@ -585,7 +592,6 @@ namespace Lively.UI.Shared.ViewModels
                 new() { Name = GetPageName(ContentPageType.library), Glyph = "\uE8A9", PageType = ContentPageType.library},
                 new() { Name = GetPageName(ContentPageType.onlineWallpapers), Glyph = "\uE774", PageType = ContentPageType.onlineWallpapers },
                 new() { Name = GetPageName(ContentPageType.favoriteWallpapers), Glyph = "\uE734", PageType = ContentPageType.favoriteWallpapers },
-                new() { Name = GetPageName(ContentPageType.clientAccount), Glyph = "\uE77B", PageType = ContentPageType.clientAccount },
                 new()
                 {
                     Name = GetPageName(ContentPageType.appupdate),

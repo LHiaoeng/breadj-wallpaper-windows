@@ -1381,7 +1381,7 @@ Grid 网格：利用网格算法更精准地确定暂停时机</value>
   <data name="OnlineWallpaperSourceUnknown" xml:space="preserve"><value>其他来源</value></data>
   <data name="MyFavoritesNavigationItem" xml:space="preserve"><value>我的收藏</value></data>
   <data name="FavoritesTitle/Text" xml:space="preserve"><value>我的收藏</value></data>
-  <data name="FavoritesSignIn/Content" xml:space="preserve"><value>账号</value></data>
+  <data name="FavoritesSignIn/Content" xml:space="preserve"><value>登录</value></data>
   <data name="FavoritesRefresh/Content" xml:space="preserve"><value>刷新</value></data>
   <data name="FavoritesUnavailable/Text" xml:space="preserve"><value>已不可用</value></data>
   <data name="FavoritesRemove/Content" xml:space="preserve"><value>取消收藏</value></data>
@@ -1397,4 +1397,17 @@ Grid 网格：利用网格算法更精准地确定暂停时机</value>
   <data name="OnlineWallpaperFavoriteRemoved" xml:space="preserve"><value>已取消收藏。</value></data>
   <data name="OnlineWallpaperFavoriteFailed" xml:space="preserve"><value>收藏操作失败。{0}</value></data>
   <data name="OnlineWallpaperFavoriteUnavailable" xml:space="preserve"><value>壁纸已不可用，没有加入收藏。</value></data>
+  <data name="ClientAccountFlyout/Label" xml:space="preserve"><value>账号</value></data>
+  <data name="ClientAccountFlyoutLabel" xml:space="preserve"><value>账号</value></data>
+  <data name="OnlineWallpaperClearFilters/Content" xml:space="preserve"><value>清除筛选</value></data>
+  <data name="OnlineWallpaperAbout/Text" xml:space="preserve"><value>关于此壁纸</value></data>
+  <data name="OnlineWallpaperShowOnDisk/Text" xml:space="preserve"><value>显示本地文件</value></data>
+  <data name="OnlineWallpaperRetryLoading/Content" xml:space="preserve"><value>重试</value></data>
+  <data name="OnlineWallpaperRetryPreview/Content" xml:space="preserve"><value>重试</value></data>
+  <data name="OnlineWallpaperSetFailedDetails" xml:space="preserve"><value>设置壁纸失败。{0}</value></data>
+  <data name="FavoritesUndo/Content" xml:space="preserve"><value>撤销</value></data>
+  <data name="FavoritesRetry/Content" xml:space="preserve"><value>重试</value></data>
+  <data name="FavoritesRemovedUndo" xml:space="preserve"><value>已取消收藏。撤销</value></data>
+  <data name="FavoritesRemovalUndone" xml:space="preserve"><value>已恢复收藏。</value></data>
+  <data name="FavoritesUnavailableRemoveConfirmation" xml:space="preserve"><value>此壁纸已不可用。确定从收藏中移除吗？</value></data>
 </root>

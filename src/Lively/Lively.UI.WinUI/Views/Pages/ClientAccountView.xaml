@@ -1,15 +1,16 @@
-<Page
+<UserControl
     x:Class="Lively.UI.WinUI.Views.Pages.ClientAccountView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:converters="using:Lively.UI.WinUI.Helpers.Converters"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    Background="{ThemeResource ApplicationPageBackgroundThemeBrush}"
+    Loaded="ClientAccountView_Loaded"
+    Unloaded="ClientAccountView_Unloaded"
     mc:Ignorable="d">
-    <Page.Resources>
+    <UserControl.Resources>
         <converters:BooleanToVisibilityConverter x:Key="VisibilityConverter" />
-    </Page.Resources>
+    </UserControl.Resources>
     <ScrollViewer>
         <StackPanel MaxWidth="620" Spacing="16" Padding="28">
             <TextBlock x:Uid="ClientAccountTitle" Style="{ThemeResource TitleTextBlockStyle}" />
@@ -27,7 +28,7 @@
                 <Button x:Uid="ClientAccountCancel" Command="{Binding CancelSignInCommand}" Visibility="{Binding IsBusy, Converter={StaticResource VisibilityConverter}}" />
             </StackPanel>
 
-            <StackPanel Spacing="10" Visibility="{Binding PasswordChangeRequired, Converter={StaticResource VisibilityConverter}}">
+            <StackPanel Spacing="10" Visibility="{Binding IsSignedIn, Converter={StaticResource VisibilityConverter}}">
                 <TextBlock x:Uid="ClientAccountNewPasswordLabel" />
                 <PasswordBox x:Name="NewPasswordBox" PasswordChanged="NewPasswordBox_PasswordChanged" />
                 <TextBlock x:Uid="ClientAccountConfirmPasswordLabel" />
@@ -41,4 +42,4 @@
                 Visibility="{Binding IsSignedIn, Converter={StaticResource VisibilityConverter}}" />
         </StackPanel>
     </ScrollViewer>
-</Page>
+</UserControl>

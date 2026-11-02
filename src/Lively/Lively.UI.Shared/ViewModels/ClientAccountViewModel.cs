@@ -17,6 +17,8 @@ namespace Lively.UI.Shared.ViewModels
         private CancellationTokenSource loginCancellation;
         private long? pendingFavoriteId;
 
+        public event Action<long, bool> PendingFavoriteCompleted;
+
         public ClientAccountViewModel(ClientAccountService accountService, WallpaperCatalogService catalogService,
             IResourceService resources)
         {
@@ -172,7 +174,8 @@ namespace Lively.UI.Shared.ViewModels
             {
                 await accountService.RestoreAsync(CancellationToken.None);
                 SyncState();
-                StatusText = IsSignedIn ? GetAccountStatus() : resources.GetString("ClientAccountGuest");
+                if (!IsBusy)
+                    StatusText = IsSignedIn ? GetAccountStatus() : resources.GetString("ClientAccountGuest");
             }
             catch (Exception ex)
             {
@@ -186,25 +189,32 @@ namespace Lively.UI.Shared.ViewModels
             await accountService.SignInAsync(cancellationToken);
             SyncState();
             StatusText = GetAccountStatus();
-            if (!PasswordChangeRequired)
-                await ResumePendingFavoriteAsync(cancellationToken);
+            await ResumePendingFavoriteAsync(cancellationToken);
         }
 
         private async Task ResumePendingFavoriteAsync(CancellationToken cancellationToken)
         {
             var wallpaperId = pendingFavoriteId;
+            var generation = accountService.SessionGeneration;
             pendingFavoriteId = null;
             if (!wallpaperId.HasValue)
                 return;
 
             try
             {
-                if (await catalogService.GetAvailableWallpaperAsync(wallpaperId.Value, cancellationToken) == null)
+                var wallpaper = await catalogService.GetAvailableWallpaperAsync(wallpaperId.Value, cancellationToken);
+                if (generation != accountService.SessionGeneration)
+                    return;
+                if (wallpaper == null)
                 {
                     StatusText = resources.GetString("OnlineWallpaperFavoriteUnavailable");
+                    PendingFavoriteCompleted?.Invoke(wallpaperId.Value, false);
                     return;
                 }
-                await accountService.AddFavoriteAsync(wallpaperId.Value, cancellationToken);
+                await accountService.AddFavoriteAsync(wallpaperId.Value, cancellationToken, generation);
+                if (generation != accountService.SessionGeneration)
+                    return;
+                PendingFavoriteCompleted?.Invoke(wallpaperId.Value, true);
                 StatusText = resources.GetString("OnlineWallpaperFavoriteAdded");
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -213,6 +223,8 @@ namespace Lively.UI.Shared.ViewModels
             }
             catch (Exception ex)
             {
+                if (generation != accountService.SessionGeneration)
+                    return;
                 StatusText = string.Format(resources.GetString("OnlineWallpaperFavoriteFailed"), ex.Message);
             }
         }
@@ -243,8 +255,7 @@ namespace Lively.UI.Shared.ViewModels
 
         private string GetAccountStatus()
         {
-            var resource = PasswordChangeRequired ? "ClientAccountMustChangePassword" : "ClientAccountSignedIn";
-            return string.Format(CultureInfo.CurrentCulture, resources.GetString(resource), Username);
+            return string.Format(CultureInfo.CurrentCulture, resources.GetString("ClientAccountSignedIn"), Username);
         }
     }
 }

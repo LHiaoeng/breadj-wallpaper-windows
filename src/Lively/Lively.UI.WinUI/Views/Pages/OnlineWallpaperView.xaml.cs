@@ -1,14 +1,15 @@
 using CommunityToolkit.WinUI;
 using Lively.Common.Services;
+using Lively.Grpc.Client;
 using Lively.UI.Shared.ViewModels;
+using Lively.UI.WinUI.Helpers;
+using Lively.UI.WinUI.Views;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Navigation;
 using System;
-using Windows.Media.Core;
-using Windows.Media.Playback;
 using Windows.System;
 
 namespace Lively.UI.WinUI.Views.Pages
@@ -16,55 +17,65 @@ namespace Lively.UI.WinUI.Views.Pages
     public sealed partial class OnlineWallpaperView : Page
     {
         private readonly OnlineWallpaperViewModel viewModel;
-        private readonly MediaPlayer videoPlayer;
-        private MainWindow mainWindow;
+        private readonly IDesktopCoreClient desktopCore;
+        private readonly IResourceService resources;
         private ScrollViewer wallpaperScrollViewer;
+        private ItemsWrapGrid itemsPanel;
+        private MainWindow mainWindow;
+        private OnlineWallpaperPreviewWindow previewWindow;
 
         public OnlineWallpaperView()
         {
             InitializeComponent();
             viewModel = App.Services.GetRequiredService<OnlineWallpaperViewModel>();
+            desktopCore = App.Services.GetRequiredService<IDesktopCoreClient>();
+            resources = App.Services.GetRequiredService<IResourceService>();
             DataContext = viewModel;
-
-            videoPlayer = new MediaPlayer { AutoPlay = false, IsMuted = true };
-            videoPlayer.MediaFailed += VideoPlayer_MediaFailed;
-            VideoPreview.SetMediaPlayer(videoPlayer);
             Loaded += OnlineWallpaperView_Loaded;
+        }
+
+        protected override void OnNavigatedTo(NavigationEventArgs e)
+        {
+            viewModel.OnNavigatedTo();
+            base.OnNavigatedTo(e);
         }
 
         protected override void OnNavigatedFrom(NavigationEventArgs e)
         {
-            StopVideo();
             viewModel.OnNavigatedFrom();
             if (wallpaperScrollViewer != null)
                 wallpaperScrollViewer.ViewChanged -= WallpaperScrollViewer_ViewChanged;
             if (mainWindow != null)
                 mainWindow.Activated -= MainWindow_Activated;
-            videoPlayer.MediaFailed -= VideoPlayer_MediaFailed;
-            VideoPreview.SetMediaPlayer(null);
-            videoPlayer.Dispose();
+            previewWindow?.Close();
+            previewWindow = null;
             base.OnNavigatedFrom(e);
         }
 
         private async void OnlineWallpaperView_Loaded(object sender, RoutedEventArgs e)
         {
             mainWindow = App.Services.GetRequiredService<MainWindow>();
+            mainWindow.Activated -= MainWindow_Activated;
             mainWindow.Activated += MainWindow_Activated;
             wallpaperScrollViewer = WallpaperGrid.FindDescendant<ScrollViewer>();
+            itemsPanel = WallpaperGrid.FindDescendant<ItemsWrapGrid>();
             if (wallpaperScrollViewer != null)
                 wallpaperScrollViewer.ViewChanged += WallpaperScrollViewer_ViewChanged;
+            UpdateGridLayout();
             await viewModel.LoadInitialAsync();
+            TryLoadMoreIfNeeded();
         }
 
-        private async void MainWindow_Activated(object sender, WindowActivatedEventArgs args)
+        private void MainWindow_Activated(object sender, WindowActivatedEventArgs args)
         {
             if (args.WindowActivationState != WindowActivationState.Deactivated)
-                await viewModel.RefreshFavoriteStatusesAsync();
+                _ = viewModel.RefreshFavoriteStatusesAsync();
         }
 
         private async void SearchButton_Click(object sender, RoutedEventArgs e)
         {
             await viewModel.SubmitSearchAsync(SearchBox.Text);
+            ResetScrollPosition();
         }
 
         private async void SearchBox_KeyDown(object sender, KeyRoutedEventArgs e)
@@ -73,6 +84,7 @@ namespace Lively.UI.WinUI.Views.Pages
             {
                 e.Handled = true;
                 await viewModel.SubmitSearchAsync(SearchBox.Text);
+                ResetScrollPosition();
             }
         }
 
@@ -83,16 +95,25 @@ namespace Lively.UI.WinUI.Views.Pages
             var value = item.Tag?.ToString();
             var type = value == "1" ? 1 : value == "2" ? 2 : (int?)null;
             await viewModel.SetTypeFilterAsync(type);
+            ResetScrollPosition();
         }
 
         private async void RefreshButton_Click(object sender, RoutedEventArgs e)
         {
             await viewModel.RefreshAsync();
+            ResetScrollPosition();
         }
 
-        private async void LoadMoreButton_Click(object sender, RoutedEventArgs e)
+        private async void ClearFiltersButton_Click(object sender, RoutedEventArgs e)
         {
-            await viewModel.LoadMoreAsync();
+            await viewModel.ClearFiltersAsync();
+            TypeFilter.SelectedIndex = 0;
+            ResetScrollPosition();
+        }
+
+        private async void RetryButton_Click(object sender, RoutedEventArgs e)
+        {
+            await viewModel.RetryLoadingAsync();
         }
 
         private async void FavoriteButton_Click(object sender, RoutedEventArgs e)
@@ -101,15 +122,37 @@ namespace Lively.UI.WinUI.Views.Pages
                 await viewModel.ToggleFavoriteAsync(item);
         }
 
-        private async void DetailFavoriteButton_Click(object sender, RoutedEventArgs e)
-        {
-            await viewModel.ToggleFavoriteAsync(viewModel.SelectedWallpaper);
-        }
-
         private async void WallpaperGrid_ItemClick(object sender, ItemClickEventArgs e)
         {
-            StopVideo();
-            await viewModel.OpenDetailsAsync(e.ClickedItem as OnlineWallpaperItem);
+            if (e.ClickedItem is not OnlineWallpaperItem item || !item.CanPreview)
+                return;
+            if (item.IsDownloaded)
+            {
+                await desktopCore.PreviewWallpaper(item.DownloadedWallpaper.LivelyInfoFolderPath);
+                return;
+            }
+
+            previewWindow?.Close();
+            previewWindow = new OnlineWallpaperPreviewWindow(item, resources);
+            previewWindow.Activate();
+        }
+
+        private async void SetWallpaperButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is Button button && button.Tag is OnlineWallpaperItem item)
+                await viewModel.SetDownloadedWallpaperAsync(item);
+        }
+
+        private async void AboutMenuItem_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is MenuFlyoutItem menuItem && menuItem.Tag is OnlineWallpaperItem item)
+                await OnlineWallpaperAboutDialog.ShowAsync(XamlRoot, item, resources);
+        }
+
+        private async void ShowOnDiskMenuItem_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is MenuFlyoutItem menuItem && menuItem.Tag is OnlineWallpaperItem item)
+                await viewModel.ShowOnDiskAsync(item);
         }
 
         private void CoverImage_ImageFailed(object sender, ExceptionRoutedEventArgs e)
@@ -118,62 +161,34 @@ namespace Lively.UI.WinUI.Views.Pages
                 item.TryNextPoster();
         }
 
-        private void DetailImage_ImageFailed(object sender, ExceptionRoutedEventArgs e)
+        private void WallpaperGrid_SizeChanged(object sender, SizeChangedEventArgs e)
         {
-            if (viewModel.SelectedWallpaper == null || !viewModel.SelectedWallpaper.TryNextImage())
-                viewModel.SetPreviewError(App.Services.GetRequiredService<IResourceService>().GetString("OnlineWallpaperPreviewFailed"));
-        }
-
-        private void DetailPoster_ImageFailed(object sender, ExceptionRoutedEventArgs e)
-        {
-            if (viewModel.SelectedWallpaper == null || !viewModel.SelectedWallpaper.TryNextPoster())
-                viewModel.SetPreviewError(App.Services.GetRequiredService<IResourceService>().GetString("OnlineWallpaperPreviewFailed"));
-        }
-
-        private void PlayVideoButton_Click(object sender, RoutedEventArgs e)
-        {
-            var source = viewModel.SelectedWallpaper?.StartVideo();
-            if (source == null)
-                return;
-
-            videoPlayer.Source = MediaSource.CreateFromUri(source);
-            videoPlayer.Play();
-        }
-
-        private void VideoPlayer_MediaFailed(MediaPlayer sender, MediaPlayerFailedEventArgs args)
-        {
-            DispatcherQueue.TryEnqueue(() =>
-            {
-                var next = viewModel.SelectedWallpaper?.TryNextVideo();
-                if (next == null)
-                {
-                    viewModel.SetPreviewError(App.Services.GetRequiredService<IResourceService>().GetString("OnlineWallpaperPreviewFailed"));
-                    return;
-                }
-
-                sender.Source = MediaSource.CreateFromUri(next);
-                sender.Play();
-            });
-        }
-
-        private void BackButton_Click(object sender, RoutedEventArgs e)
-        {
-            StopVideo();
-            viewModel.CloseDetails();
+            UpdateGridLayout();
+            TryLoadMoreIfNeeded();
         }
 
         private void WallpaperScrollViewer_ViewChanged(object sender, ScrollViewerViewChangedEventArgs e)
         {
-            if (!e.IsIntermediate && sender is ScrollViewer scrollViewer &&
-                scrollViewer.ScrollableHeight - scrollViewer.VerticalOffset <= 120 && viewModel.CanLoadMore)
+            if (!e.IsIntermediate)
+                TryLoadMoreIfNeeded();
+        }
+
+        private void UpdateGridLayout()
+        {
+            if (itemsPanel != null)
+                OnlineWallpaperCardLayout.Update(WallpaperGrid, itemsPanel);
+        }
+
+        private void TryLoadMoreIfNeeded()
+        {
+            if (wallpaperScrollViewer != null && viewModel.CanLoadMore &&
+                wallpaperScrollViewer.ScrollableHeight - wallpaperScrollViewer.VerticalOffset <= 120)
                 _ = viewModel.LoadMoreAsync();
         }
 
-        private void StopVideo()
+        private void ResetScrollPosition()
         {
-            videoPlayer.Pause();
-            videoPlayer.Source = null;
-            viewModel.SelectedWallpaper?.StopVideo();
+            wallpaperScrollViewer?.ChangeView(null, 0, null);
         }
     }
 }

@@ -103,15 +103,19 @@ static async Task CheckClientAccountIsolationAsync(string variableName)
             PasswordChangeRequired = false
         }, credentialPath);
 
-        var accountHandler = new RecordingHandler();
+        var accountHandler = new RecordingHandler { PasswordChangeRequired = true };
         var account = new Lively.UI.Shared.Services.ClientAccountService(
             new RecordingHttpClientFactory(accountHandler), environmentA, tempRoot);
         if (!account.IsSignedIn)
             throw new InvalidOperationException("Credentials were not restored for their API environment.");
         await account.RestoreAsync(CancellationToken.None);
+        await account.ConfirmActiveUseAsync(CancellationToken.None);
+        var accountRequest = accountHandler.Requests.Single(request => request.Uri.AbsolutePath == "/client/v1/me/account");
         Equal(environmentA.BaseAddress.GetLeftPart(UriPartial.Authority),
-            accountHandler.Requests.Single().Uri.GetLeftPart(UriPartial.Authority));
-        Equal("environment-a-access", accountHandler.Requests.Single().BearerToken);
+            accountRequest.Uri.GetLeftPart(UriPartial.Authority));
+        Equal("environment-a-access", accountRequest.BearerToken);
+        var activityRequest = accountHandler.Requests.Single(request => request.Uri.AbsolutePath == "/client/v1/me/authorization/activity");
+        Equal("environment-a-access", activityRequest.BearerToken);
 
         var catalogHandler = new RecordingHandler();
         var catalog = new WallpaperCatalogService(new RecordingHttpClientFactory(catalogHandler), environmentA);
@@ -131,6 +135,30 @@ static async Task CheckClientAccountIsolationAsync(string variableName)
         if (environmentBHandler.Requests.Count != 0)
             throw new InvalidOperationException("Credentials from another local API environment were sent to an API.");
 #endif
+
+        Environment.SetEnvironmentVariable(variableName, "http://127.0.0.1:5323/");
+        var guardedEnvironment = ClientApiEnvironment.Create();
+        var guardedHandler = new RecordingHandler { PauseActivity = true };
+        EncryptUtil.Store(new
+        {
+            AccessToken = "guarded-access",
+            RefreshToken = "guarded-refresh",
+            Username = "guarded-user",
+            PasswordChangeRequired = false
+        }, GetCredentialPath(tempRoot, guardedEnvironment.BaseAddress));
+        var guardedAccount = new Lively.UI.Shared.Services.ClientAccountService(
+            new RecordingHttpClientFactory(guardedHandler), guardedEnvironment, tempRoot);
+        await guardedAccount.RestoreAsync(CancellationToken.None);
+        var guardedGeneration = guardedAccount.SessionGeneration;
+        var removal = guardedAccount.RemoveFavoriteAsync(123, CancellationToken.None, guardedGeneration);
+        await guardedHandler.ActivityRequestStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        var guardedSignOut = await guardedAccount.SignOutAsync(CancellationToken.None);
+        if (guardedSignOut != Lively.UI.Shared.Services.ClientAccountSignOutResult.Completed)
+            throw new InvalidOperationException("The guarded test account could not be signed out.");
+        guardedHandler.ReleaseActivity.TrySetResult(true);
+        await ThrowsAsync<OperationCanceledException>(() => removal);
+        if (guardedHandler.Requests.Any(request => request.Uri.AbsolutePath == "/client/v1/me/favorites/123"))
+            throw new InvalidOperationException("A favorite deletion was sent after the account changed.");
 
         var signOut = await account.SignOutAsync(CancellationToken.None);
         if (signOut != Lively.UI.Shared.Services.ClientAccountSignOutResult.Completed)
@@ -167,6 +195,20 @@ static void Throws<TException>(Action action) where TException : Exception
 }
 #endif
 
+static async Task ThrowsAsync<TException>(Func<Task> action) where TException : Exception
+{
+    try
+    {
+        await action();
+    }
+    catch (TException)
+    {
+        return;
+    }
+
+    throw new InvalidOperationException($"Expected {typeof(TException).Name}.");
+}
+
 sealed class RecordingHttpClientFactory : IHttpClientFactory
 {
     private readonly HttpMessageHandler handler;
@@ -181,18 +223,28 @@ sealed class RecordingHttpClientFactory : IHttpClientFactory
 
 sealed class RecordingHandler : HttpMessageHandler
 {
+    public bool PasswordChangeRequired { get; set; }
+    public bool PauseActivity { get; set; }
+    public TaskCompletionSource<bool> ActivityRequestStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    public TaskCompletionSource<bool> ReleaseActivity { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
     public List<CapturedRequest> Requests { get; } = new List<CapturedRequest>();
 
-    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         Requests.Add(new CapturedRequest(request.RequestUri, request.Headers.Authorization?.Parameter));
+        if (PauseActivity && request.RequestUri.AbsolutePath == "/client/v1/me/authorization/activity")
+        {
+            ActivityRequestStarted.TrySetResult(true);
+            await ReleaseActivity.Task.WaitAsync(cancellationToken);
+        }
         var body = request.RequestUri.AbsolutePath.StartsWith("/rest/", StringComparison.Ordinal)
             ? "{\"code\":200,\"data\":{\"records\":[],\"total\":0}}"
-            : "{\"code\":200,\"data\":{\"username\":\"test-user\",\"passwordChangeRequired\":false}}";
-        return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            : $"{{\"code\":200,\"data\":{{\"username\":\"test-user\",\"passwordChangeRequired\":{PasswordChangeRequired.ToString().ToLowerInvariant()}}}}}";
+        return new HttpResponseMessage(HttpStatusCode.OK)
         {
             Content = new StringContent(body, Encoding.UTF8, "application/json")
-        });
+        };
     }
 }
 
