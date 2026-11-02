@@ -158,6 +158,7 @@
                     <PasswordBox
                         x:Name="NewPasswordBox"
                         MinHeight="40"
+                        AllowFocusOnInteraction="True"
                         PasswordChanged="NewPasswordBox_PasswordChanged" />
                 </StackPanel>
                 <StackPanel Spacing="4">
@@ -165,6 +166,7 @@
                     <PasswordBox
                         x:Name="ConfirmPasswordBox"
                         MinHeight="40"
+                        AllowFocusOnInteraction="True"
                         PasswordChanged="ConfirmPasswordBox_PasswordChanged" />
                 </StackPanel>
                 <TextBlock
