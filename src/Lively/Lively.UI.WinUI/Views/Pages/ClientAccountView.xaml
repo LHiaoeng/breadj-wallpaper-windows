@@ -11,15 +11,16 @@
     <UserControl.Resources>
         <converters:BooleanToVisibilityConverter x:Key="VisibilityConverter" />
     </UserControl.Resources>
-    <ScrollViewer>
-        <StackPanel MaxWidth="620" Spacing="16" Padding="28">
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled">
+        <StackPanel MaxWidth="400" Spacing="16" Padding="28">
             <TextBlock x:Uid="ClientAccountTitle" Style="{ThemeResource TitleTextBlockStyle}" />
-            <TextBlock Text="{Binding StatusText}" TextWrapping="WrapWholeWords" AutomationProperties.LiveSetting="Polite" />
+            <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
             <TextBlock
                 x:Uid="ClientAccountUsername"
                 Visibility="{Binding IsSignedIn, Converter={StaticResource VisibilityConverter}}" />
             <TextBlock
                 Text="{Binding Username}"
+                TextWrapping="Wrap"
                 Visibility="{Binding IsSignedIn, Converter={StaticResource VisibilityConverter}}" />
 
             <StackPanel Orientation="Horizontal" Spacing="8"

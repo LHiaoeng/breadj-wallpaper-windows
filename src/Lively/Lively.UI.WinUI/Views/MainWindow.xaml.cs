@@ -12,7 +12,6 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using System;
-using System.ComponentModel;
 using System.Linq;
 using System.Threading.Tasks;
 using WinUIEx;
@@ -31,7 +30,6 @@ namespace Lively.UI.WinUI
         private readonly ICommandsClient commands;
         private readonly IMainNavigator navigator;
         private readonly IResourceService i18n;
-        private readonly ClientAccountViewModel clientAccountViewModel;
 
         public MainWindow(IDesktopCoreClient desktopCore,
             MainViewModel mainVm,
@@ -41,8 +39,7 @@ namespace Lively.UI.WinUI
             LibraryViewModel libraryVm,
             AppUpdateViewModel appUpdateVm,
             IResourceService i18n,
-            IMainNavigator navigator,
-            ClientAccountViewModel clientAccountViewModel)
+            IMainNavigator navigator)
         {
             this.desktopCore = desktopCore;
             this.libraryVm = libraryVm;
@@ -52,12 +49,9 @@ namespace Lively.UI.WinUI
             this.appUpdateVm = appUpdateVm;
             this.navigator = navigator;
             this.i18n = i18n;
-            this.clientAccountViewModel = clientAccountViewModel;
 
             this.InitializeComponent();
             Root.DataContext = mainVm;
-            ClientAccountPicture.DisplayName = clientAccountViewModel.Username;
-            clientAccountViewModel.PropertyChanged += ClientAccountViewModel_PropertyChanged;
             navigator.RootFrame = Root;
             navigator.Frame = contentFrame;
             navigator.AccountRequested += Navigator_AccountRequested;
@@ -248,12 +242,6 @@ namespace Lively.UI.WinUI
         private void Navigator_AccountRequested(object sender, EventArgs e)
         {
             DispatcherQueue.TryEnqueue(() => ClientAccountFlyout.ShowAt(ClientAccountButton));
-        }
-
-        private void ClientAccountViewModel_PropertyChanged(object sender, PropertyChangedEventArgs e)
-        {
-            if (e.PropertyName == nameof(ClientAccountViewModel.Username))
-                DispatcherQueue.TryEnqueue(() => ClientAccountPicture.DisplayName = clientAccountViewModel.Username);
         }
 
         // Ref: https://learn.microsoft.com/en-us/uwp/api/windows.ui.xaml.controls.autosuggestbox?view=winrt-22621

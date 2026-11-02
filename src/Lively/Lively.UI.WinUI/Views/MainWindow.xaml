@@ -307,9 +307,9 @@
                         LabelPosition="Collapsed"
                         AutomationProperties.Name="{Binding AccountFlyoutLabel}"
                         ToolTipService.ToolTip="{Binding AccountFlyoutLabel}">
-                        <AppBarButton.Content>
-                            <PersonPicture x:Name="ClientAccountPicture" Width="32" Height="32" />
-                        </AppBarButton.Content>
+                        <AppBarButton.Icon>
+                            <FontIcon Glyph="&#xE77B;" />
+                        </AppBarButton.Icon>
                         <AppBarButton.Flyout>
                             <Flyout x:Name="ClientAccountFlyout" Placement="Top">
                                 <pages:ClientAccountView />
