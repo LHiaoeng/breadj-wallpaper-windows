@@ -12,14 +12,15 @@ namespace Lively.Common.Services
     public sealed class WallpaperCatalogService
     {
         public const string SourceId = "light-shadow-wallpaper";
-        private const string LocalApiBaseUrl = "http://127.0.0.1:9527/"; // shortcut: local development default, set LIGHT_SHADOW_WALLPAPER_API_BASE_URL for deployments.
         private const int PageSize = 20;
         private readonly HttpClient httpClient;
+        private readonly Uri apiBaseAddress;
 
-        public WallpaperCatalogService(IHttpClientFactory httpClientFactory)
+        public WallpaperCatalogService(IHttpClientFactory httpClientFactory, ClientApiEnvironment apiEnvironment)
         {
             httpClient = httpClientFactory.CreateClient();
             httpClient.Timeout = TimeSpan.FromSeconds(15);
+            apiBaseAddress = apiEnvironment.BaseAddress;
         }
 
         public async Task<WallpaperCatalogPage> GetPageAsync(int current, string title, int? type, CancellationToken cancellationToken)
@@ -45,7 +46,7 @@ namespace Lively.Common.Services
         private async Task<T> GetDataAsync<T>(string path, CancellationToken cancellationToken, bool notFoundIsNull = false)
             where T : class
         {
-            var uri = new Uri(GetApiBaseAddress(), path);
+            var uri = new Uri(apiBaseAddress, path);
             using (var response = await httpClient.GetAsync(uri, cancellationToken))
             {
                 if (notFoundIsNull && response.StatusCode == HttpStatusCode.NotFound)
@@ -63,19 +64,6 @@ namespace Lively.Common.Services
                     throw new FormatException("The wallpaper API response has no data.");
                 return result.Data;
             }
-        }
-
-        public static Uri GetApiBaseAddress()
-        {
-            var value = Environment.GetEnvironmentVariable("LIGHT_SHADOW_WALLPAPER_API_BASE_URL");
-            if (string.IsNullOrWhiteSpace(value))
-                value = LocalApiBaseUrl;
-            if (!Uri.TryCreate(value, UriKind.Absolute, out var uri) ||
-                (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
-                throw new InvalidOperationException("LIGHT_SHADOW_WALLPAPER_API_BASE_URL must be an absolute HTTP(S) URL.");
-
-            var baseUrl = uri.AbsoluteUri.EndsWith("/", StringComparison.Ordinal) ? uri.AbsoluteUri : uri.AbsoluteUri + "/";
-            return new Uri(baseUrl, UriKind.Absolute);
         }
 
         private sealed class WallpaperCatalogResponse<T>

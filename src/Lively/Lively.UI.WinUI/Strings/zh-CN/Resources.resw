@@ -1305,7 +1305,7 @@ Grid 网格：利用网格算法更精准地确定暂停时机</value>
   <data name="OnlineWallpaperNavigationItem" xml:space="preserve"><value>在线壁纸</value></data>
   <data name="ClientAccountNavigationItem" xml:space="preserve"><value>账号</value></data>
   <data name="ClientAccountTitle/Text" xml:space="preserve"><value>壁纸账号</value></data>
-  <data name="ClientAccountGuest" xml:space="preserve"><value>浏览在线壁纸无需登录。</value></data>
+  <data name="ClientAccountGuest" xml:space="preserve"><value>当前未登录。浏览公开壁纸无需登录；升级或切换环境后，请重新登录以恢复账号功能。</value></data>
   <data name="ClientAccountOpeningBrowser" xml:space="preserve"><value>请在系统浏览器中完成登录。</value></data>
   <data name="ClientAccountSignInCancelled" xml:space="preserve"><value>登录已取消。</value></data>
   <data name="ClientAccountSignInFailed" xml:space="preserve"><value>登录失败：{0}</value></data>

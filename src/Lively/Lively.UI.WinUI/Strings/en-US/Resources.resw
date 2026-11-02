@@ -1301,7 +1301,7 @@ If still not working, close &amp; start Lively again/restart windows.
   <data name="OnlineWallpaperNavigationItem" xml:space="preserve"><value>Online wallpapers</value></data>
   <data name="ClientAccountNavigationItem" xml:space="preserve"><value>Account</value></data>
   <data name="ClientAccountTitle/Text" xml:space="preserve"><value>Wallpaper account</value></data>
-  <data name="ClientAccountGuest" xml:space="preserve"><value>Browsing online wallpapers does not require an account.</value></data>
+  <data name="ClientAccountGuest" xml:space="preserve"><value>You are signed out. Public wallpapers do not require an account; sign in again after upgrading or switching API environments to restore account features.</value></data>
   <data name="ClientAccountOpeningBrowser" xml:space="preserve"><value>Complete sign-in in your browser.</value></data>
   <data name="ClientAccountSignInCancelled" xml:space="preserve"><value>Sign-in was cancelled.</value></data>
   <data name="ClientAccountSignInFailed" xml:space="preserve"><value>Sign-in failed: {0}</value></data>

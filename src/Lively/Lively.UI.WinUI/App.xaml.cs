@@ -132,7 +132,9 @@ namespace Lively.UI.WinUI
 
         private IServiceProvider ConfigureServices()
         {
+            var clientApiEnvironment = ClientApiEnvironment.Create();
             var provider = new ServiceCollection()
+                .AddSingleton(clientApiEnvironment)
                 // Singleton
                 .AddSingleton<IDesktopCoreClient, WinDesktopCoreClient>()
                 .AddSingleton<IUserSettingsClient, UserSettingsClient>()

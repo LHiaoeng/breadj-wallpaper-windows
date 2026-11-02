@@ -34,6 +34,8 @@ namespace Lively.UI.Shared.Services
         private const string ClientId = "breadj_windows";
         private const string CallbackPath = "/oauth/callback";
         private readonly HttpClient httpClient;
+        private readonly Uri apiBaseAddress;
+        private readonly string credentialsPath;
         private readonly SemaphoreSlim operationGate = new SemaphoreSlim(1, 1);
         private readonly SemaphoreSlim refreshGate = new SemaphoreSlim(1, 1);
         private readonly SemaphoreSlim restoreGate = new SemaphoreSlim(1, 1);
@@ -45,10 +47,18 @@ namespace Lively.UI.Shared.Services
         private long credentialVersion;
         private bool restored;
 
-        public ClientAccountService(IHttpClientFactory httpClientFactory)
+        public ClientAccountService(IHttpClientFactory httpClientFactory, ClientApiEnvironment apiEnvironment)
+            : this(httpClientFactory, apiEnvironment, Constants.CommonPaths.AppDataDir)
+        {
+        }
+
+        internal ClientAccountService(IHttpClientFactory httpClientFactory, ClientApiEnvironment apiEnvironment, string dataDirectory)
         {
             httpClient = httpClientFactory.CreateClient("ClientAccount");
             httpClient.Timeout = TimeSpan.FromSeconds(15);
+            apiBaseAddress = apiEnvironment.BaseAddress;
+            var environmentHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(apiBaseAddress.AbsoluteUri)));
+            credentialsPath = Path.Combine(dataDirectory, "ClientAccountTokens." + environmentHash + ".dat");
             LoadCredentials();
         }
 
@@ -125,7 +135,7 @@ namespace Lively.UI.Shared.Services
             {
                 await ConfirmActiveUseAsync(cancellationToken);
                 using var response = await SendAuthorizedAsync(() => new HttpRequestMessage(HttpMethod.Put,
-                    new Uri(WallpaperCatalogService.GetApiBaseAddress(), "client/v1/me/password"))
+                    new Uri(apiBaseAddress, "client/v1/me/password"))
                 {
                     Content = new StringContent("{\"newPassword\":" + JsonConvert.ToString(newPassword) + "}", Encoding.UTF8, "application/json")
                 }, cancellationToken);
@@ -204,7 +214,7 @@ namespace Lively.UI.Shared.Services
                     return;
 
                 using var response = await SendAuthorizedAsync(() => new HttpRequestMessage(HttpMethod.Post,
-                    new Uri(WallpaperCatalogService.GetApiBaseAddress(), "client/v1/me/authorization/activity")), cancellationToken);
+                    new Uri(apiBaseAddress, "client/v1/me/authorization/activity")), cancellationToken);
                 if (response.StatusCode == HttpStatusCode.Unauthorized || response.StatusCode == HttpStatusCode.Forbidden)
                     return;
                 await EnsureBusinessSuccessAsync(response, cancellationToken);
@@ -229,7 +239,7 @@ namespace Lively.UI.Shared.Services
             if (confirmActiveUse)
                 await ConfirmActiveUseAsync(cancellationToken);
             using var response = await SendAuthorizedAsync(() => new HttpRequestMessage(HttpMethod.Get,
-                new Uri(WallpaperCatalogService.GetApiBaseAddress(),
+                new Uri(apiBaseAddress,
                     "client/v1/me/favorites?page=" + page.ToString(CultureInfo.InvariantCulture) + "&size=20")),
                 cancellationToken);
             var data = await EnsureBusinessSuccessAsync(response, cancellationToken);
@@ -253,7 +263,7 @@ namespace Lively.UI.Shared.Services
 
             var content = JsonConvert.SerializeObject(new { wallpaperIds = ids });
             using var response = await SendAuthorizedAsync(() => new HttpRequestMessage(HttpMethod.Post,
-                new Uri(WallpaperCatalogService.GetApiBaseAddress(), "client/v1/me/favorites/status"))
+                new Uri(apiBaseAddress, "client/v1/me/favorites/status"))
             {
                 Content = new StringContent(content, Encoding.UTF8, "application/json")
             }, cancellationToken);
@@ -270,7 +280,7 @@ namespace Lively.UI.Shared.Services
                 throw new ArgumentOutOfRangeException(nameof(wallpaperId));
             await ConfirmActiveUseAsync(cancellationToken);
             using var response = await SendAuthorizedAsync(() => new HttpRequestMessage(HttpMethod.Put,
-                new Uri(WallpaperCatalogService.GetApiBaseAddress(),
+                new Uri(apiBaseAddress,
                     "client/v1/me/favorites/" + wallpaperId.ToString(CultureInfo.InvariantCulture))), cancellationToken);
             await EnsureBusinessSuccessAsync(response, cancellationToken);
         }
@@ -281,7 +291,7 @@ namespace Lively.UI.Shared.Services
                 throw new ArgumentOutOfRangeException(nameof(wallpaperId));
             await ConfirmActiveUseAsync(cancellationToken);
             using var response = await SendAuthorizedAsync(() => new HttpRequestMessage(HttpMethod.Delete,
-                new Uri(WallpaperCatalogService.GetApiBaseAddress(),
+                new Uri(apiBaseAddress,
                     "client/v1/me/favorites/" + wallpaperId.ToString(CultureInfo.InvariantCulture))), cancellationToken);
             await EnsureBusinessSuccessAsync(response, cancellationToken);
         }
@@ -298,7 +308,7 @@ namespace Lively.UI.Shared.Services
                 ["code_challenge"] = challenge,
                 ["code_challenge_method"] = "S256"
             };
-            var endpoint = new Uri(WallpaperCatalogService.GetApiBaseAddress(), "oauth2/authorize");
+            var endpoint = new Uri(apiBaseAddress, "oauth2/authorize");
             var query = string.Join("&", values.Select(item => Uri.EscapeDataString(item.Key) + "=" + Uri.EscapeDataString(item.Value)));
             return new UriBuilder(endpoint) { Query = query }.Uri;
         }
@@ -313,7 +323,7 @@ namespace Lively.UI.Shared.Services
                 ["code"] = code,
                 ["code_verifier"] = verifier
             });
-            using var response = await httpClient.PostAsync(new Uri(WallpaperCatalogService.GetApiBaseAddress(), "oauth2/token"), form, cancellationToken);
+            using var response = await httpClient.PostAsync(new Uri(apiBaseAddress, "oauth2/token"), form, cancellationToken);
             response.EnsureSuccessStatusCode();
             var json = JObject.Parse(await response.Content.ReadAsStringAsync());
             var access = json.Value<string>("access_token");
@@ -326,7 +336,7 @@ namespace Lively.UI.Shared.Services
         private async Task<AccountResponse> GetAccountAsync(CancellationToken cancellationToken)
         {
             using var response = await SendAuthorizedAsync(() => new HttpRequestMessage(HttpMethod.Get,
-                new Uri(WallpaperCatalogService.GetApiBaseAddress(), "client/v1/me/account")), cancellationToken);
+                new Uri(apiBaseAddress, "client/v1/me/account")), cancellationToken);
             var data = await EnsureBusinessSuccessAsync(response, cancellationToken);
             var username = data?.Value<string>("username");
             var required = data?.Value<bool?>("passwordChangeRequired");
@@ -416,7 +426,7 @@ namespace Lively.UI.Shared.Services
                     ["refresh_token"] = token
                 });
                 using var response = await httpClient.PostAsync(
-                    new Uri(WallpaperCatalogService.GetApiBaseAddress(), "oauth2/token"), form, cancellationToken);
+                    new Uri(apiBaseAddress, "oauth2/token"), form, cancellationToken);
                 if (response.StatusCode == HttpStatusCode.BadRequest || response.StatusCode == HttpStatusCode.Unauthorized)
                 {
                     ClearTokensIfVersion(observed.Version);
@@ -452,7 +462,7 @@ namespace Lively.UI.Shared.Services
                     ["token_type_hint"] = "refresh_token"
                 });
                 using var response = await httpClient.PostAsync(
-                    new Uri(WallpaperCatalogService.GetApiBaseAddress(), "oauth2/revoke"), form, cancellationToken);
+                    new Uri(apiBaseAddress, "oauth2/revoke"), form, cancellationToken);
                 return response.IsSuccessStatusCode;
             }
             catch (HttpRequestException)
@@ -570,7 +580,7 @@ namespace Lively.UI.Shared.Services
 
         private void LoadCredentials()
         {
-            var path = Constants.CommonPaths.ClientAccountTokensPath;
+            var path = credentialsPath;
             if (!File.Exists(path))
                 return;
             try
@@ -595,9 +605,9 @@ namespace Lively.UI.Shared.Services
             }
         }
 
-        private static void StoreCredentials(SavedCredentials credentials)
+        private void StoreCredentials(SavedCredentials credentials)
         {
-            var path = Constants.CommonPaths.ClientAccountTokensPath;
+            var path = credentialsPath;
             var directory = Path.GetDirectoryName(path);
             Directory.CreateDirectory(directory);
             var temporaryPath = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
@@ -616,11 +626,11 @@ namespace Lively.UI.Shared.Services
             }
         }
 
-        private static bool DeleteSavedCredentials()
+        private bool DeleteSavedCredentials()
         {
             try
             {
-                File.Delete(Constants.CommonPaths.ClientAccountTokensPath);
+                File.Delete(credentialsPath);
                 return true;
             }
             catch (IOException)
