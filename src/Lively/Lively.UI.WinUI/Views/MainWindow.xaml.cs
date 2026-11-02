@@ -244,6 +244,11 @@ namespace Lively.UI.WinUI
             DispatcherQueue.TryEnqueue(() => ClientAccountFlyout.ShowAt(ClientAccountButton));
         }
 
+        private void ClientAccountFlyout_Closed(object sender, object e)
+        {
+            ClientAccountViewControl.ClearSensitiveInputs();
+        }
+
         // Ref: https://learn.microsoft.com/en-us/uwp/api/windows.ui.xaml.controls.autosuggestbox?view=winrt-22621
         private void AutoSuggestBox_TextChanged(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs args)
         {

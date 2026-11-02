@@ -311,8 +311,18 @@
                             <FontIcon Glyph="&#xE77B;" />
                         </AppBarButton.Icon>
                         <AppBarButton.Flyout>
-                            <Flyout x:Name="ClientAccountFlyout" Placement="Top">
-                                <pages:ClientAccountView />
+                            <Flyout
+                                x:Name="ClientAccountFlyout"
+                                Closed="ClientAccountFlyout_Closed"
+                                Placement="Top">
+                                <Flyout.FlyoutPresenterStyle>
+                                    <Style TargetType="FlyoutPresenter">
+                                        <Setter Property="MaxWidth" Value="360" />
+                                        <Setter Property="MaxHeight" Value="560" />
+                                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                    </Style>
+                                </Flyout.FlyoutPresenterStyle>
+                                <pages:ClientAccountView x:Name="ClientAccountViewControl" />
                             </Flyout>
                         </AppBarButton.Flyout>
                     </AppBarButton>
