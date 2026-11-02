@@ -1424,7 +1424,6 @@ Grid 网格：利用网格算法更精准地确定暂停时机</value>
   <data name="OnlineWallpaperDownloadMenu/Text" xml:space="preserve"><value>下载到本地</value></data>
   <data name="OnlineWallpaperSetDownloadedMenu/Text" xml:space="preserve"><value>设置桌面</value></data>
   <data name="OnlineWallpaperMoreActions/AutomationProperties.Name" xml:space="preserve"><value>更多操作</value></data>
-  <data name="OnlineWallpaperMoreActions/ToolTipService.ToolTip" xml:space="preserve"><value>更多操作</value></data>
   <data name="OnlineWallpaperAbout/Text" xml:space="preserve"><value>关于此壁纸</value></data>
   <data name="OnlineWallpaperShowOnDisk/Text" xml:space="preserve"><value>显示本地文件</value></data>
   <data name="OnlineWallpaperRetryLoading/Content" xml:space="preserve"><value>重试</value></data>

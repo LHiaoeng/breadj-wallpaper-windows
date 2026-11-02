@@ -1420,7 +1420,6 @@ If still not working, close &amp; start Lively again/restart windows.
   <data name="OnlineWallpaperDownloadMenu/Text" xml:space="preserve"><value>Download</value></data>
   <data name="OnlineWallpaperSetDownloadedMenu/Text" xml:space="preserve"><value>Set wallpaper</value></data>
   <data name="OnlineWallpaperMoreActions/AutomationProperties.Name" xml:space="preserve"><value>More actions</value></data>
-  <data name="OnlineWallpaperMoreActions/ToolTipService.ToolTip" xml:space="preserve"><value>More actions</value></data>
   <data name="OnlineWallpaperAbout/Text" xml:space="preserve"><value>About this wallpaper</value></data>
   <data name="OnlineWallpaperShowOnDisk/Text" xml:space="preserve"><value>Show local file</value></data>
   <data name="OnlineWallpaperRetryLoading/Content" xml:space="preserve"><value>Retry</value></data>
