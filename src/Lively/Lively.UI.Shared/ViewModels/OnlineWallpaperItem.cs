@@ -34,10 +34,11 @@ namespace Lively.UI.Shared.ViewModels
         public Uri TitleLink { get; private set; }
         public Uri CopyrightLink { get; private set; }
         public bool HasDescription => !string.IsNullOrWhiteSpace(Description);
+        public bool HasType => Type.HasValue;
         public bool HasSource { get; private set; }
         public bool HasCopyright => !string.IsNullOrWhiteSpace(Copyright);
         public bool HasLaunchTime => !string.IsNullOrWhiteSpace(LaunchTime);
-        public bool HasAboutInformation => HasDescription || HasSource || HasCopyright || HasLaunchTime || TitleLink != null || CopyrightLink != null;
+        public bool HasAboutInformation => HasDescription || HasType || HasSource || HasCopyright || HasLaunchTime || TitleLink != null || CopyrightLink != null;
         public bool HasMediaCandidates => mediaCandidates.Count > 0;
         public bool IsDownloaded => DownloadedWallpaper != null;
         public bool CanChangeFavorite => IsFavorite || !IsUnavailable;
@@ -117,6 +118,11 @@ namespace Lively.UI.Shared.ViewModels
                 IsDownloadSuccess = false;
                 DownloadingProgress = 0;
             }
+            else
+            {
+                DownloadStatusText = null;
+                ResetDownloadProgress();
+            }
         }
 
         public void SetDownloadProgress(double progress, string progressText)
@@ -158,12 +164,10 @@ namespace Lively.UI.Shared.ViewModels
         {
             Title = string.IsNullOrWhiteSpace(record.Title) ? resources.GetString("OnlineWallpaperUntitled") : record.Title;
             Type = record.Type;
-            TypeName = Type == 1 ? resources.GetString("OnlineWallpaperTypeImage") :
-                Type == 2 ? resources.GetString("OnlineWallpaperTypeVideo") : resources.GetString("OnlineWallpaperUnsupportedType");
+            TypeName = GetTypeName(Type, resources);
             Description = record.Description;
             HasSource = record.Source.HasValue;
-            SourceName = record.Source == 1 ? resources.GetString("OnlineWallpaperSourceLeague") :
-                record.Source == 2 ? resources.GetString("OnlineWallpaperSourceBing") : resources.GetString("OnlineWallpaperSourceUnknown");
+            SourceName = GetSourceName(record.Source, resources);
             Copyright = record.Copyright;
             LaunchTime = record.LaunchTime;
             TitleLink = GetHttpUri(record.TitleLink);
@@ -188,6 +192,7 @@ namespace Lively.UI.Shared.ViewModels
             OnPropertyChanged(nameof(TitleLink));
             OnPropertyChanged(nameof(CopyrightLink));
             OnPropertyChanged(nameof(HasDescription));
+            OnPropertyChanged(nameof(HasType));
             OnPropertyChanged(nameof(HasSource));
             OnPropertyChanged(nameof(HasCopyright));
             OnPropertyChanged(nameof(HasLaunchTime));
@@ -207,6 +212,36 @@ namespace Lively.UI.Shared.ViewModels
             OnPropertyChanged(nameof(HasDownloadProgress));
         }
 
+        internal static string GetTypeName(int? type, IResourceService resources) => type switch
+        {
+            1 => resources.GetString("OnlineWallpaperTypeImage"),
+            2 => resources.GetString("OnlineWallpaperTypeVideo"),
+            null => null,
+            _ => resources.GetString("OnlineWallpaperUnsupportedType")
+        };
+
+        internal static string GetSourceName(int? source, IResourceService resources) => source switch
+        {
+            0 => resources.GetString("OnlineWallpaperSourceValueUnknown"),
+            1 => resources.GetString("OnlineWallpaperSourceLeague"),
+            2 => resources.GetString("OnlineWallpaperSourceBing"),
+            4 => resources.GetString("OnlineWallpaperSourceTFT"),
+            5 => resources.GetString("OnlineWallpaperSourceDoraemon"),
+            6 => resources.GetString("OnlineWallpaperSourceLeagueMobile"),
+            7 => resources.GetString("OnlineWallpaperSourceNaraka"),
+            8 => resources.GetString("OnlineWallpaperSourceTianya"),
+            9 => resources.GetString("OnlineWallpaperSourceGenshin"),
+            10 => resources.GetString("OnlineWallpaperSourceOnmyoji"),
+            11 => resources.GetString("OnlineWallpaperSourceDNF"),
+            12 => resources.GetString("OnlineWallpaperSourceDNFMobile"),
+            13 => resources.GetString("OnlineWallpaperSourceFantasyWestward"),
+            14 => resources.GetString("OnlineWallpaperSourceHonorOfKings"),
+            15 => resources.GetString("OnlineWallpaperSourceSpotlight"),
+            16 => resources.GetString("OnlineWallpaperSourceTFTMobile"),
+            null => null,
+            _ => resources.GetString("OnlineWallpaperSourceUnknown")
+        };
+
         private static List<Uri> GetHttpUris(params string[] values)
         {
             var result = new List<Uri>();
@@ -220,7 +255,7 @@ namespace Lively.UI.Shared.ViewModels
             return result;
         }
 
-        private static Uri GetHttpUri(string value)
+        internal static Uri GetHttpUri(string value)
         {
             return Uri.TryCreate(value, UriKind.Absolute, out var uri) &&
                 (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps) && string.IsNullOrEmpty(uri.UserInfo) ? uri : null;

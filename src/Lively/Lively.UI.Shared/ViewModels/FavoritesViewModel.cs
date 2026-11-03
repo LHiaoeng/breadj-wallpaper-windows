@@ -48,6 +48,7 @@ namespace Lively.UI.Shared.ViewModels
             this.dialogService = dialogService;
             this.libraryViewModel = libraryViewModel;
             this.onlineWallpaperViewModel = onlineWallpaperViewModel;
+            libraryViewModel.OnlineWallpaperDeleted += LibraryViewModel_OnlineWallpaperDeleted;
             StatusText = resources.GetString("FavoritesLoading");
             observedSessionGeneration = accountService.SessionGeneration;
             observedUsername = accountService.Username;
@@ -55,6 +56,15 @@ namespace Lively.UI.Shared.ViewModels
         }
 
         public ObservableCollection<OnlineWallpaperItem> Favorites { get; } = new();
+
+        private void LibraryViewModel_OnlineWallpaperDeleted(object sender, long remoteId)
+        {
+            foreach (var item in Favorites)
+            {
+                if (item.Id == remoteId)
+                    item.SetDownloadedWallpaper(null);
+            }
+        }
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(CanLoadMore))]

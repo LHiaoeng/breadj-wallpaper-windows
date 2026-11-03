@@ -105,7 +105,7 @@ namespace Lively.UI.WinUI.Views.Pages
         private async void AboutMenuItem_Click(object sender, RoutedEventArgs e)
         {
             if (sender is MenuFlyoutItem menuItem && menuItem.Tag is OnlineWallpaperItem item)
-                await OnlineWallpaperAboutDialog.ShowAsync(XamlRoot, item, resources);
+                await WallpaperAboutDialog.ShowAsync(XamlRoot, item, resources);
         }
 
         private async void ShowOnDiskMenuItem_Click(object sender, RoutedEventArgs e)

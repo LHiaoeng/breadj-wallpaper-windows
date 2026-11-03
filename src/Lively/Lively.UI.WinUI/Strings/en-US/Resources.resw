@@ -1343,6 +1343,23 @@ If still not working, close &amp; start Lively again/restart windows.
   <data name="OnlineWallpaperFilterAll/Content" xml:space="preserve"><value>All</value></data>
   <data name="OnlineWallpaperFilterImages/Content" xml:space="preserve"><value>Images</value></data>
   <data name="OnlineWallpaperFilterVideos/Content" xml:space="preserve"><value>Videos</value></data>
+  <data name="OnlineWallpaperSourceFilterAll/Content" xml:space="preserve"><value>All sources</value></data>
+  <data name="OnlineWallpaperSourceFilterLeague/Content" xml:space="preserve"><value>League of Legends</value></data>
+  <data name="OnlineWallpaperSourceFilterBing/Content" xml:space="preserve"><value>Bing</value></data>
+  <data name="OnlineWallpaperSourceFilterUnknown/Content" xml:space="preserve"><value>Unknown</value></data>
+  <data name="OnlineWallpaperSourceFilterTFT/Content" xml:space="preserve"><value>Teamfight Tactics</value></data>
+  <data name="OnlineWallpaperSourceFilterDoraemon/Content" xml:space="preserve"><value>Doraemon</value></data>
+  <data name="OnlineWallpaperSourceFilterLeagueMobile/Content" xml:space="preserve"><value>League of Legends: Wild Rift</value></data>
+  <data name="OnlineWallpaperSourceFilterNaraka/Content" xml:space="preserve"><value>Naraka: Bladepoint</value></data>
+  <data name="OnlineWallpaperSourceFilterTianya/Content" xml:space="preserve"><value>Tianya Mingyue Dao</value></data>
+  <data name="OnlineWallpaperSourceFilterGenshin/Content" xml:space="preserve"><value>Genshin Impact</value></data>
+  <data name="OnlineWallpaperSourceFilterOnmyoji/Content" xml:space="preserve"><value>Onmyoji</value></data>
+  <data name="OnlineWallpaperSourceFilterDNF/Content" xml:space="preserve"><value>Dungeon &amp; Fighter</value></data>
+  <data name="OnlineWallpaperSourceFilterDNFMobile/Content" xml:space="preserve"><value>Dungeon &amp; Fighter Mobile</value></data>
+  <data name="OnlineWallpaperSourceFilterFantasyWestward/Content" xml:space="preserve"><value>Fantasy Westward Journey</value></data>
+  <data name="OnlineWallpaperSourceFilterHonorOfKings/Content" xml:space="preserve"><value>Honor of Kings</value></data>
+  <data name="OnlineWallpaperSourceFilterSpotlight/Content" xml:space="preserve"><value>Windows Spotlight</value></data>
+  <data name="OnlineWallpaperSourceFilterTFTMobile/Content" xml:space="preserve"><value>Teamfight Tactics Mobile</value></data>
   <data name="OnlineWallpaperRefresh/Content" xml:space="preserve"><value>Refresh</value></data>
   <data name="OnlineWallpaperCoverMissing/Text" xml:space="preserve"><value>Cover unavailable</value></data>
   <data name="OnlineWallpaperLoadMore/Content" xml:space="preserve"><value>Load more</value></data>
@@ -1354,12 +1371,12 @@ If still not working, close &amp; start Lively again/restart windows.
   <data name="OnlineWallpaperSetDownloaded/Content" xml:space="preserve"><value>Set wallpaper</value></data>
   <data name="OnlineWallpaperRedownload/Content" xml:space="preserve"><value>Redownload</value></data>
   <data name="OnlineWallpaperCancelDownload/Content" xml:space="preserve"><value>Cancel download</value></data>
-  <data name="OnlineWallpaperDownloading" xml:space="preserve"><value>Downloading media ({0}/{1})…</value></data>
-  <data name="OnlineWallpaperDownloadProgressKnown" xml:space="preserve"><value>{0:0.##}/{1:0.##} MB</value></data>
-  <data name="OnlineWallpaperDownloadProgressUnknown" xml:space="preserve"><value>{0:0.##} MB downloaded</value></data>
-  <data name="OnlineWallpaperImporting" xml:space="preserve"><value>Validating and importing media…</value></data>
-  <data name="OnlineWallpaperAlreadyDownloaded" xml:space="preserve"><value>This wallpaper is already downloaded.</value></data>
-  <data name="OnlineWallpaperDownloaded" xml:space="preserve"><value>Downloaded to this device.</value></data>
+  <data name="OnlineWallpaperDownloading" xml:space="preserve"><value>Downloading ({0}/{1})…</value></data>
+  <data name="OnlineWallpaperDownloadProgressKnown" xml:space="preserve"><value>{0:0.##} / {1:0.##} MB</value></data>
+  <data name="OnlineWallpaperDownloadProgressUnknown" xml:space="preserve"><value>{0:0.##} MB</value></data>
+  <data name="OnlineWallpaperImporting" xml:space="preserve"><value>Verifying and importing…</value></data>
+  <data name="OnlineWallpaperAlreadyDownloaded" xml:space="preserve"><value>Already downloaded</value></data>
+  <data name="OnlineWallpaperDownloaded" xml:space="preserve"><value>Download complete</value></data>
   <data name="OnlineWallpaperDownloadCancelled" xml:space="preserve"><value>Download cancelled. You can retry.</value></data>
   <data name="OnlineWallpaperCancelling" xml:space="preserve"><value>Cancelling download…</value></data>
   <data name="OnlineWallpaperDownloadFailed" xml:space="preserve"><value>Download or import failed. You can retry.</value></data>
@@ -1369,11 +1386,12 @@ If still not working, close &amp; start Lively again/restart windows.
   <data name="OnlineWallpaperRedownloadConfirmation" xml:space="preserve"><value>Redownloading will replace the local copy only after the new media is validated and imported. The existing copy is kept if it fails. Continue?</value></data>
   <data name="OnlineWallpaperReplaceInUse" xml:space="preserve"><value>This wallpaper is currently active. Switch to another wallpaper before redownloading it.</value></data>
   <data name="OnlineWallpaperNoPreview/Text" xml:space="preserve"><value>Preview unavailable</value></data>
+  <data name="OnlineWallpaperTypeLabel/Text" xml:space="preserve"><value>Type:</value></data>
   <data name="OnlineWallpaperSourceLabel/Text" xml:space="preserve"><value>Source:</value></data>
-  <data name="OnlineWallpaperCopyrightLabel/Text" xml:space="preserve"><value>Copyright:</value></data>
-  <data name="OnlineWallpaperCopyrightLink/Content" xml:space="preserve"><value>Open link</value></data>
+  <data name="OnlineWallpaperSourceLinkAutomationName" xml:space="preserve"><value>Open source: {0}</value></data>
+  <data name="OnlineWallpaperCopyrightLabel/Text" xml:space="preserve"><value>Author / Copyright:</value></data>
+  <data name="OnlineWallpaperCopyrightLinkAutomationName" xml:space="preserve"><value>Open copyright link: {0}</value></data>
   <data name="OnlineWallpaperLaunchTimeLabel/Text" xml:space="preserve"><value>Available since:</value></data>
-  <data name="OnlineWallpaperTitleLink/Content" xml:space="preserve"><value>Open source page</value></data>
   <data name="OnlineWallpaperLoading" xml:space="preserve"><value>Loading wallpapers…</value></data>
   <data name="OnlineWallpaperDetailLoading" xml:space="preserve"><value>Checking availability…</value></data>
   <data name="OnlineWallpaperUnavailable" xml:space="preserve"><value>This wallpaper is no longer publicly available.</value></data>
@@ -1386,6 +1404,7 @@ If still not working, close &amp; start Lively again/restart windows.
   <data name="OnlineWallpaperBusinessError" xml:space="preserve"><value>Wallpaper service error: {0}</value></data>
   <data name="OnlineWallpaperTimeoutError" xml:space="preserve"><value>The request timed out.</value></data>
   <data name="OnlineWallpaperPreviewFailed" xml:space="preserve"><value>Preview could not be loaded.</value></data>
+  <data name="OnlineWallpaperPreviewLoading" xml:space="preserve"><value>Loading preview…</value></data>
   <data name="OnlineWallpaperUntitled" xml:space="preserve"><value>Untitled wallpaper</value></data>
   <data name="OnlineWallpaperTypeImage" xml:space="preserve"><value>Image</value></data>
   <data name="OnlineWallpaperTypeVideo" xml:space="preserve"><value>Video</value></data>
@@ -1393,6 +1412,20 @@ If still not working, close &amp; start Lively again/restart windows.
   <data name="OnlineWallpaperSourceLeague" xml:space="preserve"><value>League of Legends</value></data>
   <data name="OnlineWallpaperSourceBing" xml:space="preserve"><value>Bing</value></data>
   <data name="OnlineWallpaperSourceUnknown" xml:space="preserve"><value>Other source</value></data>
+  <data name="OnlineWallpaperSourceValueUnknown" xml:space="preserve"><value>Unknown</value></data>
+  <data name="OnlineWallpaperSourceTFT" xml:space="preserve"><value>Teamfight Tactics</value></data>
+  <data name="OnlineWallpaperSourceDoraemon" xml:space="preserve"><value>Doraemon</value></data>
+  <data name="OnlineWallpaperSourceLeagueMobile" xml:space="preserve"><value>League of Legends: Wild Rift</value></data>
+  <data name="OnlineWallpaperSourceNaraka" xml:space="preserve"><value>Naraka: Bladepoint</value></data>
+  <data name="OnlineWallpaperSourceTianya" xml:space="preserve"><value>Tianya Mingyue Dao</value></data>
+  <data name="OnlineWallpaperSourceGenshin" xml:space="preserve"><value>Genshin Impact</value></data>
+  <data name="OnlineWallpaperSourceOnmyoji" xml:space="preserve"><value>Onmyoji</value></data>
+  <data name="OnlineWallpaperSourceDNF" xml:space="preserve"><value>Dungeon &amp; Fighter</value></data>
+  <data name="OnlineWallpaperSourceDNFMobile" xml:space="preserve"><value>Dungeon &amp; Fighter Mobile</value></data>
+  <data name="OnlineWallpaperSourceFantasyWestward" xml:space="preserve"><value>Fantasy Westward Journey</value></data>
+  <data name="OnlineWallpaperSourceHonorOfKings" xml:space="preserve"><value>Honor of Kings</value></data>
+  <data name="OnlineWallpaperSourceSpotlight" xml:space="preserve"><value>Windows Spotlight</value></data>
+  <data name="OnlineWallpaperSourceTFTMobile" xml:space="preserve"><value>Teamfight Tactics Mobile</value></data>
   <data name="MyFavoritesNavigationItem" xml:space="preserve"><value>My favorites</value></data>
   <data name="FavoritesTitle/Text" xml:space="preserve"><value>My favorites</value></data>
   <data name="FavoritesSignIn/Content" xml:space="preserve"><value>Sign in</value></data>

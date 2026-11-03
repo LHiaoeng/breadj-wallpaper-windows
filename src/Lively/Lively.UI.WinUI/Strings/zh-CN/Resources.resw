@@ -1347,6 +1347,23 @@ Grid 网格：利用网格算法更精准地确定暂停时机</value>
   <data name="OnlineWallpaperFilterAll/Content" xml:space="preserve"><value>全部</value></data>
   <data name="OnlineWallpaperFilterImages/Content" xml:space="preserve"><value>图片</value></data>
   <data name="OnlineWallpaperFilterVideos/Content" xml:space="preserve"><value>视频</value></data>
+  <data name="OnlineWallpaperSourceFilterAll/Content" xml:space="preserve"><value>全部来源</value></data>
+  <data name="OnlineWallpaperSourceFilterLeague/Content" xml:space="preserve"><value>英雄联盟</value></data>
+  <data name="OnlineWallpaperSourceFilterBing/Content" xml:space="preserve"><value>必应</value></data>
+  <data name="OnlineWallpaperSourceFilterUnknown/Content" xml:space="preserve"><value>未知</value></data>
+  <data name="OnlineWallpaperSourceFilterTFT/Content" xml:space="preserve"><value>云顶之弈</value></data>
+  <data name="OnlineWallpaperSourceFilterDoraemon/Content" xml:space="preserve"><value>哆啦A梦</value></data>
+  <data name="OnlineWallpaperSourceFilterLeagueMobile/Content" xml:space="preserve"><value>英雄联盟手游</value></data>
+  <data name="OnlineWallpaperSourceFilterNaraka/Content" xml:space="preserve"><value>永劫无间</value></data>
+  <data name="OnlineWallpaperSourceFilterTianya/Content" xml:space="preserve"><value>天涯明月刀</value></data>
+  <data name="OnlineWallpaperSourceFilterGenshin/Content" xml:space="preserve"><value>原神</value></data>
+  <data name="OnlineWallpaperSourceFilterOnmyoji/Content" xml:space="preserve"><value>阴阳师</value></data>
+  <data name="OnlineWallpaperSourceFilterDNF/Content" xml:space="preserve"><value>地下城与勇士</value></data>
+  <data name="OnlineWallpaperSourceFilterDNFMobile/Content" xml:space="preserve"><value>地下城与勇士手游</value></data>
+  <data name="OnlineWallpaperSourceFilterFantasyWestward/Content" xml:space="preserve"><value>梦幻西游</value></data>
+  <data name="OnlineWallpaperSourceFilterHonorOfKings/Content" xml:space="preserve"><value>王者荣耀</value></data>
+  <data name="OnlineWallpaperSourceFilterSpotlight/Content" xml:space="preserve"><value>Windows 聚焦</value></data>
+  <data name="OnlineWallpaperSourceFilterTFTMobile/Content" xml:space="preserve"><value>金铲铲之战</value></data>
   <data name="OnlineWallpaperRefresh/Content" xml:space="preserve"><value>刷新</value></data>
   <data name="OnlineWallpaperCoverMissing/Text" xml:space="preserve"><value>封面暂不可用</value></data>
   <data name="OnlineWallpaperLoadMore/Content" xml:space="preserve"><value>加载更多</value></data>
@@ -1358,12 +1375,12 @@ Grid 网格：利用网格算法更精准地确定暂停时机</value>
   <data name="OnlineWallpaperSetDownloaded/Content" xml:space="preserve"><value>设置桌面</value></data>
   <data name="OnlineWallpaperRedownload/Content" xml:space="preserve"><value>重新下载</value></data>
   <data name="OnlineWallpaperCancelDownload/Content" xml:space="preserve"><value>取消下载</value></data>
-  <data name="OnlineWallpaperDownloading" xml:space="preserve"><value>正在下载媒体（{0}/{1}）…</value></data>
-  <data name="OnlineWallpaperDownloadProgressKnown" xml:space="preserve"><value>{0:0.##}/{1:0.##} MB</value></data>
-  <data name="OnlineWallpaperDownloadProgressUnknown" xml:space="preserve"><value>已下载 {0:0.##} MB</value></data>
-  <data name="OnlineWallpaperImporting" xml:space="preserve"><value>正在验证并导入媒体…</value></data>
-  <data name="OnlineWallpaperAlreadyDownloaded" xml:space="preserve"><value>此壁纸已下载到本地。</value></data>
-  <data name="OnlineWallpaperDownloaded" xml:space="preserve"><value>已下载到本地。</value></data>
+  <data name="OnlineWallpaperDownloading" xml:space="preserve"><value>下载中（{0}/{1}）…</value></data>
+  <data name="OnlineWallpaperDownloadProgressKnown" xml:space="preserve"><value>{0:0.##} / {1:0.##} MB</value></data>
+  <data name="OnlineWallpaperDownloadProgressUnknown" xml:space="preserve"><value>{0:0.##} MB</value></data>
+  <data name="OnlineWallpaperImporting" xml:space="preserve"><value>校验并导入中…</value></data>
+  <data name="OnlineWallpaperAlreadyDownloaded" xml:space="preserve"><value>已下载</value></data>
+  <data name="OnlineWallpaperDownloaded" xml:space="preserve"><value>下载完成</value></data>
   <data name="OnlineWallpaperDownloadCancelled" xml:space="preserve"><value>下载已取消，可重试。</value></data>
   <data name="OnlineWallpaperCancelling" xml:space="preserve"><value>正在取消下载…</value></data>
   <data name="OnlineWallpaperDownloadFailed" xml:space="preserve"><value>下载或导入失败，可重试。</value></data>
@@ -1373,11 +1390,12 @@ Grid 网格：利用网格算法更精准地确定暂停时机</value>
   <data name="OnlineWallpaperRedownloadConfirmation" xml:space="preserve"><value>重新下载会替换当前本地副本。仅在新媒体验证并导入成功后替换；失败时保留旧副本。是否继续？</value></data>
   <data name="OnlineWallpaperReplaceInUse" xml:space="preserve"><value>此壁纸正在桌面播放，请先切换壁纸后重新下载。</value></data>
   <data name="OnlineWallpaperNoPreview/Text" xml:space="preserve"><value>预览暂不可用</value></data>
+  <data name="OnlineWallpaperTypeLabel/Text" xml:space="preserve"><value>类型：</value></data>
   <data name="OnlineWallpaperSourceLabel/Text" xml:space="preserve"><value>来源：</value></data>
-  <data name="OnlineWallpaperCopyrightLabel/Text" xml:space="preserve"><value>版权：</value></data>
-  <data name="OnlineWallpaperCopyrightLink/Content" xml:space="preserve"><value>打开链接</value></data>
+  <data name="OnlineWallpaperSourceLinkAutomationName" xml:space="preserve"><value>打开来源：{0}</value></data>
+  <data name="OnlineWallpaperCopyrightLabel/Text" xml:space="preserve"><value>作者/版权：</value></data>
+  <data name="OnlineWallpaperCopyrightLinkAutomationName" xml:space="preserve"><value>打开版权链接：{0}</value></data>
   <data name="OnlineWallpaperLaunchTimeLabel/Text" xml:space="preserve"><value>上架时间：</value></data>
-  <data name="OnlineWallpaperTitleLink/Content" xml:space="preserve"><value>打开来源页面</value></data>
   <data name="OnlineWallpaperLoading" xml:space="preserve"><value>正在加载壁纸…</value></data>
   <data name="OnlineWallpaperDetailLoading" xml:space="preserve"><value>正在核验可用性…</value></data>
   <data name="OnlineWallpaperUnavailable" xml:space="preserve"><value>这张壁纸已不再公开可用。</value></data>
@@ -1390,6 +1408,7 @@ Grid 网格：利用网格算法更精准地确定暂停时机</value>
   <data name="OnlineWallpaperBusinessError" xml:space="preserve"><value>壁纸服务业务失败：{0}</value></data>
   <data name="OnlineWallpaperTimeoutError" xml:space="preserve"><value>请求超时。</value></data>
   <data name="OnlineWallpaperPreviewFailed" xml:space="preserve"><value>无法加载此预览。</value></data>
+  <data name="OnlineWallpaperPreviewLoading" xml:space="preserve"><value>正在加载预览…</value></data>
   <data name="OnlineWallpaperUntitled" xml:space="preserve"><value>未命名壁纸</value></data>
   <data name="OnlineWallpaperTypeImage" xml:space="preserve"><value>图片</value></data>
   <data name="OnlineWallpaperTypeVideo" xml:space="preserve"><value>视频</value></data>
@@ -1397,6 +1416,20 @@ Grid 网格：利用网格算法更精准地确定暂停时机</value>
   <data name="OnlineWallpaperSourceLeague" xml:space="preserve"><value>英雄联盟</value></data>
   <data name="OnlineWallpaperSourceBing" xml:space="preserve"><value>必应</value></data>
   <data name="OnlineWallpaperSourceUnknown" xml:space="preserve"><value>其他来源</value></data>
+  <data name="OnlineWallpaperSourceValueUnknown" xml:space="preserve"><value>未知</value></data>
+  <data name="OnlineWallpaperSourceTFT" xml:space="preserve"><value>云顶之弈</value></data>
+  <data name="OnlineWallpaperSourceDoraemon" xml:space="preserve"><value>哆啦A梦</value></data>
+  <data name="OnlineWallpaperSourceLeagueMobile" xml:space="preserve"><value>英雄联盟手游</value></data>
+  <data name="OnlineWallpaperSourceNaraka" xml:space="preserve"><value>永劫无间</value></data>
+  <data name="OnlineWallpaperSourceTianya" xml:space="preserve"><value>天涯明月刀</value></data>
+  <data name="OnlineWallpaperSourceGenshin" xml:space="preserve"><value>原神</value></data>
+  <data name="OnlineWallpaperSourceOnmyoji" xml:space="preserve"><value>阴阳师</value></data>
+  <data name="OnlineWallpaperSourceDNF" xml:space="preserve"><value>地下城与勇士</value></data>
+  <data name="OnlineWallpaperSourceDNFMobile" xml:space="preserve"><value>地下城与勇士手游</value></data>
+  <data name="OnlineWallpaperSourceFantasyWestward" xml:space="preserve"><value>梦幻西游</value></data>
+  <data name="OnlineWallpaperSourceHonorOfKings" xml:space="preserve"><value>王者荣耀</value></data>
+  <data name="OnlineWallpaperSourceSpotlight" xml:space="preserve"><value>Windows 聚焦</value></data>
+  <data name="OnlineWallpaperSourceTFTMobile" xml:space="preserve"><value>金铲铲之战</value></data>
   <data name="MyFavoritesNavigationItem" xml:space="preserve"><value>我的收藏</value></data>
   <data name="FavoritesTitle/Text" xml:space="preserve"><value>我的收藏</value></data>
   <data name="FavoritesSignIn/Content" xml:space="preserve"><value>登录</value></data>

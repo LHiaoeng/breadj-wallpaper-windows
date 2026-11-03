@@ -15,19 +15,19 @@ namespace Lively.UI.WinUI.Views
     {
         private readonly IReadOnlyList<Uri> mediaCandidates;
         private readonly bool isVideo;
+        private readonly DispatcherTimer loadTimeout = new() { Interval = TimeSpan.FromSeconds(15) };
         private MediaPlayer videoPlayer;
         private int candidateIndex;
-        private bool hasStartedVideo;
 
         public OnlineWallpaperPreviewWindow(OnlineWallpaperItem item, IResourceService resources)
         {
             if (item == null)
                 throw new ArgumentNullException(nameof(item));
             InitializeComponent();
+            loadTimeout.Tick += LoadTimeout_Tick;
             Title = item.Title;
             ErrorText.Text = resources.GetString("OnlineWallpaperPreviewFailed");
             RetryButton.Content = resources.GetString("OnlineWallpaperRetryPreview/Content");
-            PlayButtonText.Text = resources.GetString("OnlineWallpaperPlay/Content");
             mediaCandidates = item.MediaCandidates.ToArray();
             isVideo = item.IsVideo;
 
@@ -36,8 +36,10 @@ namespace Lively.UI.WinUI.Views
                 VideoStage.Visibility = Visibility.Visible;
                 VideoPoster.Source = item.PosterImage;
                 videoPlayer = new MediaPlayer { AutoPlay = false, IsMuted = false };
+                videoPlayer.MediaOpened += VideoPlayer_MediaOpened;
                 videoPlayer.MediaFailed += VideoPlayer_MediaFailed;
                 VideoPreview.SetMediaPlayer(videoPlayer);
+                TryPlayVideo();
             }
             else if (mediaCandidates.Count > 0)
             {
@@ -52,12 +54,6 @@ namespace Lively.UI.WinUI.Views
             Closed += OnlineWallpaperPreviewWindow_Closed;
         }
 
-        private void PlayButton_Click(object sender, RoutedEventArgs e)
-        {
-            hasStartedVideo = true;
-            TryPlayVideo();
-        }
-
         private void RetryButton_Click(object sender, RoutedEventArgs e)
         {
             candidateIndex = 0;
@@ -65,8 +61,6 @@ namespace Lively.UI.WinUI.Views
             if (isVideo)
             {
                 VideoStage.Visibility = Visibility.Visible;
-                PlayButton.Visibility = Visibility.Visible;
-                hasStartedVideo = true;
                 TryPlayVideo();
             }
             else
@@ -81,6 +75,10 @@ namespace Lively.UI.WinUI.Views
             candidateIndex++;
             ShowImageCandidate();
         }
+
+        private void StillImage_ImageOpened(object sender, RoutedEventArgs e) => StopLoading();
+
+        private void VideoPlayer_MediaOpened(MediaPlayer sender, object args) => DispatcherQueue.TryEnqueue(StopLoading);
 
         private void VideoPlayer_MediaFailed(MediaPlayer sender, MediaPlayerFailedEventArgs args)
         {
@@ -98,6 +96,7 @@ namespace Lively.UI.WinUI.Views
                 ShowError();
                 return;
             }
+            BeginLoading();
             StillImage.Source = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(mediaCandidates[candidateIndex]);
         }
 
@@ -108,24 +107,41 @@ namespace Lively.UI.WinUI.Views
                 ShowError();
                 return;
             }
+            BeginLoading();
             videoPlayer.Source = MediaSource.CreateFromUri(mediaCandidates[candidateIndex]);
-            if (hasStartedVideo)
-            {
-                PlayButton.Visibility = Visibility.Collapsed;
-                videoPlayer.Play();
-            }
+            videoPlayer.Play();
         }
 
         private void ShowError()
         {
+            StopLoading();
             ErrorPanel.Visibility = Visibility.Visible;
-            PlayButton.Visibility = isVideo && !hasStartedVideo && mediaCandidates.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         }
+
+        private void BeginLoading()
+        {
+            ErrorPanel.Visibility = Visibility.Collapsed;
+            LoadingPanel.Visibility = Visibility.Visible;
+            loadTimeout.Stop();
+            loadTimeout.Start();
+        }
+
+        private void StopLoading()
+        {
+            loadTimeout.Stop();
+            LoadingPanel.Visibility = Visibility.Collapsed;
+            ErrorPanel.Visibility = Visibility.Collapsed;
+        }
+
+        private void LoadTimeout_Tick(object sender, object e) => ShowError();
 
         private void OnlineWallpaperPreviewWindow_Closed(object sender, WindowEventArgs args)
         {
+            loadTimeout.Stop();
+            loadTimeout.Tick -= LoadTimeout_Tick;
             if (videoPlayer == null)
                 return;
+            videoPlayer.MediaOpened -= VideoPlayer_MediaOpened;
             videoPlayer.MediaFailed -= VideoPlayer_MediaFailed;
             videoPlayer.Pause();
             videoPlayer.Source = null;

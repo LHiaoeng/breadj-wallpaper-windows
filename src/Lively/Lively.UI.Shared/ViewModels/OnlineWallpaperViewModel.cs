@@ -40,6 +40,7 @@ namespace Lively.UI.Shared.ViewModels
         private CancellationTokenSource listRequest;
         private string submittedTitle = string.Empty;
         private int? typeFilter;
+        private int? sourceFilter;
         private int currentPage;
         private long listRequestId;
         private long favoriteStatusRequestId;
@@ -71,6 +72,7 @@ namespace Lively.UI.Shared.ViewModels
             observedUsername = accountService.Username;
             accountService.StateChanged += AccountService_StateChanged;
             accountViewModel.PendingFavoriteCompleted += AccountViewModel_PendingFavoriteCompleted;
+            libraryViewModel.OnlineWallpaperDeleted += LibraryViewModel_OnlineWallpaperDeleted;
         }
 
         public ObservableCollection<OnlineWallpaperItem> Wallpapers { get; } = new();
@@ -82,6 +84,7 @@ namespace Lively.UI.Shared.ViewModels
         [NotifyPropertyChangedFor(nameof(HasPageStatus))]
         [NotifyPropertyChangedFor(nameof(CanLoadMore))]
         [NotifyPropertyChangedFor(nameof(CanRetry))]
+        [NotifyPropertyChangedFor(nameof(PageStatusMessage))]
         private bool isLoading;
 
         [ObservableProperty]
@@ -90,6 +93,7 @@ namespace Lively.UI.Shared.ViewModels
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(HasPageStatus))]
+        [NotifyPropertyChangedFor(nameof(PageStatusMessage))]
         private string statusText;
 
         [ObservableProperty]
@@ -100,12 +104,15 @@ namespace Lively.UI.Shared.ViewModels
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(HasPageStatus))]
+        [NotifyPropertyChangedFor(nameof(PageStatusMessage))]
         private string favoriteStatusText;
 
         public bool CanLoadMore => HasMore && !IsLoading && !HasLoadError;
         public bool CanRetry => HasLoadError && !IsLoading;
         public bool HasPageStatus => IsLoading || HasLoadError || !string.IsNullOrWhiteSpace(StatusText) || !string.IsNullOrWhiteSpace(FavoriteStatusText);
-        public bool HasActiveFilters => !string.IsNullOrWhiteSpace(submittedTitle) || typeFilter.HasValue;
+        public string PageStatusMessage => IsLoading ? resources.GetString("OnlineWallpaperLoading") :
+            string.IsNullOrWhiteSpace(FavoriteStatusText) ? StatusText : FavoriteStatusText;
+        public bool HasActiveFilters => !string.IsNullOrWhiteSpace(submittedTitle) || typeFilter.HasValue || sourceFilter.HasValue;
 
         public void OnNavigatedTo()
         {
@@ -157,11 +164,22 @@ namespace Lively.UI.Shared.ViewModels
             await ResetQueryAsync();
         }
 
+        public async Task SetSourceFilterAsync(int? source)
+        {
+            await accountService.ConfirmActiveUseAsync(CancellationToken.None);
+            if (sourceFilter == source)
+                return;
+            sourceFilter = source;
+            OnPropertyChanged(nameof(HasActiveFilters));
+            await ResetQueryAsync();
+        }
+
         public async Task ClearFiltersAsync()
         {
             await accountService.ConfirmActiveUseAsync(CancellationToken.None);
             submittedTitle = string.Empty;
             typeFilter = null;
+            sourceFilter = null;
             SearchText = string.Empty;
             OnPropertyChanged(nameof(HasActiveFilters));
             await ResetQueryAsync();
@@ -378,8 +396,7 @@ namespace Lively.UI.Shared.ViewModels
 
                         item.DownloadStatusText = resources.GetString("OnlineWallpaperImporting");
                         item.ResetDownloadProgress();
-                        imported = await libraryViewModel.ImportOnlineWallpaperAsync(downloadedFile, item.Id,
-                            item.Type.Value, item.Title, token);
+                        imported = await libraryViewModel.ImportOnlineWallpaperAsync(downloadedFile, record, item.Title, token);
                         break;
                     }
                     catch (OperationCanceledException) when (token.IsCancellationRequested)
@@ -537,7 +554,7 @@ namespace Lively.UI.Shared.ViewModels
 
             try
             {
-                var result = await catalogService.GetPageAsync(page, submittedTitle, typeFilter, token);
+                var result = await catalogService.GetPageAsync(page, submittedTitle, typeFilter, token, sourceFilter);
                 if (token.IsCancellationRequested || requestId != listRequestId)
                     return;
 
@@ -683,6 +700,15 @@ namespace Lively.UI.Shared.ViewModels
             FavoriteStatusText = string.Empty;
             if (isPageActive && accountService.IsSignedIn)
                 _ = RefreshFavoriteStatusesAsync();
+        }
+
+        private void LibraryViewModel_OnlineWallpaperDeleted(object sender, long remoteId)
+        {
+            foreach (var item in Wallpapers)
+            {
+                if (item.Id == remoteId)
+                    item.SetDownloadedWallpaper(null);
+            }
         }
 
         private void AccountViewModel_PendingFavoriteCompleted(long wallpaperId, bool isFavorite)

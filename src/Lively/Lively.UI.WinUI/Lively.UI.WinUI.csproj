@@ -113,6 +113,7 @@
     <None Remove="Views\Pages\TrayMenuHelp.xaml" />
     <None Remove="Views\Pages\WallpaperLayoutCustomiseView.xaml" />
     <None Remove="Views\Pages\WallpaperLayoutView.xaml" />
+    <None Remove="Views\WallpaperAboutView.xaml" />
   </ItemGroup>
 
   <ItemGroup>
@@ -340,6 +341,9 @@
   </ItemGroup>
   <ItemGroup>
     <Page Update="Views\Pages\LibraryAboutView.xaml">
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Update="Views\WallpaperAboutView.xaml">
       <Generator>MSBuild:Compile</Generator>
     </Page>
   </ItemGroup>

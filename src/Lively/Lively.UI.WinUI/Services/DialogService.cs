@@ -4,6 +4,7 @@ using Lively.Models;
 using Lively.Models.Enums;
 using Lively.Models.Gallery.API;
 using Lively.UI.Shared.ViewModels;
+using Lively.UI.WinUI.Helpers;
 using Lively.UI.WinUI.Extensions;
 using Lively.UI.WinUI.Views.LivelyProperty;
 using Lively.UI.WinUI.Views.Pages;
@@ -394,26 +395,20 @@ namespace Lively.UI.WinUI.Services
 
         public async Task ShowAboutWallpaperDialogAsync(LibraryModel obj)
         {
-            await new ContentDialog()
-            {
-                Title = i18n.GetString("About/Label"),
-                Content = new LibraryAboutView()
-                {
-                    DataContext = new LibraryAboutViewModel(obj),
-                },
-                PrimaryButtonText = i18n.GetString("TextOK"),
-                DefaultButton = ContentDialogButton.Primary,
-                XamlRoot = App.Services.GetRequiredService<MainWindow>().Content.XamlRoot,
-            }.ShowAsyncQueue();
+            await WallpaperAboutDialog.Create(
+                App.Services.GetRequiredService<MainWindow>().Content.XamlRoot,
+                new LibraryAboutViewModel(obj, i18n), i18n).ShowAsyncQueue();
         }
 
         public async Task<bool> ShowDeleteWallpaperDialogAsync(LibraryModel obj)
         {
             return await new ContentDialog()
             {
-                Title = obj.LivelyInfo.IsAbsolutePath ?
-                i18n.GetString("DescriptionDeleteConfirmationLibrary") : i18n.GetString("DescriptionDeleteConfirmation"),
-                Content = new LibraryAboutView() { DataContext = new LibraryAboutViewModel(obj) },
+                Title = WallpaperAboutDialog.CreateTitle(
+                    obj.LivelyInfo.IsAbsolutePath ?
+                        i18n.GetString("DescriptionDeleteConfirmationLibrary") : i18n.GetString("DescriptionDeleteConfirmation"),
+                    "\uE74D"),
+                Content = new LibraryAboutView() { DataContext = new LibraryAboutViewModel(obj, i18n) },
                 PrimaryButtonText = i18n.GetString("TextYes"),
                 SecondaryButtonText = i18n.GetString("TextNo"),
                 DefaultButton = ContentDialogButton.Primary,

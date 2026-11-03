@@ -11,7 +11,11 @@ namespace Lively.UI.WinUI.Helpers.Converters
     {
         public object Convert(object value, Type targetType, object parameter, string language)
         {
-            return value is float val && val == 0;
+            if (value is double dval)
+                return dval == 0;
+            if (value is float val)
+                return val == 0;
+            return false;
         }
 
         public object ConvertBack(object value, Type targetType, object parameter, string language)

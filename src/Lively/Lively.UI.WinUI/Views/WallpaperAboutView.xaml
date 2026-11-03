@@ -1,0 +1,97 @@
+<UserControl
+    x:Class="Lively.UI.WinUI.Views.WallpaperAboutView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:converters="using:CommunityToolkit.WinUI.Converters">
+
+    <UserControl.Resources>
+        <converters:BoolToVisibilityConverter x:Key="VisibilityConverter" />
+    </UserControl.Resources>
+
+    <ScrollViewer
+        MaxHeight="560"
+        HorizontalScrollBarVisibility="Disabled"
+        VerticalScrollBarVisibility="Auto">
+        <StackPanel MaxWidth="560" Spacing="12">
+            <TextBlock
+                AutomationProperties.HeadingLevel="Level2"
+                FontSize="18"
+                FontWeight="SemiBold"
+                Style="{ThemeResource SubtitleTextBlockStyle}"
+                Text="{Binding Title}"
+                TextWrapping="WrapWholeWords" />
+
+            <TextBlock
+                Style="{ThemeResource BodyTextBlockStyle}"
+                Text="{Binding Description}"
+                TextWrapping="WrapWholeWords"
+                Visibility="{Binding HasDescription, Converter={StaticResource VisibilityConverter}}" />
+
+            <StackPanel Spacing="3" Visibility="{Binding HasType, Converter={StaticResource VisibilityConverter}}">
+                <TextBlock
+                    x:Uid="OnlineWallpaperTypeLabel"
+                    Foreground="{ThemeResource SystemControlPageTextBaseMediumBrush}"
+                    Style="{ThemeResource CaptionTextBlockStyle}" />
+                <TextBlock Style="{ThemeResource BodyTextBlockStyle}" Text="{Binding TypeName}" TextWrapping="WrapWholeWords" />
+            </StackPanel>
+
+            <StackPanel Spacing="3" Visibility="{Binding HasSource, Converter={StaticResource VisibilityConverter}}">
+                <TextBlock
+                    x:Uid="OnlineWallpaperSourceLabel"
+                    Foreground="{ThemeResource SystemControlPageTextBaseMediumBrush}"
+                    Style="{ThemeResource CaptionTextBlockStyle}" />
+                <Grid>
+                    <TextBlock
+                        Style="{ThemeResource BodyTextBlockStyle}"
+                        Text="{Binding SourceName}"
+                        TextWrapping="WrapWholeWords"
+                        Visibility="{Binding ShowSourceText, Converter={StaticResource VisibilityConverter}}" />
+                    <HyperlinkButton
+                        AutomationProperties.Name="{Binding SourceLinkAutomationName}"
+                        Click="SourceLinkButton_Click"
+                        HorizontalContentAlignment="Left"
+                        Padding="0"
+                        Visibility="{Binding ShowSourceLink, Converter={StaticResource VisibilityConverter}}">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <TextBlock Style="{ThemeResource BodyTextBlockStyle}" Text="{Binding SourceName}" TextWrapping="WrapWholeWords" />
+                            <FontIcon AutomationProperties.AccessibilityView="Raw" FontSize="12" Glyph="&#xE8A7;" />
+                        </StackPanel>
+                    </HyperlinkButton>
+                </Grid>
+            </StackPanel>
+
+            <StackPanel Spacing="3" Visibility="{Binding HasCopyright, Converter={StaticResource VisibilityConverter}}">
+                <TextBlock
+                    x:Uid="OnlineWallpaperCopyrightLabel"
+                    Foreground="{ThemeResource SystemControlPageTextBaseMediumBrush}"
+                    Style="{ThemeResource CaptionTextBlockStyle}" />
+                <Grid>
+                    <TextBlock
+                        Style="{ThemeResource BodyTextBlockStyle}"
+                        Text="{Binding Copyright}"
+                        TextWrapping="WrapWholeWords"
+                        Visibility="{Binding ShowCopyrightText, Converter={StaticResource VisibilityConverter}}" />
+                    <HyperlinkButton
+                        AutomationProperties.Name="{Binding CopyrightLinkAutomationName}"
+                        Click="CopyrightLinkButton_Click"
+                        HorizontalContentAlignment="Left"
+                        Padding="0"
+                        Visibility="{Binding ShowCopyrightLink, Converter={StaticResource VisibilityConverter}}">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <TextBlock Style="{ThemeResource BodyTextBlockStyle}" Text="{Binding Copyright}" TextWrapping="WrapWholeWords" />
+                            <FontIcon AutomationProperties.AccessibilityView="Raw" FontSize="12" Glyph="&#xE8A7;" />
+                        </StackPanel>
+                    </HyperlinkButton>
+                </Grid>
+            </StackPanel>
+
+            <StackPanel Spacing="3" Visibility="{Binding HasLaunchTime, Converter={StaticResource VisibilityConverter}}">
+                <TextBlock
+                    x:Uid="OnlineWallpaperLaunchTimeLabel"
+                    Foreground="{ThemeResource SystemControlPageTextBaseMediumBrush}"
+                    Style="{ThemeResource CaptionTextBlockStyle}" />
+                <TextBlock Style="{ThemeResource BodyTextBlockStyle}" Text="{Binding LaunchTime}" TextWrapping="WrapWholeWords" />
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

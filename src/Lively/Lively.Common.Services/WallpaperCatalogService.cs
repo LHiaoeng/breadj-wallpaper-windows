@@ -23,13 +23,15 @@ namespace Lively.Common.Services
             apiBaseAddress = apiEnvironment.BaseAddress;
         }
 
-        public async Task<WallpaperCatalogPage> GetPageAsync(int current, string title, int? type, CancellationToken cancellationToken)
+        public async Task<WallpaperCatalogPage> GetPageAsync(int current, string title, int? type, CancellationToken cancellationToken, int? source = null)
         {
             var path = $"rest/wallpaper/page?page={current.ToString(CultureInfo.InvariantCulture)}&size={PageSize}";
             if (!string.IsNullOrWhiteSpace(title))
                 path += $"&title={Uri.EscapeDataString(title)}";
             if (type.HasValue)
                 path += $"&type={type.Value.ToString(CultureInfo.InvariantCulture)}";
+            if (source.HasValue)
+                path += $"&source={source.Value.ToString(CultureInfo.InvariantCulture)}";
 
             var page = await GetDataAsync<WallpaperCatalogPage>(path, cancellationToken);
             if (page.Records == null || !page.Total.HasValue || page.Total.Value < 0)

@@ -10,6 +10,7 @@
     <Grid Background="#000000">
         <Image
             x:Name="StillImage"
+            ImageOpened="StillImage_ImageOpened"
             ImageFailed="StillImage_ImageFailed"
             Stretch="Uniform"
             Visibility="Collapsed" />
@@ -20,17 +21,24 @@
                 AreTransportControlsEnabled="False"
                 AutoPlay="False"
                 Background="Transparent" />
-            <Button
-                x:Name="PlayButton"
-                HorizontalAlignment="Center"
-                VerticalAlignment="Center"
-                Click="PlayButton_Click">
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <FontIcon Glyph="&#xE768;" />
-                    <TextBlock x:Name="PlayButtonText" />
-                </StackPanel>
-            </Button>
         </Grid>
+        <StackPanel
+            x:Name="LoadingPanel"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            IsHitTestVisible="False"
+            Spacing="12"
+            Visibility="Collapsed">
+            <ProgressRing
+                Width="36"
+                Height="36"
+                HorizontalAlignment="Center"
+                IsActive="True" />
+            <TextBlock
+                x:Uid="OnlineWallpaperPreviewLoading"
+                Foreground="White"
+                HorizontalAlignment="Center" />
+        </StackPanel>
         <StackPanel
             x:Name="ErrorPanel"
             HorizontalAlignment="Center"
