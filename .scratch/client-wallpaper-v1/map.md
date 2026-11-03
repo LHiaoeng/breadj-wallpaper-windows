@@ -14,6 +14,9 @@ Labels: wayfinder:map
 - 本地图只规划。M0 必须先验收，之后交付 M1；地图上的依赖仅表示“做决策所需的前提”，不等于允许提前交付功能。
 - 用户于 2026-10-30 最终确认所有首版功能一次性上线；可提前开发 M1，但本地 M0 验收通过后才交付 M1，M1 本地验收通过后才上线。上线后的正式环境关键链路由用户亲自核验，核验前不宣布首版验收通过。
 - 本地票位于 issues/，标题即名称。Type/Labels 表示类型；未写 Status 表示未领取，开始前写 claimed，完成后写 resolved；依赖使用 Blocked by 的实际文件编号。仅选所有依赖 resolved 且未领取的票。
+- [Windows 客户端生产与本地 API 环境](issues/17-implement-client-api-environments.md)作为本 effort 的增量实施票，按 [ADR 0003](../../docs/adr/0003-windows-client-api-environments.md)执行；正式包分发前必须完成。
+- [GitHub Releases 首发分发](issues/18-publish-windows-installer-github-releases.md)作为增量规格票，Status 为 ready-for-agent；仅规定安装包与下载渠道，公开发布仍须先通过首版上线门槛。
+- [在线壁纸、我的收藏与账号入口 UI 重构](issues/19-redesign-online-favorites-account-ui.md)作为增量执行规格，Status 为 ready-for-agent；采用已确认的 v3 设计与用户流程测试边界，包含独立强初始密码的跨仓库配套要求，不代表已实施或验收。
 - 研究允许并行；其他每次只解决一票。主 agent 统一写文件，子 agent 只读，不递归委派。三个项目统一使用已有 codex/client-wallpaper-v1，不额外创建 Git 分支；用户此要求覆盖技能默认的研究和原型分支规则，成果保存在当前分支并由票引用。
 - 已有 M0 进展是证据入口，需与源码核对，不因旧测试通过推定整个 M0 完成。
 - 用户于 2026-10-30 要求将账号边界和目录/本地使用两份调查报告统一保存到 `codex/client-wallpaper-v1` 并清理原调查分支；报告已纳入该分支的 `research/client-wallpaper-v1/`，以决策票中的仓库内链接为准。

@@ -5,7 +5,7 @@
 ## 已有能力
 
 - 后端公共客户端续期候选按开关装配，启用前检查公共客户端注册、迁移字段、触发器及 InnoDB 表：[DesktopAuthenticationConfiguration.java:27](D:/IdeaProjects/light-shadow-wallpaper-admin/admin/src/main/java/com/breadj/lightshadowwallpaper/admin/client/DesktopAuthenticationConfiguration.java:27)。这不证明目标部署已启用。
-- 授权绑定账号 userId 与安全版本，账号状态变更使旧授权失效：[DesktopAuthorizationService.java:145](D:/IdeaProjects/light-shadow-wallpaper-admin/admin/src/main/java/com/breadj/lightshadowwallpaper/admin/client/DesktopAuthorizationService.java:145)。迁移含强制改密状态、安全版本触发器和已消费刷新凭据摘要：[client-account-m0.sql:1](D:/IdeaProjects/light-shadow-wallpaper-admin/admin/src/main/resources/db/client-account-m0.sql:1)。
+- 授权绑定账号 userId 与安全版本，账号状态变更使旧授权失效：[DesktopAuthorizationService.java:145](D:/IdeaProjects/light-shadow-wallpaper-admin/admin/src/main/java/com/breadj/lightshadowwallpaper/admin/client/DesktopAuthorizationService.java:145)。迁移含强制改密状态、安全版本触发器和已消费刷新凭据摘要：[client-wallpaper-v1-account-m0.sql:1](D:/IdeaProjects/light-shadow-wallpaper-admin/docs/sql/client-wallpaper-v1-account-m0.sql:1)。
 - 资源过滤器区分 CUSTOMER 私有路径与 SYSTEM 路径，并为改密前账号预留状态、改密和退出路径：[ClientAccountBoundaryConfiguration.java:34](D:/IdeaProjects/light-shadow-wallpaper-admin/admin/src/main/java/com/breadj/lightshadowwallpaper/admin/client/ClientAccountBoundaryConfiguration.java:34)。完整业务应用的路由覆盖仍需实测。
 - 管理前端已有用户分页、新建、编辑、批量启用/锁定、角色与改密操作，可复用表格和弹窗组件：[SysUserPage.vue:25](D:/WebstormProjects/light-shadow-wallpaper-client-admin/src/views/system/user/SysUserPage.vue:25)、[用户 API:18](D:/WebstormProjects/light-shadow-wallpaper-client-admin/src/api/system/user/index.ts:18)。
 
