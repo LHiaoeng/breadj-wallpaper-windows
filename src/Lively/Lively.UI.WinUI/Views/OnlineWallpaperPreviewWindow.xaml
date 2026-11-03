@@ -49,7 +49,10 @@
                 x:Name="ErrorText"
                 HorizontalAlignment="Center"
                 TextWrapping="WrapWholeWords" />
-            <Button x:Name="RetryButton" Click="RetryButton_Click" />
+            <Button
+                x:Name="RetryButton"
+                AutomationProperties.AutomationId="RetryPreviewButton"
+                Click="RetryButton_Click" />
         </StackPanel>
     </Grid>
 </winex:WindowEx>

@@ -1,6 +1,7 @@
 using Lively.Common.Services;
 using Lively.UI.Shared.ViewModels;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using System;
 using System.Collections.Generic;
@@ -18,6 +19,7 @@ namespace Lively.UI.WinUI.Views
         private readonly DispatcherTimer loadTimeout = new() { Interval = TimeSpan.FromSeconds(15) };
         private MediaPlayer videoPlayer;
         private int candidateIndex;
+        private bool isClosed;
 
         public OnlineWallpaperPreviewWindow(OnlineWallpaperItem item, IResourceService resources)
         {
@@ -26,6 +28,8 @@ namespace Lively.UI.WinUI.Views
             InitializeComponent();
             loadTimeout.Tick += LoadTimeout_Tick;
             Title = item.Title;
+            AutomationProperties.SetName(StillImage, item.Title);
+            AutomationProperties.SetName(VideoPoster, item.Title);
             ErrorText.Text = resources.GetString("OnlineWallpaperPreviewFailed");
             RetryButton.Content = resources.GetString("OnlineWallpaperRetryPreview/Content");
             mediaCandidates = item.MediaCandidates.ToArray();
@@ -56,6 +60,8 @@ namespace Lively.UI.WinUI.Views
 
         private void RetryButton_Click(object sender, RoutedEventArgs e)
         {
+            if (isClosed)
+                return;
             candidateIndex = 0;
             ErrorPanel.Visibility = Visibility.Collapsed;
             if (isVideo)
@@ -72,6 +78,8 @@ namespace Lively.UI.WinUI.Views
 
         private void StillImage_ImageFailed(object sender, ExceptionRoutedEventArgs e)
         {
+            if (isClosed)
+                return;
             candidateIndex++;
             ShowImageCandidate();
         }
@@ -84,6 +92,8 @@ namespace Lively.UI.WinUI.Views
         {
             DispatcherQueue.TryEnqueue(() =>
             {
+                if (isClosed)
+                    return;
                 candidateIndex++;
                 TryPlayVideo();
             });
@@ -91,6 +101,8 @@ namespace Lively.UI.WinUI.Views
 
         private void ShowImageCandidate()
         {
+            if (isClosed)
+                return;
             if (candidateIndex >= mediaCandidates.Count)
             {
                 ShowError();
@@ -102,6 +114,8 @@ namespace Lively.UI.WinUI.Views
 
         private void TryPlayVideo()
         {
+            if (isClosed)
+                return;
             if (videoPlayer == null || candidateIndex >= mediaCandidates.Count)
             {
                 ShowError();
@@ -114,12 +128,16 @@ namespace Lively.UI.WinUI.Views
 
         private void ShowError()
         {
+            if (isClosed)
+                return;
             StopLoading();
             ErrorPanel.Visibility = Visibility.Visible;
         }
 
         private void BeginLoading()
         {
+            if (isClosed)
+                return;
             ErrorPanel.Visibility = Visibility.Collapsed;
             LoadingPanel.Visibility = Visibility.Visible;
             loadTimeout.Stop();
@@ -128,6 +146,8 @@ namespace Lively.UI.WinUI.Views
 
         private void StopLoading()
         {
+            if (isClosed)
+                return;
             loadTimeout.Stop();
             LoadingPanel.Visibility = Visibility.Collapsed;
             ErrorPanel.Visibility = Visibility.Collapsed;
@@ -137,6 +157,7 @@ namespace Lively.UI.WinUI.Views
 
         private void OnlineWallpaperPreviewWindow_Closed(object sender, WindowEventArgs args)
         {
+            isClosed = true;
             loadTimeout.Stop();
             loadTimeout.Tick -= LoadTimeout_Tick;
             if (videoPlayer == null)
