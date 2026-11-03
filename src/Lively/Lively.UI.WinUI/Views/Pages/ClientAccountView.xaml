@@ -14,13 +14,14 @@
         <toolkitConverters:StringVisibilityConverter x:Key="StringVisibilityConverter" />
     </UserControl.Resources>
     <ScrollViewer
+        Width="320"
         MaxHeight="560"
         HorizontalScrollBarVisibility="Disabled"
         HorizontalScrollMode="Disabled"
         VerticalScrollBarVisibility="Auto"
         VerticalScrollMode="Auto">
-        <Grid Width="344" MaxWidth="360">
-            <StackPanel x:Name="AccountPanel" Padding="24" Spacing="16">
+        <Grid>
+            <StackPanel x:Name="AccountPanel" Padding="16" Spacing="12">
                 <Grid ColumnSpacing="12">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="32" />
@@ -68,12 +69,14 @@
                     <Button
                         x:Uid="ClientAccountSignIn"
                         MinHeight="40"
+                        HorizontalAlignment="Stretch"
                         Command="{Binding SignInCommand}"
                         IsEnabled="{Binding IsBusy, Converter={StaticResource VisibilityConverter}, ConverterParameter=Reverse}"
                         Visibility="{Binding IsSignInRetryAvailable, Converter={StaticResource VisibilityConverter}, ConverterParameter=Reverse}" />
                     <Button
                         x:Uid="ClientAccountRetrySignIn"
                         MinHeight="40"
+                        HorizontalAlignment="Stretch"
                         Command="{Binding SignInCommand}"
                         IsEnabled="{Binding IsBusy, Converter={StaticResource VisibilityConverter}, ConverterParameter=Reverse}"
                         Visibility="{Binding IsSignInRetryAvailable, Converter={StaticResource VisibilityConverter}}" />
@@ -93,6 +96,7 @@
                     <Button
                         x:Uid="ClientAccountCancel"
                         MinHeight="40"
+                        HorizontalAlignment="Stretch"
                         Command="{Binding CancelSignInCommand}" />
                 </StackPanel>
 
@@ -106,6 +110,11 @@
                     <Button
                         x:Name="ChangePasswordButton"
                         MinHeight="40"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Stretch"
+                        Padding="12,0"
+                        Background="Transparent"
+                        BorderThickness="0"
                         Click="ChangePasswordButton_Click"
                         IsEnabled="{Binding IsBusy, Converter={StaticResource VisibilityConverter}, ConverterParameter=Reverse}">
                         <Grid ColumnSpacing="8">
@@ -126,12 +135,17 @@
                     <Button
                         x:Uid="ClientAccountSignOut"
                         MinHeight="40"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Left"
+                        Padding="12,0"
+                        Background="Transparent"
+                        BorderThickness="0"
                         Command="{Binding SignOutCommand}"
                         IsEnabled="{Binding IsBusy, Converter={StaticResource VisibilityConverter}, ConverterParameter=Reverse}" />
                 </StackPanel>
             </StackPanel>
 
-            <StackPanel x:Name="PasswordPanel" Padding="24" Spacing="16" Visibility="Collapsed">
+            <StackPanel x:Name="PasswordPanel" Padding="16" Spacing="12" Visibility="Collapsed">
                 <Grid ColumnSpacing="8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="40" />
@@ -183,6 +197,7 @@
                     x:Name="UpdatePasswordButton"
                     x:Uid="ClientAccountUpdatePassword"
                     MinHeight="40"
+                    HorizontalAlignment="Stretch"
                     Click="UpdatePasswordButton_Click" />
             </StackPanel>
         </Grid>
