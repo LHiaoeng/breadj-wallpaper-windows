@@ -90,3 +90,4 @@ Status: resolved
 
 - 2026-10-31：用户在已执行菜单脚本的本地管理端发现“普通用户管理”误挂在“系统用户”下，打开后仍显示系统用户页。根因是原脚本按 `system:user:read` 的 `parent_id` 取父节点，而该权限是“系统用户”菜单下的按钮。后端提交 `71dbd25578ee9b8c298079fb04c09b5eabb78204` 改为按 `system/user/SysUserPage` 菜单取同级父节点，并支持重新执行脚本修复既有记录。本地 `breadj` 库只更新 `sys_menu.id=990501` 的 `parent_id`（`100100 → 100000`）；只读复查确认与系统用户菜单同级、路径为 `/system/customer`、`ROLE_ADMIN` 授权仍为 1 条。尚未在用户浏览器中确认刷新后的页面。
 - 2026-10-31：核对两个列表的数据范围：普通用户接口已固定 `CUSTOMER`，原系统用户页面请求未传类型。前端提交 `9593828a9afedd735aa01d35b688fdcb0f1ef213` 将系统用户列表查询固定为 `type=1`（SYSTEM），与普通用户页 `type=2` 分开显示。`pnpm run build` 通过；定向 ESLint 为 0 错误，现存 CRLF 风格产生 297 条格式警告，未为一行改动重排整个文件。未进行浏览器登录态验证。
+- 2026-11-04：`resolved` 仅表示当时的管理员手填密码、一次展示与审计减项已验收。后续 [ADR 0004](../../../docs/adr/0004-unique-initial-password-without-forced-change.md) 要求每次开通/重置生成独立强初始密码；管理前端当前仍预填 `123456`。此增量由 [#19](19-redesign-online-favorites-account-ui.md) 实施并由 #13/#16 复验，旧验收不能证明新规则已通过。

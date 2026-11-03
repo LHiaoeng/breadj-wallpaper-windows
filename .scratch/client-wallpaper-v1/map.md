@@ -16,12 +16,13 @@ Labels: wayfinder:map
 - 本地票位于 issues/，标题即名称。Type/Labels 表示类型；未写 Status 表示未领取，开始前写 claimed，完成后写 resolved；依赖使用 Blocked by 的实际文件编号。仅选所有依赖 resolved 且未领取的票。
 - [Windows 客户端生产与本地 API 环境](issues/17-implement-client-api-environments.md)作为本 effort 的增量实施票，按 [ADR 0003](../../docs/adr/0003-windows-client-api-environments.md)执行；正式包分发前必须完成。
 - [GitHub Releases 首发分发](issues/18-publish-windows-installer-github-releases.md)作为增量规格票，Status 为 ready-for-agent；仅规定安装包与下载渠道，公开发布仍须先通过首版上线门槛。
-- [在线壁纸、我的收藏与账号入口 UI 重构](issues/19-redesign-online-favorites-account-ui.md)作为增量执行规格，Status 为 ready-for-agent；采用已确认的 v3 设计与用户流程测试边界，包含独立强初始密码的跨仓库配套要求，不代表已实施或验收。
+- [在线壁纸、我的收藏与账号入口 UI 重构](issues/19-redesign-online-favorites-account-ui.md)已领取，Status 为 claimed；界面有代码候选，独立强初始密码及当前版本验收仍未完成。
 - 研究允许并行；其他每次只解决一票。主 agent 统一写文件，子 agent 只读，不递归委派。三个项目统一使用已有 codex/client-wallpaper-v1，不额外创建 Git 分支；用户此要求覆盖技能默认的研究和原型分支规则，成果保存在当前分支并由票引用。
 - 已有 M0 进展是证据入口，需与源码核对，不因旧测试通过推定整个 M0 完成。
 - 用户于 2026-10-30 要求将账号边界和目录/本地使用两份调查报告统一保存到 `codex/client-wallpaper-v1` 并清理原调查分支；报告已纳入该分支的 `research/client-wallpaper-v1/`，以决策票中的仓库内链接为准。
 - 用户于 2026-10-31 要求简化普通账号开通：不记录新增、重置或交付业务审计；成功后一次展示账号和密码并由单个按钮一并复制，关闭后清除。用户确认全部本地测试通过，第 10 票已关闭。
 - 用户于 2026-10-31 按上游调整账号登录：管理员手动设密，不强制首次改密；Windows 普通用户登录与会话恢复由手工验收确认通过。
+- 2026-11-04 分支核对：Windows `18d55ca5`、后端 `3037fd6`、管理前端 `8149571`。#17 代码和隔离自检完成，Release 实包与旧 Gallery 回归归 #16/#18；#19 界面有候选，但管理前端仍预填 `123456`，不满足 ADR 0004。#13 的断网/恢复联网与后续改密修复的 Windows 实测、#09/#14/#15/#19 的剩余验收未关闭；#16 和生产部署继续 NO-GO。逐项见 [执行规格现状](spec.md#当前分支的实现与验收状态2026-11-04)。
 
 ## Decisions so far
 

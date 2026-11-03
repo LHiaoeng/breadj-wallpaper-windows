@@ -34,4 +34,5 @@ Status: claimed
 - 2026-10-31：最终取消边界修复后的完整解决方案 Debug/x64 构建通过，0 错误、757 警告；命令为 `E:\Microsoft Visual Studio\18\Community\MSBuild\Current\Bin\MSBuild.exe src/Lively/Lively.sln /restore /p:RestorePackagesConfig=true /p:Configuration=Debug /p:Platform=x64 /verbosity:quiet /nologo '/clp:ErrorsOnly;Summary'`。受影响 WinUI 输出已复制到忽略目录 `src/Lively/Lively/Plugins/UI/`；`git diff --check` 通过。未添加自动化测试项目（仓库当前无测试框架），以真实 JPEG/MP4 运行验证覆盖主要成功与失败路径。
 - 2026-10-31：最终风险复核通过取消与替换生命周期修复。一次自检创建的外部 `F:\Lively Wallpaper\Library` 标记目录和一份 staging 副本仍留在该用户数据目录；自动安全策略拒绝了清理操作，未触碰这些文件。
 - 当前状态仍为 `claimed`，#09 未完成、M0 未通过，故本票不关闭、不交付 M1、不部署正式环境。
+- 2026-11-04 当前分支仍有下载/导入/设置代码候选；前述成功与失败证据来自 10 月 31 日。主动重下载成功替换、文件锁与异常/取消边界、登录态活动确认及跨 #19 新界面的回归仍按未验证处理。按 [总规格工作流](../spec.md#实施工作流) 补当前版本验证，不因后续界面构建通过关闭本票。
 - 尚未通过/未验证：#09 Windows 验收仍未完成；主动重新下载成功替换路径尚未实机通过（本机遗留 `mpv.exe` 锁定使视频替换被拒），登录账号下的 `ConfirmActiveUseAsync` 运行时流程、双屏、多种替换失败（损坏媒体、磁盘不足、导入阶段取消/失败）、取消收藏/退出/换号及本地删除隔离未在本轮实机逐项验证。连接失败和文件占用分别只证明两种失败保留路径，不等同于完整文件安全验收。未部署正式环境，M0 未通过，因此本票保持 `claimed`，不关闭、不交付 M1。代码实现提交为 `e6fe3b9df5e657d8f7e3ae03f136740dd2c16d48`；复审修复提交为 `2aab2993c7a8aa333dc896aae531f47729029453`。

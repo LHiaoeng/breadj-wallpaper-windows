@@ -71,3 +71,5 @@ Status: ready-for-agent
 - 方案依据：[Windows 发布调研](../../../research/windows-app-release.md)、[首版总规格](../spec.md)、[首版验收票](16-accept-v1-local-production.md)、[Windows API 环境 ADR](../../../docs/adr/0003-windows-client-api-environments.md)。
 
 ## Comments
+
+- 2026-11-04 当前分支复核：#17 的 Release/Debug API 环境代码已完成，但本票所需的独立产品身份、可信更新源、签名、安装包和 Release 验证仍无完成证据。准备分发能力须遵守 [总规格工作流](../spec.md#实施工作流)；公开发布仍受 #16 本地 NO-GO 和正式核验门槛约束。本票保持 `ready-for-agent`。
