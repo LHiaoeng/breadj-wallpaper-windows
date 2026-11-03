@@ -134,7 +134,7 @@
             <GridView.Footer>
                 <TextBlock
                     HorizontalAlignment="Center"
-                    Margin="8,12,8,20"
+                    Margin="8,16,8,16"
                     Foreground="{ThemeResource SystemControlPageTextBaseMediumBrush}"
                     Style="{ThemeResource CaptionTextBlockStyle}"
                     Text="{Binding EndOfListMessage}"
@@ -159,9 +159,21 @@
                 </Style>
             </GridView.ItemContainerStyle>
         </GridView>
+        <TextBlock
+            Grid.Row="1"
+            MaxWidth="520"
+            Margin="32"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            Foreground="{ThemeResource SystemControlPageTextBaseMediumBrush}"
+            IsHitTestVisible="False"
+            Style="{ThemeResource CaptionTextBlockStyle}"
+            Text="{Binding EmptyStateMessage}"
+            TextAlignment="Center"
+            TextWrapping="Wrap"
+            Visibility="{Binding EmptyStateMessage, Converter={StaticResource StringVisibilityConverter}}" />
         <InfoBar
             Grid.Row="1"
-            Width="360"
             MaxWidth="420"
             Margin="8"
             HorizontalAlignment="Center"
@@ -169,19 +181,20 @@
             IsOpen="{Binding HasPageStatus}"
             IsClosable="False"
             Message="{Binding PageStatusMessage}"
+            Background="{ThemeResource SolidBackgroundFillColorBaseBrush}"
             Severity="Informational">
+            <InfoBar.ActionButton>
+                <Button
+                    x:Uid="FavoritesUndo"
+                    Command="{Binding UndoRemovalCommand}"
+                    Visibility="{Binding CanUndoRemoval, Converter={StaticResource VisibilityConverter}}" />
+            </InfoBar.ActionButton>
             <InfoBar.Content>
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <Button
-                        x:Uid="FavoritesUndo"
-                        Command="{Binding UndoRemovalCommand}"
-                        Visibility="{Binding CanUndoRemoval, Converter={StaticResource VisibilityConverter}}" />
-                    <Button
-                        x:Uid="FavoritesRetry"
-                        IsEnabled="{Binding CanRetry}"
-                        Visibility="{Binding HasLoadError, Converter={StaticResource VisibilityConverter}}"
-                        Command="{Binding RetryLoadingCommand}" />
-                </StackPanel>
+                <Button
+                    x:Uid="FavoritesRetry"
+                    IsEnabled="{Binding CanRetry}"
+                    Visibility="{Binding HasLoadError, Converter={StaticResource VisibilityConverter}}"
+                    Command="{Binding RetryLoadingCommand}" />
             </InfoBar.Content>
         </InfoBar>
     </Grid>

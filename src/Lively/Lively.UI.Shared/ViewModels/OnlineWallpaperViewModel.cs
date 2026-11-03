@@ -78,6 +78,7 @@ namespace Lively.UI.Shared.ViewModels
                 OnPropertyChanged(nameof(HasPageStatus));
                 OnPropertyChanged(nameof(PageStatusMessage));
                 OnPropertyChanged(nameof(EndOfListMessage));
+                OnPropertyChanged(nameof(EmptyStateMessage));
             };
         }
 
@@ -92,17 +93,20 @@ namespace Lively.UI.Shared.ViewModels
         [NotifyPropertyChangedFor(nameof(CanRetry))]
         [NotifyPropertyChangedFor(nameof(PageStatusMessage))]
         [NotifyPropertyChangedFor(nameof(EndOfListMessage))]
+        [NotifyPropertyChangedFor(nameof(EmptyStateMessage))]
         private bool isLoading;
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(CanLoadMore))]
         [NotifyPropertyChangedFor(nameof(EndOfListMessage))]
+        [NotifyPropertyChangedFor(nameof(EmptyStateMessage))]
         private bool hasMore;
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(HasPageStatus))]
         [NotifyPropertyChangedFor(nameof(PageStatusMessage))]
         [NotifyPropertyChangedFor(nameof(EndOfListMessage))]
+        [NotifyPropertyChangedFor(nameof(EmptyStateMessage))]
         private string statusText;
 
         [ObservableProperty]
@@ -110,6 +114,7 @@ namespace Lively.UI.Shared.ViewModels
         [NotifyPropertyChangedFor(nameof(CanLoadMore))]
         [NotifyPropertyChangedFor(nameof(CanRetry))]
         [NotifyPropertyChangedFor(nameof(EndOfListMessage))]
+        [NotifyPropertyChangedFor(nameof(EmptyStateMessage))]
         private bool hasLoadError;
 
         [ObservableProperty]
@@ -119,16 +124,23 @@ namespace Lively.UI.Shared.ViewModels
 
         public bool CanLoadMore => HasMore && !IsLoading && !HasLoadError;
         public bool CanRetry => HasLoadError && !IsLoading;
-        public bool HasPageStatus => IsLoading || HasLoadError || (!IsNoMoreStatus && !string.IsNullOrWhiteSpace(StatusText)) || !string.IsNullOrWhiteSpace(FavoriteStatusText);
+        public bool HasPageStatus => IsLoading || HasLoadError ||
+            (!IsNoMoreStatus && !IsEmptyStatus && !string.IsNullOrWhiteSpace(StatusText)) ||
+            !string.IsNullOrWhiteSpace(FavoriteStatusText);
         public string PageStatusMessage => IsLoading ? resources.GetString("OnlineWallpaperLoading") :
             !string.IsNullOrWhiteSpace(FavoriteStatusText) ? FavoriteStatusText :
             IsNoMoreStatus
                 ? (Wallpapers.Count == 0 ? resources.GetString(HasActiveFilters ? "OnlineWallpaperEmpty" : "OnlineWallpaperEmptyUnfiltered") : string.Empty)
                 : StatusText;
         public string EndOfListMessage => IsEndOfList ? resources.GetString("OnlineWallpaperNoMore") : null;
+        public string EmptyStateMessage => IsLoading || HasLoadError ? null :
+            IsNoMoreStatus && Wallpapers.Count == 0 ? resources.GetString(HasActiveFilters ? "OnlineWallpaperEmpty" : "OnlineWallpaperEmptyUnfiltered") :
+            IsEmptyStatus ? StatusText : null;
         public bool HasActiveFilters => !string.IsNullOrWhiteSpace(submittedTitle) || typeFilter.HasValue || sourceFilter.HasValue;
         private bool IsNoMoreStatus => StatusText == resources.GetString("OnlineWallpaperNoMore");
         private bool IsEndOfList => !IsLoading && !HasLoadError && !HasMore && Wallpapers.Count > 0 && IsNoMoreStatus;
+        private bool IsEmptyStatus => StatusText == resources.GetString("OnlineWallpaperEmpty") ||
+            StatusText == resources.GetString("OnlineWallpaperEmptyUnfiltered");
 
         public void OnNavigatedTo()
         {

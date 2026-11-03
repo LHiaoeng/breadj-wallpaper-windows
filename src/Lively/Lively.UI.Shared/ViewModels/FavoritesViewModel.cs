@@ -81,11 +81,13 @@ namespace Lively.UI.Shared.ViewModels
         [NotifyPropertyChangedFor(nameof(CanLoadMore))]
         [NotifyPropertyChangedFor(nameof(CanRetry))]
         [NotifyPropertyChangedFor(nameof(EndOfListMessage))]
+        [NotifyPropertyChangedFor(nameof(EmptyStateMessage))]
         private bool isLoading;
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(CanLoadMore))]
         [NotifyPropertyChangedFor(nameof(EndOfListMessage))]
+        [NotifyPropertyChangedFor(nameof(EmptyStateMessage))]
         private bool hasMore;
 
         [ObservableProperty]
@@ -93,12 +95,14 @@ namespace Lively.UI.Shared.ViewModels
         [NotifyPropertyChangedFor(nameof(CanLoadMore))]
         [NotifyPropertyChangedFor(nameof(CanRetry))]
         [NotifyPropertyChangedFor(nameof(EndOfListMessage))]
+        [NotifyPropertyChangedFor(nameof(EmptyStateMessage))]
         private bool hasLoadError;
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(HasPageStatus))]
         [NotifyPropertyChangedFor(nameof(PageStatusMessage))]
         [NotifyPropertyChangedFor(nameof(EndOfListMessage))]
+        [NotifyPropertyChangedFor(nameof(EmptyStateMessage))]
         private string statusText;
 
         [ObservableProperty]
@@ -110,20 +114,27 @@ namespace Lively.UI.Shared.ViewModels
         private bool showAccountAction;
 
         [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasPageStatus))]
         private bool canUndoRemoval;
 
         public bool CanLoadMore => HasMore && !IsLoading && !HasLoadError;
         public bool CanRetry => HasLoadError && !IsLoading;
         public bool HasActiveFilters => !string.IsNullOrWhiteSpace(submittedSearchText) || typeFilter.HasValue || sourceFilter.HasValue;
-        public bool HasPageStatus => IsLoading || HasLoadError || (!IsNoMoreStatus && !string.IsNullOrWhiteSpace(StatusText)) ||
-            (IsNoMoreStatus && (Favorites.Count == 0 || HasActiveFilters && FilteredFavorites.Count == 0)) ||
+        public bool HasPageStatus => IsLoading || HasLoadError ||
+            (!IsEmptyState && !IsNoMoreStatus && !string.IsNullOrWhiteSpace(StatusText)) ||
             !string.IsNullOrWhiteSpace(FavoriteStatusText);
         public string PageStatusMessage => IsLoading ? resources.GetString("FavoritesLoading") :
             !string.IsNullOrWhiteSpace(FavoriteStatusText) ? FavoriteStatusText :
             IsNoMoreStatus ? (Favorites.Count == 0 ? resources.GetString("FavoritesEmpty") :
                 HasActiveFilters && FilteredFavorites.Count == 0 ? resources.GetString("FavoritesFilterEmpty") : string.Empty) : StatusText;
         public string EndOfListMessage => IsEndOfList && FilteredFavorites.Count > 0 ? resources.GetString("FavoritesNoMore") : null;
+        public string EmptyStateMessage => IsLoading || HasLoadError ? null :
+            StatusText == resources.GetString("FavoritesEmpty") ? StatusText :
+            IsNoMoreStatus && Favorites.Count == 0 ? resources.GetString("FavoritesEmpty") :
+            IsNoMoreStatus && HasActiveFilters && FilteredFavorites.Count == 0 ? resources.GetString("FavoritesFilterEmpty") : null;
         private bool IsNoMoreStatus => StatusText == resources.GetString("FavoritesNoMore");
+        private bool IsEmptyState => StatusText == resources.GetString("FavoritesEmpty") ||
+            IsNoMoreStatus && (Favorites.Count == 0 || HasActiveFilters && FilteredFavorites.Count == 0);
         private bool IsEndOfList => !IsLoading && !HasLoadError && !HasMore && Favorites.Count > 0 && IsNoMoreStatus;
 
         public void SubmitSearch(string title)
@@ -166,6 +177,7 @@ namespace Lively.UI.Shared.ViewModels
             OnPropertyChanged(nameof(HasPageStatus));
             OnPropertyChanged(nameof(PageStatusMessage));
             OnPropertyChanged(nameof(EndOfListMessage));
+            OnPropertyChanged(nameof(EmptyStateMessage));
         }
 
         private void FiltersChanged()
@@ -175,6 +187,7 @@ namespace Lively.UI.Shared.ViewModels
             OnPropertyChanged(nameof(HasPageStatus));
             OnPropertyChanged(nameof(PageStatusMessage));
             OnPropertyChanged(nameof(EndOfListMessage));
+            OnPropertyChanged(nameof(EmptyStateMessage));
         }
 
         private void UpdateFilteredFavorites()

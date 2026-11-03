@@ -1397,7 +1397,7 @@ If still not working, close &amp; start Lively again/restart windows.
   <data name="OnlineWallpaperUnavailable" xml:space="preserve"><value>This wallpaper is no longer publicly available.</value></data>
   <data name="OnlineWallpaperEmpty" xml:space="preserve"><value>No wallpapers match these filters.</value></data>
   <data name="OnlineWallpaperEmptyUnfiltered" xml:space="preserve"><value>No public wallpapers are available yet.</value></data>
-  <data name="OnlineWallpaperNoMore" xml:space="preserve"><value>No more wallpapers.</value></data>
+  <data name="OnlineWallpaperNoMore" xml:space="preserve"><value>No more items.</value></data>
   <data name="OnlineWallpaperRefreshFailed" xml:space="preserve"><value>Refresh failed. Showing the previous results. {0}</value></data>
   <data name="OnlineWallpaperHttpError" xml:space="preserve"><value>Request failed: {0}</value></data>
   <data name="OnlineWallpaperFormatError" xml:space="preserve"><value>The wallpaper service returned invalid data.</value></data>
@@ -1437,7 +1437,7 @@ If still not working, close &amp; start Lively again/restart windows.
   <data name="FavoritesSignInRequired" xml:space="preserve"><value>Sign in to see your favorites.</value></data>
   <data name="FavoritesEmpty" xml:space="preserve"><value>You have no favorites yet.</value></data>
   <data name="FavoritesFilterEmpty" xml:space="preserve"><value>No favorites match these filters.</value></data>
-  <data name="FavoritesNoMore" xml:space="preserve"><value>No more favorites.</value></data>
+  <data name="FavoritesNoMore" xml:space="preserve"><value>No more items.</value></data>
   <data name="FavoritesRefreshFailed" xml:space="preserve"><value>Refresh failed. Showing previous favorites. {0}</value></data>
   <data name="OnlineWallpaperAddFavorite" xml:space="preserve"><value>Add to favorites</value></data>
   <data name="OnlineWallpaperRemoveFavorite" xml:space="preserve"><value>Remove favorite</value></data>
@@ -1461,7 +1461,7 @@ If still not working, close &amp; start Lively again/restart windows.
   <data name="OnlineWallpaperSetFailedDetails" xml:space="preserve"><value>Could not set the wallpaper. {0}</value></data>
   <data name="FavoritesUndo/Content" xml:space="preserve"><value>Undo</value></data>
   <data name="FavoritesRetry/Content" xml:space="preserve"><value>Retry</value></data>
-  <data name="FavoritesRemovedUndo" xml:space="preserve"><value>Favorite removed. Undo</value></data>
+  <data name="FavoritesRemovedUndo" xml:space="preserve"><value>Favorite removed.</value></data>
   <data name="FavoritesRemovalUndone" xml:space="preserve"><value>Favorite restored.</value></data>
   <data name="FavoritesUnavailableRemoveConfirmation" xml:space="preserve"><value>This wallpaper is no longer available. Remove it from your favorites?</value></data>
 </root>

@@ -20,6 +20,7 @@ namespace Lively.UI.WinUI.Views.Pages
         private readonly FavoritesViewModel viewModel;
         private readonly IDesktopCoreClient desktopCore;
         private readonly IResourceService resources;
+        private readonly DispatcherTimer favoriteStatusTimer = new() { Interval = TimeSpan.FromSeconds(3) };
         private ScrollViewer favoritesScrollViewer;
         private OnlineWallpaperPreviewWindow previewWindow;
         private bool? isCompactToolbar;
@@ -37,6 +38,7 @@ namespace Lively.UI.WinUI.Views.Pages
             resources = App.Services.GetRequiredService<IResourceService>();
             DataContext = viewModel;
             viewModel.PropertyChanged += ViewModel_PropertyChanged;
+            favoriteStatusTimer.Tick += FavoriteStatusTimer_Tick;
             hasSearchDraft = !string.IsNullOrEmpty(viewModel.SearchText);
             Loaded += FavoritesView_Loaded;
         }
@@ -45,12 +47,15 @@ namespace Lively.UI.WinUI.Views.Pages
         {
             isActive = true;
             viewModel.OnNavigatedTo();
+            if (!viewModel.CanUndoRemoval && !string.IsNullOrWhiteSpace(viewModel.FavoriteStatusText))
+                favoriteStatusTimer.Start();
             base.OnNavigatedTo(e);
         }
 
         protected override void OnNavigatedFrom(NavigationEventArgs e)
         {
             isActive = false;
+            favoriteStatusTimer.Stop();
             viewModel.OnNavigatedFrom();
             if (favoritesScrollViewer != null)
                 favoritesScrollViewer.ViewChanged -= FavoritesScrollViewer_ViewChanged;
@@ -70,8 +75,22 @@ namespace Lively.UI.WinUI.Views.Pages
 
         private void ViewModel_PropertyChanged(object sender, PropertyChangedEventArgs e)
         {
+            if (e.PropertyName == nameof(viewModel.FavoriteStatusText))
+            {
+                favoriteStatusTimer.Stop();
+                if (isActive && !viewModel.CanUndoRemoval && !string.IsNullOrWhiteSpace(viewModel.FavoriteStatusText))
+                    favoriteStatusTimer.Start();
+                return;
+            }
+
             if (e.PropertyName == nameof(viewModel.IsLoading) && !viewModel.IsLoading)
                 _ = TryLoadMoreIfNeededAsync();
+        }
+
+        private void FavoriteStatusTimer_Tick(object sender, object e)
+        {
+            favoriteStatusTimer.Stop();
+            viewModel.FavoriteStatusText = string.Empty;
         }
 
         private void SearchBox_TextChanged(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs args)
