@@ -6,6 +6,7 @@ using Lively.Models.OnlineWallpaper;
 using Lively.UI.Shared.Services;
 using System;
 using System.Collections.Generic;
+using System.Collections.Specialized;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Linq;
@@ -34,6 +35,9 @@ namespace Lively.UI.Shared.ViewModels
         private long requestId;
         private long observedSessionGeneration;
         private string observedUsername;
+        private string submittedSearchText = string.Empty;
+        private int? typeFilter;
+        private int? sourceFilter;
         private bool loaded;
         private bool isPageActive;
         private bool retryRefresh;
@@ -49,12 +53,7 @@ namespace Lively.UI.Shared.ViewModels
             this.libraryViewModel = libraryViewModel;
             this.onlineWallpaperViewModel = onlineWallpaperViewModel;
             libraryViewModel.OnlineWallpaperDeleted += LibraryViewModel_OnlineWallpaperDeleted;
-            Favorites.CollectionChanged += (_, _) =>
-            {
-                OnPropertyChanged(nameof(HasPageStatus));
-                OnPropertyChanged(nameof(PageStatusMessage));
-                OnPropertyChanged(nameof(EndOfListMessage));
-            };
+            Favorites.CollectionChanged += Favorites_CollectionChanged;
             StatusText = resources.GetString("FavoritesLoading");
             observedSessionGeneration = accountService.SessionGeneration;
             observedUsername = accountService.Username;
@@ -62,6 +61,10 @@ namespace Lively.UI.Shared.ViewModels
         }
 
         public ObservableCollection<OnlineWallpaperItem> Favorites { get; } = new();
+        public ObservableCollection<OnlineWallpaperItem> FilteredFavorites { get; } = new();
+
+        [ObservableProperty]
+        private string searchText = string.Empty;
 
         private void LibraryViewModel_OnlineWallpaperDeleted(object sender, long remoteId)
         {
@@ -111,14 +114,91 @@ namespace Lively.UI.Shared.ViewModels
 
         public bool CanLoadMore => HasMore && !IsLoading && !HasLoadError;
         public bool CanRetry => HasLoadError && !IsLoading;
+        public bool HasActiveFilters => !string.IsNullOrWhiteSpace(submittedSearchText) || typeFilter.HasValue || sourceFilter.HasValue;
         public bool HasPageStatus => IsLoading || HasLoadError || (!IsNoMoreStatus && !string.IsNullOrWhiteSpace(StatusText)) ||
-            (IsNoMoreStatus && Favorites.Count == 0) || !string.IsNullOrWhiteSpace(FavoriteStatusText);
+            (IsNoMoreStatus && (Favorites.Count == 0 || HasActiveFilters && FilteredFavorites.Count == 0)) ||
+            !string.IsNullOrWhiteSpace(FavoriteStatusText);
         public string PageStatusMessage => IsLoading ? resources.GetString("FavoritesLoading") :
             !string.IsNullOrWhiteSpace(FavoriteStatusText) ? FavoriteStatusText :
-            IsNoMoreStatus ? (Favorites.Count == 0 ? resources.GetString("FavoritesEmpty") : string.Empty) : StatusText;
-        public string EndOfListMessage => IsEndOfList ? resources.GetString("FavoritesNoMore") : null;
+            IsNoMoreStatus ? (Favorites.Count == 0 ? resources.GetString("FavoritesEmpty") :
+                HasActiveFilters && FilteredFavorites.Count == 0 ? resources.GetString("FavoritesFilterEmpty") : string.Empty) : StatusText;
+        public string EndOfListMessage => IsEndOfList && FilteredFavorites.Count > 0 ? resources.GetString("FavoritesNoMore") : null;
         private bool IsNoMoreStatus => StatusText == resources.GetString("FavoritesNoMore");
         private bool IsEndOfList => !IsLoading && !HasLoadError && !HasMore && Favorites.Count > 0 && IsNoMoreStatus;
+
+        public void SubmitSearch(string title)
+        {
+            SearchText = title?.Trim() ?? string.Empty;
+            if (string.Equals(submittedSearchText, SearchText, StringComparison.Ordinal))
+                return;
+            submittedSearchText = SearchText;
+            FiltersChanged();
+        }
+
+        public void SetTypeFilter(int? type)
+        {
+            if (typeFilter == type)
+                return;
+            typeFilter = type;
+            FiltersChanged();
+        }
+
+        public void SetSourceFilter(int? source)
+        {
+            if (sourceFilter == source)
+                return;
+            sourceFilter = source;
+            FiltersChanged();
+        }
+
+        public void ClearFilters()
+        {
+            SearchText = string.Empty;
+            submittedSearchText = string.Empty;
+            typeFilter = null;
+            sourceFilter = null;
+            FiltersChanged();
+        }
+
+        private void Favorites_CollectionChanged(object sender, NotifyCollectionChangedEventArgs e)
+        {
+            UpdateFilteredFavorites();
+            OnPropertyChanged(nameof(HasPageStatus));
+            OnPropertyChanged(nameof(PageStatusMessage));
+            OnPropertyChanged(nameof(EndOfListMessage));
+        }
+
+        private void FiltersChanged()
+        {
+            UpdateFilteredFavorites();
+            OnPropertyChanged(nameof(HasActiveFilters));
+            OnPropertyChanged(nameof(HasPageStatus));
+            OnPropertyChanged(nameof(PageStatusMessage));
+            OnPropertyChanged(nameof(EndOfListMessage));
+        }
+
+        private void UpdateFilteredFavorites()
+        {
+            var filtered = Favorites.Where(item =>
+                (string.IsNullOrWhiteSpace(submittedSearchText) || item.Title?.Contains(submittedSearchText, StringComparison.OrdinalIgnoreCase) == true) &&
+                (!typeFilter.HasValue || item.Type == typeFilter) &&
+                (!sourceFilter.HasValue || item.Source == sourceFilter)).ToList();
+            var prefix = 0;
+            while (prefix < FilteredFavorites.Count && prefix < filtered.Count &&
+                ReferenceEquals(FilteredFavorites[prefix], filtered[prefix]))
+                prefix++;
+            var oldTail = FilteredFavorites.Count - 1;
+            var newTail = filtered.Count - 1;
+            while (oldTail >= prefix && newTail >= prefix && ReferenceEquals(FilteredFavorites[oldTail], filtered[newTail]))
+            {
+                oldTail--;
+                newTail--;
+            }
+            for (var i = oldTail; i >= prefix; i--)
+                FilteredFavorites.RemoveAt(i);
+            for (var i = prefix; i <= newTail; i++)
+                FilteredFavorites.Insert(i, filtered[i]);
+        }
 
         [RelayCommand]
         private void SignIn() => navigator.OpenAccount();

@@ -28,6 +28,7 @@ namespace Lively.UI.Shared.ViewModels
         public int? Type { get; private set; }
         public string TypeName { get; private set; }
         public string Description { get; private set; }
+        public int? Source { get; private set; }
         public string SourceName { get; private set; }
         public string Copyright { get; private set; }
         public string LaunchTime { get; private set; }
@@ -44,7 +45,7 @@ namespace Lively.UI.Shared.ViewModels
         public bool CanChangeFavorite => IsFavorite || !IsUnavailable;
         public string FavoriteButtonText => resources.GetString(IsFavorite ? "OnlineWallpaperRemoveFavorite" : "OnlineWallpaperAddFavorite");
         public IReadOnlyList<Uri> MediaCandidates => mediaCandidates;
-        public bool IsCoverMissing => PosterImage == null;
+        public bool IsCoverMissing => PosterImage == null && !IsUnavailable;
         public bool IsImage => Type == 1;
         public bool IsVideo => Type == 2;
         public bool CanPreview => !IsUnavailable && (IsDownloaded || (IsImage || IsVideo) && HasMediaCandidates);
@@ -60,6 +61,7 @@ namespace Lively.UI.Shared.ViewModels
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(CanChangeFavorite))]
+        [NotifyPropertyChangedFor(nameof(IsCoverMissing))]
         [NotifyPropertyChangedFor(nameof(CanPreview))]
         [NotifyPropertyChangedFor(nameof(CanDownload))]
         [NotifyPropertyChangedFor(nameof(CanSetWallpaper))]
@@ -166,6 +168,7 @@ namespace Lively.UI.Shared.ViewModels
             Type = record.Type;
             TypeName = GetTypeName(Type, resources);
             Description = record.Description;
+            Source = record.Source;
             HasSource = record.Source.HasValue;
             SourceName = GetSourceName(record.Source, resources);
             Copyright = record.Copyright;
@@ -186,6 +189,7 @@ namespace Lively.UI.Shared.ViewModels
             OnPropertyChanged(nameof(Type));
             OnPropertyChanged(nameof(TypeName));
             OnPropertyChanged(nameof(Description));
+            OnPropertyChanged(nameof(Source));
             OnPropertyChanged(nameof(SourceName));
             OnPropertyChanged(nameof(Copyright));
             OnPropertyChanged(nameof(LaunchTime));

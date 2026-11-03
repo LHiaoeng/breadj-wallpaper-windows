@@ -1436,6 +1436,7 @@ If still not working, close &amp; start Lively again/restart windows.
   <data name="FavoritesLoading" xml:space="preserve"><value>Loading favorites…</value></data>
   <data name="FavoritesSignInRequired" xml:space="preserve"><value>Sign in to see your favorites.</value></data>
   <data name="FavoritesEmpty" xml:space="preserve"><value>You have no favorites yet.</value></data>
+  <data name="FavoritesFilterEmpty" xml:space="preserve"><value>No favorites match these filters.</value></data>
   <data name="FavoritesNoMore" xml:space="preserve"><value>No more favorites.</value></data>
   <data name="FavoritesRefreshFailed" xml:space="preserve"><value>Refresh failed. Showing previous favorites. {0}</value></data>
   <data name="OnlineWallpaperAddFavorite" xml:space="preserve"><value>Add to favorites</value></data>

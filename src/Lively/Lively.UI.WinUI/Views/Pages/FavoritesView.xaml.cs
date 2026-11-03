@@ -9,6 +9,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Navigation;
+using System;
+using System.ComponentModel;
 using System.Threading.Tasks;
 
 namespace Lively.UI.WinUI.Views.Pages
@@ -19,8 +21,13 @@ namespace Lively.UI.WinUI.Views.Pages
         private readonly IDesktopCoreClient desktopCore;
         private readonly IResourceService resources;
         private ScrollViewer favoritesScrollViewer;
-        private ItemsWrapGrid itemsPanel;
         private OnlineWallpaperPreviewWindow previewWindow;
+        private bool? isCompactToolbar;
+        private bool isUpdatingTypeFilter;
+        private bool isUpdatingSourceFilter;
+        private bool hasSearchDraft;
+        private bool isActive;
+        private bool isLoadingMore;
 
         public FavoritesView()
         {
@@ -29,17 +36,21 @@ namespace Lively.UI.WinUI.Views.Pages
             desktopCore = App.Services.GetRequiredService<IDesktopCoreClient>();
             resources = App.Services.GetRequiredService<IResourceService>();
             DataContext = viewModel;
+            viewModel.PropertyChanged += ViewModel_PropertyChanged;
+            hasSearchDraft = !string.IsNullOrEmpty(viewModel.SearchText);
             Loaded += FavoritesView_Loaded;
         }
 
         protected override void OnNavigatedTo(NavigationEventArgs e)
         {
+            isActive = true;
             viewModel.OnNavigatedTo();
             base.OnNavigatedTo(e);
         }
 
         protected override void OnNavigatedFrom(NavigationEventArgs e)
         {
+            isActive = false;
             viewModel.OnNavigatedFrom();
             if (favoritesScrollViewer != null)
                 favoritesScrollViewer.ViewChanged -= FavoritesScrollViewer_ViewChanged;
@@ -51,18 +62,80 @@ namespace Lively.UI.WinUI.Views.Pages
         private async void FavoritesView_Loaded(object sender, RoutedEventArgs e)
         {
             favoritesScrollViewer = FavoritesGrid.FindDescendant<ScrollViewer>();
-            itemsPanel = FavoritesGrid.FindDescendant<ItemsWrapGrid>();
             if (favoritesScrollViewer != null)
                 favoritesScrollViewer.ViewChanged += FavoritesScrollViewer_ViewChanged;
-            UpdateGridLayout();
             await viewModel.LoadInitialAsync();
-            TryLoadMoreIfNeeded();
+            await TryLoadMoreIfNeededAsync();
+        }
+
+        private void ViewModel_PropertyChanged(object sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(viewModel.IsLoading) && !viewModel.IsLoading)
+                _ = TryLoadMoreIfNeededAsync();
+        }
+
+        private void SearchBox_TextChanged(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs args)
+        {
+            if (args.Reason != AutoSuggestionBoxTextChangeReason.UserInput)
+                return;
+            var hasText = !string.IsNullOrEmpty(sender.Text);
+            if (!hasText && hasSearchDraft)
+                _ = SubmitSearchAsync(string.Empty);
+            hasSearchDraft = hasText;
+        }
+
+        private async void SearchBox_QuerySubmitted(AutoSuggestBox sender, AutoSuggestBoxQuerySubmittedEventArgs args)
+        {
+            hasSearchDraft = !string.IsNullOrEmpty(args.QueryText);
+            await SubmitSearchAsync(args.QueryText);
+        }
+
+        private async Task SubmitSearchAsync(string query)
+        {
+            viewModel.SubmitSearch(query);
+            ResetScrollPosition();
+            await TryLoadMoreIfNeededAsync();
+        }
+
+        private async void TypeFilter_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (viewModel == null || isUpdatingTypeFilter || TypeFilter.SelectedItem is not ComboBoxItem item)
+                return;
+            var value = item.Tag?.ToString();
+            viewModel.SetTypeFilter(value == "1" ? 1 : value == "2" ? 2 : (int?)null);
+            ResetScrollPosition();
+            await TryLoadMoreIfNeededAsync();
+        }
+
+        private async void SourceFilter_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (viewModel == null || isUpdatingSourceFilter || SourceFilter.SelectedItem is not ComboBoxItem item)
+                return;
+            var value = item.Tag?.ToString();
+            viewModel.SetSourceFilter(int.TryParse(value, out var source) ? source : (int?)null);
+            ResetScrollPosition();
+            await TryLoadMoreIfNeededAsync();
+        }
+
+        private async void ClearFiltersButton_Click(object sender, RoutedEventArgs e)
+        {
+            viewModel.ClearFilters();
+            hasSearchDraft = false;
+            isUpdatingTypeFilter = true;
+            isUpdatingSourceFilter = true;
+            TypeFilter.SelectedIndex = 0;
+            SourceFilter.SelectedIndex = 0;
+            isUpdatingTypeFilter = false;
+            isUpdatingSourceFilter = false;
+            ResetScrollPosition();
+            await TryLoadMoreIfNeededAsync();
         }
 
         private async void RefreshButton_Click(object sender, RoutedEventArgs e)
         {
             await viewModel.RefreshAsync();
             ResetScrollPosition();
+            await TryLoadMoreIfNeededAsync();
         }
 
         private async void WallpaperCard_ActionRequested(object sender, OnlineWallpaperCardActionEventArgs e)
@@ -117,27 +190,84 @@ namespace Lively.UI.WinUI.Views.Pages
 
         private void FavoritesGrid_SizeChanged(object sender, SizeChangedEventArgs e)
         {
-            UpdateGridLayout();
-            TryLoadMoreIfNeeded();
+            _ = TryLoadMoreIfNeededAsync();
         }
 
         private void FavoritesScrollViewer_ViewChanged(object sender, ScrollViewerViewChangedEventArgs e)
         {
             if (!e.IsIntermediate)
-                TryLoadMoreIfNeeded();
+                _ = TryLoadMoreIfNeededAsync();
         }
 
-        private void UpdateGridLayout()
+        private void Toolbar_SizeChanged(object sender, SizeChangedEventArgs e)
         {
-            if (itemsPanel != null)
-                OnlineWallpaperCardLayout.Update(FavoritesGrid, itemsPanel);
+            UpdateToolbarLayout();
         }
 
-        private void TryLoadMoreIfNeeded()
+        private void UpdateToolbarLayout()
         {
-            if (favoritesScrollViewer != null && viewModel.CanLoadMore &&
-                favoritesScrollViewer.ScrollableHeight - favoritesScrollViewer.VerticalOffset <= 120)
-                _ = viewModel.LoadMoreCommand.ExecuteAsync(null);
+            if (Toolbar.ActualWidth <= 0)
+                return;
+            var compact = Toolbar.ActualWidth < 850;
+            if (isCompactToolbar == compact)
+                return;
+
+            isCompactToolbar = compact;
+            Toolbar.RowDefinitions.Clear();
+            Toolbar.ColumnDefinitions.Clear();
+            Toolbar.RowSpacing = compact ? 8 : 0;
+            if (compact)
+            {
+                Toolbar.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                Toolbar.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                Toolbar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                Toolbar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                Grid.SetRow(SearchField, 0);
+                Grid.SetColumn(SearchField, 0);
+                Grid.SetColumnSpan(SearchField, 2);
+                Grid.SetRow(ToolbarActions, 1);
+                Grid.SetColumn(ToolbarActions, 0);
+                Grid.SetColumnSpan(ToolbarActions, 2);
+            }
+            else
+            {
+                Toolbar.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                Toolbar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                Toolbar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                Grid.SetRow(SearchField, 0);
+                Grid.SetColumn(SearchField, 0);
+                Grid.SetColumnSpan(SearchField, 1);
+                Grid.SetRow(ToolbarActions, 0);
+                Grid.SetColumn(ToolbarActions, 1);
+                Grid.SetColumnSpan(ToolbarActions, 1);
+            }
+        }
+
+        private async Task TryLoadMoreIfNeededAsync()
+        {
+            if (!isActive || isLoadingMore || !viewModel.CanLoadMore)
+                return;
+            var needsMatchingFavorites = viewModel.HasActiveFilters && viewModel.FilteredFavorites.Count == 0;
+            var isNearEnd = favoritesScrollViewer != null &&
+                favoritesScrollViewer.ScrollableHeight - favoritesScrollViewer.VerticalOffset <= 120;
+            if (!needsMatchingFavorites && !isNearEnd)
+                return;
+
+            isLoadingMore = true;
+            try
+            {
+                await viewModel.LoadMoreCommand.ExecuteAsync(null);
+                await Task.Yield();
+            }
+            finally
+            {
+                isLoadingMore = false;
+            }
+
+            if (isActive && viewModel.CanLoadMore &&
+                (viewModel.HasActiveFilters && viewModel.FilteredFavorites.Count == 0 ||
+                favoritesScrollViewer != null && favoritesScrollViewer.ScrollableHeight - favoritesScrollViewer.VerticalOffset <= 120))
+                _ = TryLoadMoreIfNeededAsync();
         }
 
         private void ResetScrollPosition()

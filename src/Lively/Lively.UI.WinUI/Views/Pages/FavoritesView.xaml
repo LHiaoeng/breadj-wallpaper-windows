@@ -2,49 +2,111 @@
     x:Class="Lively.UI.WinUI.Views.Pages.FavoritesView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:animations="using:CommunityToolkit.WinUI.Animations"
-    xmlns:behaviors="using:CommunityToolkit.WinUI.Behaviors"
     xmlns:converters="using:Lively.UI.WinUI.Helpers.Converters"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:interactivity="using:Microsoft.Xaml.Interactivity"
-    xmlns:media="using:CommunityToolkit.WinUI.Media"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:toolkitConverters="using:CommunityToolkit.WinUI.Converters"
-    xmlns:ui="using:CommunityToolkit.WinUI"
     xmlns:userControls="using:Lively.UI.WinUI.UserControls"
     NavigationCacheMode="Enabled"
     Background="{ThemeResource ApplicationPageBackgroundThemeBrush}"
     mc:Ignorable="d">
     <Page.Resources>
         <converters:BooleanToVisibilityConverter x:Key="VisibilityConverter" />
-        <converters:FloatToBoolConverter x:Key="ProgressRingIsIndeterminateConverter" />
         <toolkitConverters:StringVisibilityConverter x:Key="StringVisibilityConverter" />
-        <LinearGradientBrush x:Key="GridGradientBrush" StartPoint="0.5,0.25" EndPoint="0.5,1">
-            <GradientStop Offset="0" Color="#00000000" />
-            <GradientStop Offset="1" Color="{ThemeResource SystemAltHighColor}" />
-        </LinearGradientBrush>
     </Page.Resources>
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
-        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Padding="8,4">
-            <TextBlock x:Uid="FavoritesTitle" VerticalAlignment="Center" Style="{ThemeResource TitleTextBlockStyle}" />
-            <Button
-                x:Uid="FavoritesSignIn"
+        <Grid
+            x:Name="Toolbar"
+            ColumnSpacing="8"
+            Padding="8,4"
+            SizeChanged="Toolbar_SizeChanged">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Grid x:Name="SearchField" MinWidth="120" Grid.Column="0">
+                <AutoSuggestBox
+                    x:Name="SearchBox"
+                    x:Uid="OnlineWallpaperSearch"
+                    Height="32"
+                    MinWidth="120"
+                    QueryIcon="Find"
+                    Text="{Binding SearchText, Mode=TwoWay}"
+                    VerticalAlignment="Center"
+                    TextChanged="SearchBox_TextChanged"
+                    QuerySubmitted="SearchBox_QuerySubmitted" />
+            </Grid>
+            <StackPanel
+                x:Name="ToolbarActions"
                 Grid.Column="1"
-                Command="{Binding SignInCommand}"
-                Visibility="{Binding ShowAccountAction, Converter={StaticResource VisibilityConverter}}" />
-            <Button
-                x:Uid="OnlineWallpaperRefreshAction"
-                Grid.Column="2"
-                Width="32"
-                Height="32"
-                Padding="0"
-                Click="RefreshButton_Click">
-                <FontIcon FontSize="16" Glyph="&#xE72C;" />
-            </Button>
+                HorizontalAlignment="Right"
+                Orientation="Horizontal"
+                Spacing="8">
+                <ComboBox
+                    x:Name="SourceFilter"
+                    Width="180"
+                    Height="32"
+                    SelectedIndex="0"
+                    VerticalAlignment="Center"
+                    SelectionChanged="SourceFilter_SelectionChanged">
+                    <ComboBoxItem x:Uid="OnlineWallpaperSourceFilterAll" Tag="all" />
+                    <ComboBoxItem x:Uid="OnlineWallpaperSourceFilterUnknown" Tag="0" />
+                    <ComboBoxItem x:Uid="OnlineWallpaperSourceFilterLeague" Tag="1" />
+                    <ComboBoxItem x:Uid="OnlineWallpaperSourceFilterBing" Tag="2" />
+                    <ComboBoxItem x:Uid="OnlineWallpaperSourceFilterTFT" Tag="4" />
+                    <ComboBoxItem x:Uid="OnlineWallpaperSourceFilterDoraemon" Tag="5" />
+                    <ComboBoxItem x:Uid="OnlineWallpaperSourceFilterLeagueMobile" Tag="6" />
+                    <ComboBoxItem x:Uid="OnlineWallpaperSourceFilterNaraka" Tag="7" />
+                    <ComboBoxItem x:Uid="OnlineWallpaperSourceFilterTianya" Tag="8" />
+                    <ComboBoxItem x:Uid="OnlineWallpaperSourceFilterGenshin" Tag="9" />
+                    <ComboBoxItem x:Uid="OnlineWallpaperSourceFilterOnmyoji" Tag="10" />
+                    <ComboBoxItem x:Uid="OnlineWallpaperSourceFilterDNF" Tag="11" />
+                    <ComboBoxItem x:Uid="OnlineWallpaperSourceFilterDNFMobile" Tag="12" />
+                    <ComboBoxItem x:Uid="OnlineWallpaperSourceFilterFantasyWestward" Tag="13" />
+                    <ComboBoxItem x:Uid="OnlineWallpaperSourceFilterHonorOfKings" Tag="14" />
+                    <ComboBoxItem x:Uid="OnlineWallpaperSourceFilterSpotlight" Tag="15" />
+                    <ComboBoxItem x:Uid="OnlineWallpaperSourceFilterTFTMobile" Tag="16" />
+                </ComboBox>
+                <ComboBox
+                    x:Name="TypeFilter"
+                    Width="120"
+                    Height="32"
+                    SelectedIndex="0"
+                    VerticalAlignment="Center"
+                    SelectionChanged="TypeFilter_SelectionChanged">
+                    <ComboBoxItem x:Uid="OnlineWallpaperFilterAll" Tag="all" />
+                    <ComboBoxItem x:Uid="OnlineWallpaperFilterImages" Tag="1" />
+                    <ComboBoxItem x:Uid="OnlineWallpaperFilterVideos" Tag="2" />
+                </ComboBox>
+                <Button
+                    x:Uid="OnlineWallpaperClearFilters"
+                    x:Name="ClearFiltersButton"
+                    Height="32"
+                    VerticalAlignment="Center"
+                    Visibility="{Binding HasActiveFilters, Converter={StaticResource VisibilityConverter}}"
+                    Click="ClearFiltersButton_Click" />
+                <Button
+                    x:Uid="FavoritesSignIn"
+                    Command="{Binding SignInCommand}"
+                    Visibility="{Binding ShowAccountAction, Converter={StaticResource VisibilityConverter}}" />
+                <Button
+                    x:Uid="OnlineWallpaperRefreshAction"
+                    x:Name="RefreshButton"
+                    Width="32"
+                    Height="32"
+                    Padding="0"
+                    VerticalAlignment="Center"
+                    Click="RefreshButton_Click">
+                    <FontIcon FontSize="16" Glyph="&#xE72C;" />
+                </Button>
+            </StackPanel>
         </Grid>
         <GridView
             x:Name="FavoritesGrid"
@@ -52,7 +114,7 @@
             Margin="5"
             IsItemClickEnabled="True"
             ItemClick="FavoritesGrid_ItemClick"
-            ItemsSource="{Binding Favorites}"
+            ItemsSource="{Binding FilteredFavorites}"
             ScrollViewer.HorizontalScrollMode="Disabled"
             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
             SelectionMode="None"
@@ -81,6 +143,8 @@
             <GridView.ItemContainerStyle>
                 <Style TargetType="GridViewItem">
                     <Setter Property="Margin" Value="5,5,5,5" />
+                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                    <Setter Property="VerticalContentAlignment" Value="Stretch" />
                     <Setter Property="Template">
                         <Setter.Value>
                             <ControlTemplate TargetType="GridViewItem">

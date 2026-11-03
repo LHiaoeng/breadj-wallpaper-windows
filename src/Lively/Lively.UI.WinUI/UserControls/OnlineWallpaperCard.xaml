@@ -12,6 +12,8 @@
     xmlns:ui="using:CommunityToolkit.WinUI"
     DataContextChanged="Card_DataContextChanged"
     Loaded="Card_Loaded"
+    HorizontalAlignment="Stretch"
+    VerticalAlignment="Stretch"
     Unloaded="Card_Unloaded"
     mc:Ignorable="d">
     <UserControl.Resources>
@@ -26,10 +28,10 @@
         x:Name="CardRoot"
         Width="272"
         Height="153"
-        ui:VisualExtensions.NormalizedCenterPoint="0.5"
         CornerRadius="5"
         HorizontalAlignment="Stretch"
         VerticalAlignment="Stretch"
+        ui:VisualExtensions.NormalizedCenterPoint="0.5"
         AutomationProperties.Name="{Binding Title}"
         ContextRequested="Card_ContextRequested">
         <Grid.ContextFlyout>
@@ -139,6 +141,13 @@
             Source="{Binding PosterImage}"
             Stretch="UniformToFill"
             Visibility="{Binding IsUnavailable, Converter={StaticResource VisibilityConverter}, ConverterParameter=Reverse}" />
+        <TextBlock
+            x:Uid="OnlineWallpaperCoverMissing"
+            Grid.RowSpan="2"
+            Grid.ColumnSpan="2"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            Visibility="{Binding IsCoverMissing, Converter={StaticResource VisibilityConverter}}" />
         <TextBlock
             x:Uid="FavoritesUnavailable"
             Grid.RowSpan="2"
