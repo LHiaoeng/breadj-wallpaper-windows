@@ -8,14 +8,11 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
-using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Navigation;
 using System;
-using System.Collections.Generic;
 using System.ComponentModel;
 using System.Threading.Tasks;
-using Windows.Media.Core;
-using Windows.Media.Playback;
+using Lively.UI.WinUI.UserControls;
 
 namespace Lively.UI.WinUI.Views.Pages
 {
@@ -25,7 +22,6 @@ namespace Lively.UI.WinUI.Views.Pages
         private readonly IDesktopCoreClient desktopCore;
         private readonly IResourceService resources;
         private readonly DispatcherTimer favoriteStatusTimer = new() { Interval = TimeSpan.FromSeconds(3) };
-        private readonly Dictionary<MediaPlayer, CardVideoState> cardVideoStates = new();
         private ScrollViewer wallpaperScrollViewer;
         private MainWindow mainWindow;
         private OnlineWallpaperPreviewWindow previewWindow;
@@ -58,8 +54,6 @@ namespace Lively.UI.WinUI.Views.Pages
         protected override void OnNavigatedFrom(NavigationEventArgs e)
         {
             favoriteStatusTimer.Stop();
-            foreach (var state in new List<CardVideoState>(cardVideoStates.Values))
-                StopCardVideo(state.Element);
             viewModel.OnNavigatedFrom();
             if (wallpaperScrollViewer != null)
                 wallpaperScrollViewer.ViewChanged -= WallpaperScrollViewer_ViewChanged;
@@ -170,43 +164,37 @@ namespace Lively.UI.WinUI.Views.Pages
             await viewModel.RetryLoadingAsync();
         }
 
-        private async void FavoriteButton_Click(object sender, RoutedEventArgs e)
+        private async void WallpaperCard_ActionRequested(object sender, OnlineWallpaperCardActionEventArgs e)
         {
-            if (sender is Button button && button.Tag is OnlineWallpaperItem item)
-                await ToggleFavoriteAsync(item);
-        }
-
-        private async void FavoriteMenuItem_Click(object sender, RoutedEventArgs e)
-        {
-            if (sender is MenuFlyoutItem menuItem && menuItem.Tag is OnlineWallpaperItem item)
-                await ToggleFavoriteAsync(item);
-        }
-
-        private Task ToggleFavoriteAsync(OnlineWallpaperItem item) => viewModel.ToggleFavoriteAsync(item);
-
-        private void MoreActionsButton_Click(object sender, RoutedEventArgs e)
-        {
-            if (sender is not Button button || button.DataContext is not OnlineWallpaperItem { IsDownloading: false })
-                return;
-            for (var parent = VisualTreeHelper.GetParent(button); parent != null; parent = VisualTreeHelper.GetParent(parent))
+            switch (e.Action)
             {
-                if (parent is UIElement element && element.ContextFlyout is { } flyout)
-                {
-                    flyout.ShowAt(button);
-                    return;
-                }
+                case OnlineWallpaperCardAction.Favorite:
+                    await viewModel.ToggleFavoriteAsync(e.Item);
+                    break;
+                case OnlineWallpaperCardAction.Download:
+                    await viewModel.DownloadCommand.ExecuteAsync(e.Item);
+                    break;
+                case OnlineWallpaperCardAction.CancelDownload:
+                    viewModel.CancelDownloadItemCommand.Execute(e.Item);
+                    break;
+                case OnlineWallpaperCardAction.SetWallpaper:
+                    await viewModel.SetDownloadedWallpaperAsync(e.Item);
+                    break;
+                case OnlineWallpaperCardAction.Preview:
+                    await OpenPreviewAsync(e.Item);
+                    break;
+                case OnlineWallpaperCardAction.About:
+                    await WallpaperAboutDialog.ShowAsync(XamlRoot, e.Item, resources);
+                    break;
+                case OnlineWallpaperCardAction.ShowOnDisk:
+                    await viewModel.ShowOnDiskAsync(e.Item);
+                    break;
             }
         }
 
         private async void WallpaperGrid_ItemClick(object sender, ItemClickEventArgs e)
         {
             if (e.ClickedItem is OnlineWallpaperItem item)
-                await OpenPreviewAsync(item);
-        }
-
-        private async void PreviewMenuItem_Click(object sender, RoutedEventArgs e)
-        {
-            if (sender is MenuFlyoutItem menuItem && menuItem.Tag is OnlineWallpaperItem item)
                 await OpenPreviewAsync(item);
         }
 
@@ -224,124 +212,6 @@ namespace Lively.UI.WinUI.Views.Pages
 
             previewWindow = new OnlineWallpaperPreviewWindow(item, resources);
             previewWindow.Activate();
-        }
-
-        private async void SetWallpaperMenuItem_Click(object sender, RoutedEventArgs e)
-        {
-            if (sender is MenuFlyoutItem menuItem && menuItem.Tag is OnlineWallpaperItem item)
-                await viewModel.SetDownloadedWallpaperAsync(item);
-        }
-
-        private void Card_ContextRequested(object sender, ContextRequestedEventArgs e)
-        {
-            if (sender is FrameworkElement { DataContext: OnlineWallpaperItem { IsDownloading: true } })
-                e.Handled = true;
-        }
-
-        private async void AboutMenuItem_Click(object sender, RoutedEventArgs e)
-        {
-            if (sender is MenuFlyoutItem menuItem && menuItem.Tag is OnlineWallpaperItem item)
-                await WallpaperAboutDialog.ShowAsync(XamlRoot, item, resources);
-        }
-
-        private async void ShowOnDiskMenuItem_Click(object sender, RoutedEventArgs e)
-        {
-            if (sender is MenuFlyoutItem menuItem && menuItem.Tag is OnlineWallpaperItem item)
-                await viewModel.ShowOnDiskAsync(item);
-        }
-
-        private void CoverImage_ImageFailed(object sender, ExceptionRoutedEventArgs e)
-        {
-            if (sender is Image image && image.DataContext is OnlineWallpaperItem item)
-                item.TryNextPoster();
-        }
-
-        private void CardVideo_Loaded(object sender, RoutedEventArgs e)
-        {
-            if (sender is not MediaPlayerElement element || element.Tag is CardVideoState ||
-                element.DataContext is not OnlineWallpaperItem { IsVideo: true, IsUnavailable: false, HasMediaCandidates: true } item ||
-                VisualTreeHelper.GetParent(element) is not Grid card || card.FindName("CardCover") is not Image cover)
-                return;
-
-            var player = new MediaPlayer { AutoPlay = false, IsMuted = true, IsLoopingEnabled = true };
-            var state = new CardVideoState(element, cover, item, player);
-            element.Tag = state;
-            element.SetMediaPlayer(player);
-            cardVideoStates.Add(player, state);
-            player.MediaOpened += CardVideo_MediaOpened;
-            player.MediaFailed += CardVideo_MediaFailed;
-            PlayCardVideoCandidate(state);
-        }
-
-        private void CardVideo_Unloaded(object sender, RoutedEventArgs e)
-        {
-            if (sender is MediaPlayerElement element)
-                StopCardVideo(element);
-        }
-
-        private void CardVideo_DataContextChanged(FrameworkElement sender, DataContextChangedEventArgs e)
-        {
-            if (sender is not MediaPlayerElement element || element.Tag is not CardVideoState state ||
-                ReferenceEquals(state.Item, element.DataContext))
-                return;
-
-            StopCardVideo(element);
-            if (element.IsLoaded)
-                CardVideo_Loaded(element, null);
-        }
-
-        private void CardVideo_MediaOpened(MediaPlayer sender, object args)
-        {
-            DispatcherQueue.TryEnqueue(() =>
-            {
-                if (cardVideoStates.TryGetValue(sender, out var state))
-                {
-                    state.Cover.Visibility = Visibility.Collapsed;
-                    state.Element.Visibility = Visibility.Visible;
-                }
-            });
-        }
-
-        private void CardVideo_MediaFailed(MediaPlayer sender, MediaPlayerFailedEventArgs args)
-        {
-            DispatcherQueue.TryEnqueue(() =>
-            {
-                if (!cardVideoStates.TryGetValue(sender, out var state))
-                    return;
-
-                state.Cover.Visibility = Visibility.Visible;
-                state.Element.Visibility = Visibility.Collapsed;
-                if (++state.CandidateIndex < state.Item.MediaCandidates.Count)
-                    PlayCardVideoCandidate(state);
-                else
-                {
-                    sender.Pause();
-                    sender.Source = null;
-                }
-            });
-        }
-
-        private static void PlayCardVideoCandidate(CardVideoState state)
-        {
-            state.Player.Source = MediaSource.CreateFromUri(state.Item.MediaCandidates[state.CandidateIndex]);
-            state.Player.Play();
-        }
-
-        private void StopCardVideo(MediaPlayerElement element)
-        {
-            if (element.Tag is not CardVideoState state)
-                return;
-
-            element.Tag = null;
-            cardVideoStates.Remove(state.Player);
-            state.Player.MediaOpened -= CardVideo_MediaOpened;
-            state.Player.MediaFailed -= CardVideo_MediaFailed;
-            state.Player.Pause();
-            state.Player.Source = null;
-            element.SetMediaPlayer(null);
-            element.Visibility = Visibility.Collapsed;
-            state.Cover.Visibility = Visibility.Visible;
-            state.Player.Dispose();
         }
 
         private void WallpaperGrid_SizeChanged(object sender, SizeChangedEventArgs e)
@@ -411,13 +281,5 @@ namespace Lively.UI.WinUI.Views.Pages
             wallpaperScrollViewer?.ChangeView(null, 0, null);
         }
 
-        private sealed class CardVideoState(MediaPlayerElement element, Image cover, OnlineWallpaperItem item, MediaPlayer player)
-        {
-            public MediaPlayerElement Element { get; } = element;
-            public Image Cover { get; } = cover;
-            public OnlineWallpaperItem Item { get; } = item;
-            public MediaPlayer Player { get; } = player;
-            public int CandidateIndex { get; set; }
-        }
     }
 }

@@ -49,6 +49,12 @@ namespace Lively.UI.Shared.ViewModels
             this.libraryViewModel = libraryViewModel;
             this.onlineWallpaperViewModel = onlineWallpaperViewModel;
             libraryViewModel.OnlineWallpaperDeleted += LibraryViewModel_OnlineWallpaperDeleted;
+            Favorites.CollectionChanged += (_, _) =>
+            {
+                OnPropertyChanged(nameof(HasPageStatus));
+                OnPropertyChanged(nameof(PageStatusMessage));
+                OnPropertyChanged(nameof(EndOfListMessage));
+            };
             StatusText = resources.GetString("FavoritesLoading");
             observedSessionGeneration = accountService.SessionGeneration;
             observedUsername = accountService.Username;
@@ -67,23 +73,34 @@ namespace Lively.UI.Shared.ViewModels
         }
 
         [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasPageStatus))]
+        [NotifyPropertyChangedFor(nameof(PageStatusMessage))]
         [NotifyPropertyChangedFor(nameof(CanLoadMore))]
         [NotifyPropertyChangedFor(nameof(CanRetry))]
+        [NotifyPropertyChangedFor(nameof(EndOfListMessage))]
         private bool isLoading;
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(CanLoadMore))]
+        [NotifyPropertyChangedFor(nameof(EndOfListMessage))]
         private bool hasMore;
 
         [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasPageStatus))]
         [NotifyPropertyChangedFor(nameof(CanLoadMore))]
         [NotifyPropertyChangedFor(nameof(CanRetry))]
+        [NotifyPropertyChangedFor(nameof(EndOfListMessage))]
         private bool hasLoadError;
 
         [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasPageStatus))]
+        [NotifyPropertyChangedFor(nameof(PageStatusMessage))]
+        [NotifyPropertyChangedFor(nameof(EndOfListMessage))]
         private string statusText;
 
         [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasPageStatus))]
+        [NotifyPropertyChangedFor(nameof(PageStatusMessage))]
         private string favoriteStatusText;
 
         [ObservableProperty]
@@ -94,6 +111,14 @@ namespace Lively.UI.Shared.ViewModels
 
         public bool CanLoadMore => HasMore && !IsLoading && !HasLoadError;
         public bool CanRetry => HasLoadError && !IsLoading;
+        public bool HasPageStatus => IsLoading || HasLoadError || (!IsNoMoreStatus && !string.IsNullOrWhiteSpace(StatusText)) ||
+            (IsNoMoreStatus && Favorites.Count == 0) || !string.IsNullOrWhiteSpace(FavoriteStatusText);
+        public string PageStatusMessage => IsLoading ? resources.GetString("FavoritesLoading") :
+            !string.IsNullOrWhiteSpace(FavoriteStatusText) ? FavoriteStatusText :
+            IsNoMoreStatus ? (Favorites.Count == 0 ? resources.GetString("FavoritesEmpty") : string.Empty) : StatusText;
+        public string EndOfListMessage => IsEndOfList ? resources.GetString("FavoritesNoMore") : null;
+        private bool IsNoMoreStatus => StatusText == resources.GetString("FavoritesNoMore");
+        private bool IsEndOfList => !IsLoading && !HasLoadError && !HasMore && Favorites.Count > 0 && IsNoMoreStatus;
 
         [RelayCommand]
         private void SignIn() => navigator.OpenAccount();

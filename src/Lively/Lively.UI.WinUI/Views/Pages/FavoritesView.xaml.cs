@@ -4,10 +4,12 @@ using Lively.Grpc.Client;
 using Lively.UI.Shared.ViewModels;
 using Lively.UI.WinUI.Helpers;
 using Lively.UI.WinUI.Views;
+using Lively.UI.WinUI.UserControls;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Navigation;
+using System.Threading.Tasks;
 
 namespace Lively.UI.WinUI.Views.Pages
 {
@@ -63,33 +65,44 @@ namespace Lively.UI.WinUI.Views.Pages
             ResetScrollPosition();
         }
 
-        private async void RemoveFavoriteButton_Click(object sender, RoutedEventArgs e)
+        private async void WallpaperCard_ActionRequested(object sender, OnlineWallpaperCardActionEventArgs e)
         {
-            if (sender is Button button && button.Tag is OnlineWallpaperItem item)
-                await viewModel.RemoveFavoriteAsync(item);
-        }
-
-        private async void DownloadButton_Click(object sender, RoutedEventArgs e)
-        {
-            if (sender is Button button && button.Tag is OnlineWallpaperItem item)
-                await viewModel.DownloadItemAsync(item);
-        }
-
-        private void CancelDownloadButton_Click(object sender, RoutedEventArgs e)
-        {
-            if (sender is Button button && button.Tag is OnlineWallpaperItem item)
-                viewModel.CancelDownloadItem(item);
-        }
-
-        private async void SetWallpaperButton_Click(object sender, RoutedEventArgs e)
-        {
-            if (sender is Button button && button.Tag is OnlineWallpaperItem item)
-                await viewModel.SetDownloadedWallpaperAsync(item);
+            switch (e.Action)
+            {
+                case OnlineWallpaperCardAction.Favorite:
+                    await viewModel.RemoveFavoriteAsync(e.Item);
+                    break;
+                case OnlineWallpaperCardAction.Download:
+                    await viewModel.DownloadItemAsync(e.Item);
+                    break;
+                case OnlineWallpaperCardAction.CancelDownload:
+                    viewModel.CancelDownloadItem(e.Item);
+                    break;
+                case OnlineWallpaperCardAction.SetWallpaper:
+                    await viewModel.SetDownloadedWallpaperAsync(e.Item);
+                    break;
+                case OnlineWallpaperCardAction.Preview:
+                    await OpenPreviewAsync(e.Item);
+                    break;
+                case OnlineWallpaperCardAction.About:
+                    await WallpaperAboutDialog.ShowAsync(XamlRoot, e.Item, resources);
+                    break;
+                case OnlineWallpaperCardAction.ShowOnDisk:
+                    await viewModel.ShowOnDiskAsync(e.Item);
+                    break;
+            }
         }
 
         private async void FavoritesGrid_ItemClick(object sender, ItemClickEventArgs e)
         {
-            if (e.ClickedItem is not OnlineWallpaperItem item || !item.CanPreview)
+            if (e.ClickedItem is not OnlineWallpaperItem item)
+                return;
+            await OpenPreviewAsync(item);
+        }
+
+        private async Task OpenPreviewAsync(OnlineWallpaperItem item)
+        {
+            if (!item.CanPreview)
                 return;
             if (item.IsDownloaded)
             {
@@ -100,24 +113,6 @@ namespace Lively.UI.WinUI.Views.Pages
             previewWindow?.Close();
             previewWindow = new OnlineWallpaperPreviewWindow(item, resources);
             previewWindow.Activate();
-        }
-
-        private async void AboutMenuItem_Click(object sender, RoutedEventArgs e)
-        {
-            if (sender is MenuFlyoutItem menuItem && menuItem.Tag is OnlineWallpaperItem item)
-                await WallpaperAboutDialog.ShowAsync(XamlRoot, item, resources);
-        }
-
-        private async void ShowOnDiskMenuItem_Click(object sender, RoutedEventArgs e)
-        {
-            if (sender is MenuFlyoutItem menuItem && menuItem.Tag is OnlineWallpaperItem item)
-                await viewModel.ShowOnDiskAsync(item);
-        }
-
-        private void CoverImage_ImageFailed(object sender, ExceptionRoutedEventArgs e)
-        {
-            if (sender is Image image && image.DataContext is OnlineWallpaperItem item)
-                item.TryNextPoster();
         }
 
         private void FavoritesGrid_SizeChanged(object sender, SizeChangedEventArgs e)
@@ -149,5 +144,6 @@ namespace Lively.UI.WinUI.Views.Pages
         {
             favoritesScrollViewer?.ChangeView(null, 0, null);
         }
+
     }
 }

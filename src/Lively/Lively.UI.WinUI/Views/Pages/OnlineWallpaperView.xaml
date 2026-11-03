@@ -9,7 +9,9 @@
     xmlns:interactivity="using:Microsoft.Xaml.Interactivity"
     xmlns:media="using:CommunityToolkit.WinUI.Media"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:toolkitConverters="using:CommunityToolkit.WinUI.Converters"
     xmlns:ui="using:CommunityToolkit.WinUI"
+    xmlns:userControls="using:Lively.UI.WinUI.UserControls"
     x:Name="rootPage"
     NavigationCacheMode="Enabled"
     Background="{ThemeResource ApplicationPageBackgroundThemeBrush}"
@@ -17,6 +19,7 @@
     <Page.Resources>
         <customconverters:BooleanToVisibilityConverter x:Key="VisibilityConverter" />
         <customconverters:FloatToBoolConverter x:Key="ProgressRingIsIndeterminateConverter" />
+        <toolkitConverters:StringVisibilityConverter x:Key="StringVisibilityConverter" />
         <LinearGradientBrush x:Key="GridGradientBrush" StartPoint="0.5,0.25" EndPoint="0.5,1">
             <GradientStop Offset="0" Color="#00000000" />
             <GradientStop Offset="1" Color="{ThemeResource SystemAltHighColor}" />
@@ -125,230 +128,9 @@
             SizeChanged="WallpaperGrid_SizeChanged">
             <GridView.ItemTemplate>
                 <DataTemplate>
-                    <Grid
-                        Width="272"
-                        Height="153"
-                        ui:VisualExtensions.NormalizedCenterPoint="0.5"
-                        CornerRadius="5"
-                        HorizontalAlignment="Stretch"
-                        VerticalAlignment="Stretch"
-                        AutomationProperties.Name="{Binding Title}"
-                        ContextRequested="Card_ContextRequested">
-                        <Grid.ContextFlyout>
-                            <MenuFlyout>
-                                <MenuFlyoutItem
-                                    x:Uid="AboutMenu"
-                                    Tag="{Binding}"
-                                    Visibility="{Binding HasAboutInformation, Converter={StaticResource VisibilityConverter}}"
-                                    Click="AboutMenuItem_Click">
-                                    <MenuFlyoutItem.Icon>
-                                        <FontIcon Glyph="&#xE946;" />
-                                    </MenuFlyoutItem.Icon>
-                                </MenuFlyoutItem>
-                                <MenuFlyoutItem
-                                    x:Uid="SetWallpaper"
-                                    Tag="{Binding}"
-                                    Visibility="{Binding CanSetWallpaper, Converter={StaticResource VisibilityConverter}}"
-                                    Click="SetWallpaperMenuItem_Click">
-                                    <MenuFlyoutItem.Icon>
-                                        <FontIcon Glyph="&#xE73E;" />
-                                    </MenuFlyoutItem.Icon>
-                                </MenuFlyoutItem>
-                                <MenuFlyoutItem
-                                    x:Uid="OnlineWallpaperDownloadMenu"
-                                    Command="{Binding DataContext.DownloadCommand, ElementName=rootPage}"
-                                    CommandParameter="{Binding}"
-                                    Visibility="{Binding CanDownload, Converter={StaticResource VisibilityConverter}}">
-                                    <MenuFlyoutItem.Icon>
-                                        <FontIcon Glyph="&#xE896;" />
-                                    </MenuFlyoutItem.Icon>
-                                </MenuFlyoutItem>
-                                <MenuFlyoutItem
-                                    x:Uid="PreviewWallpaper"
-                                    Tag="{Binding}"
-                                    Visibility="{Binding CanPreview, Converter={StaticResource VisibilityConverter}}"
-                                    Click="PreviewMenuItem_Click">
-                                    <MenuFlyoutItem.Icon>
-                                        <FontIcon Glyph="&#xE890;" />
-                                    </MenuFlyoutItem.Icon>
-                                </MenuFlyoutItem>
-                                <MenuFlyoutItem
-                                    x:Uid="ShowOnDisk"
-                                    Tag="{Binding}"
-                                    Visibility="{Binding CanShowOnDisk, Converter={StaticResource VisibilityConverter}}"
-                                    Click="ShowOnDiskMenuItem_Click">
-                                    <MenuFlyoutItem.Icon>
-                                        <FontIcon Glyph="&#xED25;" />
-                                    </MenuFlyoutItem.Icon>
-                                </MenuFlyoutItem>
-                                <MenuFlyoutItem
-                                    x:Uid="OnlineWallpaperDownloadedBadge"
-                                    IsEnabled="False"
-                                    Visibility="{Binding IsDownloaded, Converter={StaticResource VisibilityConverter}}">
-                                    <MenuFlyoutItem.Icon>
-                                        <FontIcon Glyph="&#xE73E;" />
-                                    </MenuFlyoutItem.Icon>
-                                </MenuFlyoutItem>
-                                <MenuFlyoutItem
-                                    Text="{Binding FavoriteButtonText}"
-                                    Tag="{Binding}"
-                                    AutomationProperties.Name="{Binding FavoriteButtonText}"
-                                    Visibility="{Binding CanChangeFavorite, Converter={StaticResource VisibilityConverter}}"
-                                    Click="FavoriteMenuItem_Click">
-                                    <MenuFlyoutItem.Icon>
-                                        <FontIcon Glyph="&#xEB51;" />
-                                    </MenuFlyoutItem.Icon>
-                                </MenuFlyoutItem>
-                            </MenuFlyout>
-                        </Grid.ContextFlyout>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="*" />
-                            <RowDefinition Height="60" />
-                        </Grid.RowDefinitions>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="45" />
-                        </Grid.ColumnDefinitions>
-                        <animations:Explicit.Animations>
-                            <animations:AnimationSet x:Name="ScaleAnimationEnter">
-                                <animations:ScaleAnimation From="1" To="1.05" Duration="0:0:0.5" />
-                            </animations:AnimationSet>
-                            <animations:AnimationSet x:Name="ScaleAnimationExit">
-                                <animations:ScaleAnimation From="1.05" To="1" Duration="0:0:0.5" />
-                            </animations:AnimationSet>
-                            <animations:AnimationSet x:Name="ScaleAnimationPress">
-                                <animations:ScaleAnimation From="1.05" To="1.025" Duration="0:0:0.5" />
-                                <animations:ScaleAnimation From="1.025" To="1.05" Duration="0:0:0.5" />
-                            </animations:AnimationSet>
-                        </animations:Explicit.Animations>
-                        <interactivity:Interaction.Behaviors>
-                            <interactivity:EventTriggerBehavior EventName="PointerEntered">
-                                <behaviors:StartAnimationAction Animation="{Binding ElementName=ScaleAnimationEnter}" />
-                            </interactivity:EventTriggerBehavior>
-                            <interactivity:EventTriggerBehavior EventName="PointerExited">
-                                <behaviors:StartAnimationAction Animation="{Binding ElementName=ScaleAnimationExit}" />
-                            </interactivity:EventTriggerBehavior>
-                            <interactivity:EventTriggerBehavior EventName="PointerPressed">
-                                <behaviors:StartAnimationAction Animation="{Binding ElementName=ScaleAnimationPress}" />
-                            </interactivity:EventTriggerBehavior>
-                        </interactivity:Interaction.Behaviors>
-                        <Border Grid.RowSpan="2" Grid.ColumnSpan="2" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" CornerRadius="5" />
-                        <Image
-                            x:Name="CardCover"
-                            Grid.RowSpan="2"
-                            Grid.ColumnSpan="2"
-                            ImageFailed="CoverImage_ImageFailed"
-                            Source="{Binding PosterImage}"
-                            Stretch="UniformToFill" />
-                        <TextBlock
-                            x:Uid="OnlineWallpaperCoverMissing"
-                            Grid.RowSpan="2"
-                            Grid.ColumnSpan="2"
-                            HorizontalAlignment="Center"
-                            VerticalAlignment="Center"
-                            Visibility="{Binding IsCoverMissing, Converter={StaticResource VisibilityConverter}}" />
-                        <MediaPlayerElement
-                            x:Name="CardVideo"
-                            Grid.RowSpan="2"
-                            Grid.ColumnSpan="2"
-                            AreTransportControlsEnabled="False"
-                            AutoPlay="False"
-                            Background="Transparent"
-                            DataContextChanged="CardVideo_DataContextChanged"
-                            IsHitTestVisible="False"
-                            Loaded="CardVideo_Loaded"
-                            Stretch="UniformToFill"
-                            Unloaded="CardVideo_Unloaded"
-                            Visibility="Collapsed" />
-                        <Rectangle Grid.RowSpan="2" Grid.ColumnSpan="2" Fill="{StaticResource GridGradientBrush}" IsHitTestVisible="False" />
-                        <Grid Grid.RowSpan="2" Grid.ColumnSpan="2" Visibility="{Binding IsDownloading, Converter={StaticResource VisibilityConverter}}" IsHitTestVisible="False">
-                            <Border>
-                                <Border.Background>
-                                    <media:BackdropBlurBrush Amount="3" />
-                                </Border.Background>
-                            </Border>
-                        </Grid>
-                        <Border
-                            Grid.ColumnSpan="2"
-                            HorizontalAlignment="Left"
-                            VerticalAlignment="Top"
-                            Margin="8"
-                            MaxWidth="220"
-                            Padding="6"
-                            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                            BorderThickness="1"
-                            CornerRadius="4"
-                            Visibility="{Binding HasStatusText, Converter={StaticResource VisibilityConverter}}"
-                            IsHitTestVisible="False">
-                            <StackPanel Spacing="2">
-                                <TextBlock Foreground="{ThemeResource TextFillColorPrimaryBrush}" Text="{Binding DownloadStatusText}" TextWrapping="WrapWholeWords" />
-                                <TextBlock Foreground="{ThemeResource SystemControlPageTextBaseMediumBrush}" Style="{ThemeResource CaptionTextBlockStyle}" Text="{Binding DownloadingProgressText}" Visibility="{Binding HasDownloadProgress, Converter={StaticResource VisibilityConverter}}" />
-                            </StackPanel>
-                        </Border>
-                        <Button
-                            Tag="{Binding}"
-                            Grid.Column="1"
-                            HorizontalAlignment="Right"
-                            VerticalAlignment="Top"
-                            Margin="0,8,8,0"
-                            Padding="0"
-                            Width="32"
-                            Height="32"
-                            Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
-                            IsEnabled="{Binding CanChangeFavorite}"
-                            AutomationProperties.Name="{Binding FavoriteButtonText}"
-                            ToolTipService.ToolTip="{Binding FavoriteButtonText}"
-                            Click="FavoriteButton_Click">
-                            <Grid>
-                                <FontIcon FontSize="16" Glyph="&#xEB51;" Visibility="{Binding IsFavorite, Converter={StaticResource VisibilityConverter}, ConverterParameter=Reverse}" />
-                                <FontIcon FontSize="16" Foreground="Red" Glyph="&#xEB52;" Visibility="{Binding IsFavorite, Converter={StaticResource VisibilityConverter}}" />
-                            </Grid>
-                        </Button>
-                        <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Padding="7" Orientation="Vertical" IsHitTestVisible="False">
-                            <TextBlock
-                                Margin="0,0,30,0"
-                                MaxLines="1"
-                                Style="{ThemeResource BodyTextBlockStyle}"
-                                Text="{Binding Title}" />
-                            <TextBlock
-                                Margin="0,0,30,0"
-                                Foreground="{ThemeResource SystemControlPageTextBaseMediumBrush}"
-                                MaxLines="2"
-                                Style="{ThemeResource CaptionTextBlockStyle}"
-                                Text="{Binding Description}" />
-                        </StackPanel>
-                        <Grid Grid.Row="1" Grid.Column="1">
-                            <Button
-                                x:Uid="OnlineWallpaperMoreActions"
-                                VerticalAlignment="Stretch"
-                                Background="Transparent"
-                                BorderBrush="Transparent"
-                                Click="MoreActionsButton_Click"
-                                Visibility="{Binding IsDownloading, Converter={StaticResource VisibilityConverter}, ConverterParameter=Reverse}">
-                                <FontIcon Glyph="&#xE10C;" />
-                            </Button>
-                            <Button
-                                VerticalAlignment="Stretch"
-                                Background="Transparent"
-                                BorderBrush="Transparent"
-                                AutomationProperties.Name="{Binding CancelDownloadButtonText}"
-                                Command="{Binding DataContext.CancelDownloadItemCommand, ElementName=rootPage}"
-                                CommandParameter="{Binding}"
-                                Visibility="{Binding IsDownloading, Converter={StaticResource VisibilityConverter}}">
-                                <Grid>
-                                <ProgressRing
-                                    Width="22"
-                                    Height="22"
-                                    Foreground="{ThemeResource TextFillColorPrimaryBrush}"
-                                    IsActive="{Binding IsDownloading}"
-                                    IsIndeterminate="{Binding DownloadingProgress, Converter={StaticResource ProgressRingIsIndeterminateConverter}}"
-                                    Value="{Binding DownloadingProgress}" />
-                                <FontIcon HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="8" Glyph="&#xE978;" />
-                                </Grid>
-                            </Button>
-                        </Grid>
-                    </Grid>
+                    <userControls:OnlineWallpaperCard
+                        DataContext="{Binding}"
+                        ActionRequested="WallpaperCard_ActionRequested" />
                 </DataTemplate>
             </GridView.ItemTemplate>
             <GridView.ItemsPanel>
@@ -356,6 +138,15 @@
                     <ItemsWrapGrid Orientation="Horizontal" />
                 </ItemsPanelTemplate>
             </GridView.ItemsPanel>
+            <GridView.Footer>
+                <TextBlock
+                    HorizontalAlignment="Center"
+                    Margin="8,12,8,20"
+                    Foreground="{ThemeResource SystemControlPageTextBaseMediumBrush}"
+                    Style="{ThemeResource CaptionTextBlockStyle}"
+                    Text="{Binding EndOfListMessage}"
+                    Visibility="{Binding EndOfListMessage, Converter={StaticResource StringVisibilityConverter}}" />
+            </GridView.Footer>
             <GridView.ItemContainerStyle>
                 <Style TargetType="GridViewItem">
                     <Setter Property="Margin" Value="5,5,5,5" />

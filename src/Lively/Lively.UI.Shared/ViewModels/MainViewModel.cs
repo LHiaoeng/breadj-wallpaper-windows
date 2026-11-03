@@ -591,7 +591,7 @@ namespace Lively.UI.Shared.ViewModels
             return [
                 new() { Name = GetPageName(ContentPageType.library), Glyph = "\uE8A9", PageType = ContentPageType.library},
                 new() { Name = GetPageName(ContentPageType.onlineWallpapers), Glyph = "\uE774", PageType = ContentPageType.onlineWallpapers },
-                new() { Name = GetPageName(ContentPageType.favoriteWallpapers), Glyph = "\uE734", PageType = ContentPageType.favoriteWallpapers },
+                new() { Name = GetPageName(ContentPageType.favoriteWallpapers), Glyph = "\uE006", PageType = ContentPageType.favoriteWallpapers },
                 new()
                 {
                     Name = GetPageName(ContentPageType.appupdate),
