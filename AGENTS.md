@@ -57,3 +57,7 @@ Git 提交标题使用简体中文，按 [Git Emoji 指南](https://www.ballcat.
 ### Domain docs
 
 采用 single-context 布局；探索代码前，阅读 `docs/agents/domain.md`。
+
+### WinUI 界面
+
+设计、修改或审查 `Lively.UI.WinUI/` 中的界面时，先阅读 `docs/design/windows-ui-guidelines.md`，并按其中的控件依据、视觉检查和实机验收要求执行。
