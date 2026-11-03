@@ -172,9 +172,9 @@ namespace Lively.UI.Shared.ViewModels
             mediaCandidates.Clear();
             mediaCandidates.AddRange(GetHttpUris(record.UrlBackup, record.Url));
             posterCandidates.Clear();
-            posterCandidates.AddRange(GetHttpUris(record.PosterBackup, record.Poster));
-            if (posterCandidates.Count == 0 && IsImage)
-                posterCandidates.AddRange(mediaCandidates);
+            posterCandidates.AddRange(IsImage
+                ? GetHttpUris(record.UrlBackup, record.Url, record.PosterBackup, record.Poster)
+                : GetHttpUris(record.PosterBackup, record.Poster));
             posterIndex = 0;
             PosterImage = posterCandidates.Count > 0 ? new BitmapImage(posterCandidates[0]) : null;
 
