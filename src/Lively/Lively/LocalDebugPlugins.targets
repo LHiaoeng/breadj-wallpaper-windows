@@ -1,0 +1,42 @@
+<Project>
+  <Target
+    Name="StageLocalDebugWinUiPlugin"
+    AfterTargets="CopyFilesToOutputDirectory"
+    Condition="'$(_StageLocalDebugWinUiPlugin)' == 'true'">
+    <MSBuild
+      Projects="$(MSBuildThisFileDirectory)..\Lively.UI.WinUI\Lively.UI.WinUI.csproj"
+      Targets="GetLocalDebugPluginOutputDirectory"
+      Properties="Configuration=Debug;Platform=x64">
+      <Output TaskParameter="TargetOutputs" ItemName="_WinUiPluginOutputDirectory" />
+    </MSBuild>
+
+    <PropertyGroup>
+      <_WinUiPluginOutputDirectory>@(_WinUiPluginOutputDirectory)</_WinUiPluginOutputDirectory>
+      <_WinUiPluginTargetDirectory>$(TargetDir)Plugins\UI\</_WinUiPluginTargetDirectory>
+    </PropertyGroup>
+
+    <Error
+      Condition="'$(_WinUiPluginOutputDirectory)' == '' or !Exists('$(_WinUiPluginOutputDirectory)\Lively.UI.WinUI.exe')"
+      Text="The WinUI plugin output is missing. Build the solution with Debug/x64 before launching Lively." />
+
+    <RemoveDir Directories="$(_WinUiPluginTargetDirectory)" />
+    <MakeDir Directories="$(_WinUiPluginTargetDirectory)" />
+
+    <ItemGroup>
+      <_WinUiPluginFile Include="$(_WinUiPluginOutputDirectory)\**\*" />
+    </ItemGroup>
+
+    <Error Condition="'@(_WinUiPluginFile)' == ''" Text="The WinUI plugin output directory is empty." />
+
+    <Copy
+      SourceFiles="@(_WinUiPluginFile)"
+      DestinationFiles="@(_WinUiPluginFile-&gt;'$(_WinUiPluginTargetDirectory)%(RecursiveDir)%(Filename)%(Extension)')"
+      SkipUnchangedFiles="true" />
+
+    <Error
+      Condition="!Exists('$(_WinUiPluginTargetDirectory)Lively.UI.WinUI.exe')"
+      Text="The WinUI plugin was not staged into the Lively output directory." />
+
+    <Message Text="[PluginStage] WinUI plugin staged to '$(_WinUiPluginTargetDirectory)'." Importance="High" />
+  </Target>
+</Project>

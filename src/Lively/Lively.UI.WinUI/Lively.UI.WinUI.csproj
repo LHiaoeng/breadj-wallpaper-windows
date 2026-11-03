@@ -163,6 +163,12 @@
     <ProjectReference Include="..\Lively.Models\Lively.Models.csproj" />
     <ProjectReference Include="..\Lively.Gallery.Client\Lively.Gallery.Client.csproj" />
   </ItemGroup>
+
+  <Target Name="GetLocalDebugPluginOutputDirectory" Returns="@(_LocalDebugPluginOutputDirectory)">
+    <ItemGroup>
+      <_LocalDebugPluginOutputDirectory Include="$(TargetDir)" />
+    </ItemGroup>
+  </Target>
   <ItemGroup>
     <Page Update="Views\Pages\ControlPanel\ControlPanelView.xaml">
       <Generator>MSBuild:Compile</Generator>

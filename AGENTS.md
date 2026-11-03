@@ -22,7 +22,7 @@ msbuild src/Lively/Lively.sln /restore /p:RestorePackagesConfig=true /p:Configur
 
 第一条命令检查已安装的 SDK；第二条还原依赖并构建解决方案。构建发布版本时，将 `Debug` 改为 `Release`。
 
-本地调试时，打开解决方案，选择 **Debug / x64**，将 **Lively** 设为启动项目，按 **F5**。先将完整 WinUI 构建输出放入 `src/Lively/Lively/Plugins/UI/`，将 mpv 运行文件放入 `src/Lively/Lively/Plugins/Mpv/`，再重新构建核心项目。已验证的启动步骤与插件缺失排查见 `项目启动与问题排查.md`。
+本地调试时，打开解决方案，选择 **Debug / x64**，将 **Lively** 设为启动项目，按 **F5**。该配置会先构建 WinUI 项目，核心构建随后自动把完整 UI 运行输出暂存到核心 `bin` 目录的 `Plugins/UI/`；无需手动复制 UI 文件。确保 `src/Lively/Lively/Plugins/Mpv/` 已有 mpv 运行文件，核心现有内容规则会将其复制到输出目录。重新构建前关闭正在运行且占用输出 DLL 的 Lively 实例。启动与插件缺失排查见 `项目启动与问题排查.md`。
 
 ## 编码风格与命名规范
 
@@ -61,3 +61,5 @@ Git 提交标题使用简体中文，按 [Git Emoji 指南](https://www.ballcat.
 ### WinUI 界面
 
 设计、修改或审查 `Lively.UI.WinUI/` 中的界面时，先阅读 `docs/design/windows-ui-guidelines.md`，并按其中的控件依据、视觉检查和实机验收要求执行。
+
+每次 WinUI 界面改动交给人工测试前，统一使用上述 Visual Studio **Debug / x64 → Lively → F5** 流程。核心项目的 build-only 项目引用会构建 UI；`LocalDebugPlugins.targets` 在核心输出复制后暂存完整 UI 运行目录，并在构建日志中输出 `[PluginStage]`。确认暂存目录有 `Lively.UI.WinUI.exe`，并用 SHA-256 核对 `Lively.UI.WinUI.dll` 与 WinUI 构建输出一致。交付时报告构建结果、核心输出中的插件位置、F5 步骤和未实际检查的视觉场景。用户明确要求只审查代码或不准备运行版本时，可跳过人工测试构建。

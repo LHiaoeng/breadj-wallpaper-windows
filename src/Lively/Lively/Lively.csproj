@@ -13,6 +13,10 @@
     <CETCompat>false</CETCompat>
   </PropertyGroup>
 
+  <PropertyGroup Condition="'$(Configuration)' == 'Debug' and ('$(SolutionPlatform)' == 'x64' or '$(Platform)' == 'x64')">
+    <_StageLocalDebugWinUiPlugin>true</_StageLocalDebugWinUiPlugin>
+  </PropertyGroup>
+
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|AnyCPU'">
     <DocumentationFile></DocumentationFile>
   </PropertyGroup>
@@ -69,6 +73,15 @@
     <ProjectReference Include="..\Lively.Models\Lively.Models.csproj" />
   </ItemGroup>
 
+  <ItemGroup Condition="'$(_StageLocalDebugWinUiPlugin)' == 'true'">
+    <!-- This is a separate app plugin; build it without linking across Windows TFMs. -->
+    <ProjectReference Include="..\Lively.UI.WinUI\Lively.UI.WinUI.csproj">
+      <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
+      <SetConfiguration>Configuration=Debug;Platform=x64</SetConfiguration>
+      <SkipGetTargetFrameworkProperties>true</SkipGetTargetFrameworkProperties>
+    </ProjectReference>
+  </ItemGroup>
+
   <ItemGroup>
     <Resource Include="Resources\appicon_96.png" />
     <Resource Include="Resources\splash.png" />
@@ -97,5 +110,7 @@
       <LastGenOutput>Resources.Designer.cs</LastGenOutput>
     </EmbeddedResource>
   </ItemGroup>
+
+  <Import Project="LocalDebugPlugins.targets" />
 
 </Project>
