@@ -152,7 +152,8 @@
             MenuItemTemplateSelector="{StaticResource NavigationMenuItemTemplateSelector}"
             MenuItemsSource="{Binding MenuItems, Mode=OneWay}"
             PaneDisplayMode="Top"
-            SelectedItem="{Binding SelectedMenuItem, Mode=TwoWay}">
+            ItemInvoked="NavView_ItemInvoked"
+            SelectedItem="{Binding SelectedMenuItem, Mode=OneWay}">
             <Interactivity:Interaction.Behaviors>
                 <Interactivity:EventTriggerBehavior EventName="BackRequested">
                     <Interactivity:InvokeCommandAction Command="{Binding OpenHomeCommand}" />

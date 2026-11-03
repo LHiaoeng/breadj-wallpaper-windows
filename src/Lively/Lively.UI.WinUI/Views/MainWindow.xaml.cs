@@ -90,6 +90,12 @@ namespace Lively.UI.WinUI
             });
         }
 
+        private void NavView_ItemInvoked(NavigationView sender, NavigationViewItemInvokedEventArgs args)
+        {
+            if (args.InvokedItemContainer?.Tag is ContentPageType pageType)
+                navigator.NavigateTo(pageType);
+        }
+
         // This is actually WindowClosing, called before window closed.
         // Issue: https://github.com/microsoft/microsoft-ui-xaml/issues/5454
         private async void Window_Closed(object sender, WindowEventArgs args)

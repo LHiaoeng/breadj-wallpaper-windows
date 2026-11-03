@@ -1343,6 +1343,10 @@ If still not working, close &amp; start Lively again/restart windows.
   <data name="OnlineWallpaperFilterAll/Content" xml:space="preserve"><value>All types</value></data>
   <data name="OnlineWallpaperFilterImages/Content" xml:space="preserve"><value>Images</value></data>
   <data name="OnlineWallpaperFilterVideos/Content" xml:space="preserve"><value>Videos</value></data>
+  <data name="OnlineWallpaperSelectorFilterAll/Text" xml:space="preserve"><value>All types</value></data>
+  <data name="OnlineWallpaperSelectorFilterImages/Text" xml:space="preserve"><value>Images</value></data>
+  <data name="OnlineWallpaperSelectorFilterVideos/Text" xml:space="preserve"><value>Videos</value></data>
+  <data name="OnlineWallpaperTypeFilter/AutomationProperties.Name" xml:space="preserve"><value>Filter by wallpaper type</value></data>
   <data name="OnlineWallpaperSourceFilterAll/Content" xml:space="preserve"><value>All sources</value></data>
   <data name="OnlineWallpaperSourceFilterLeague/Content" xml:space="preserve"><value>League of Legends</value></data>
   <data name="OnlineWallpaperSourceFilterBing/Content" xml:space="preserve"><value>Bing</value></data>

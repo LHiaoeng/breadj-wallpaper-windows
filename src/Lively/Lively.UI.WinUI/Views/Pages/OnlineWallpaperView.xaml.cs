@@ -33,6 +33,7 @@ namespace Lively.UI.WinUI.Views.Pages
         public OnlineWallpaperView()
         {
             InitializeComponent();
+            TypeFilter.SelectedItem = AllTypesFilter;
             viewModel = App.Services.GetRequiredService<OnlineWallpaperViewModel>();
             desktopCore = App.Services.GetRequiredService<IDesktopCoreClient>();
             resources = App.Services.GetRequiredService<IResourceService>();
@@ -120,9 +121,9 @@ namespace Lively.UI.WinUI.Views.Pages
             ResetScrollPosition();
         }
 
-        private async void TypeFilter_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        private async void TypeFilter_SelectionChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs e)
         {
-            if (viewModel == null || isUpdatingTypeFilter || TypeFilter.SelectedItem is not ComboBoxItem item)
+            if (viewModel == null || isUpdatingTypeFilter || TypeFilter.SelectedItem is not SelectorBarItem item)
                 return;
             var value = item.Tag?.ToString();
             var type = value == "1" ? 1 : value == "2" ? 2 : (int?)null;
@@ -152,7 +153,7 @@ namespace Lively.UI.WinUI.Views.Pages
             await viewModel.ClearFiltersAsync();
             isUpdatingTypeFilter = true;
             isUpdatingSourceFilter = true;
-            TypeFilter.SelectedIndex = 0;
+            TypeFilter.SelectedItem = AllTypesFilter;
             SourceFilter.SelectedIndex = 0;
             isUpdatingTypeFilter = false;
             isUpdatingSourceFilter = false;

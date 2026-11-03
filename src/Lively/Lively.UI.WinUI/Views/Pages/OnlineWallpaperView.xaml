@@ -46,7 +46,8 @@
                 <AutoSuggestBox
                     x:Name="SearchBox"
                     x:Uid="OnlineWallpaperSearch"
-                    Height="32"
+                    AutomationProperties.AutomationId="OnlineWallpaperSearchBox"
+                    Height="40"
                     MinWidth="120"
                     QueryIcon="Find"
                     Text="{Binding SearchText, Mode=TwoWay}"
@@ -62,8 +63,9 @@
                 Spacing="8">
                 <ComboBox
                     x:Name="SourceFilter"
+                    AutomationProperties.AutomationId="OnlineWallpaperSourceFilter"
                     Width="180"
-                    Height="32"
+                    Height="40"
                     SelectedIndex="0"
                     VerticalAlignment="Center"
                     SelectionChanged="SourceFilter_SelectionChanged">
@@ -85,29 +87,40 @@
                     <ComboBoxItem x:Uid="OnlineWallpaperSourceFilterSpotlight" Tag="15" />
                     <ComboBoxItem x:Uid="OnlineWallpaperSourceFilterTFTMobile" Tag="16" />
                 </ComboBox>
-                <ComboBox
+                <SelectorBar
                     x:Name="TypeFilter"
-                    Width="120"
-                    Height="32"
-                    SelectedIndex="0"
+                    x:Uid="OnlineWallpaperTypeFilter"
+                    AutomationProperties.AutomationId="OnlineWallpaperTypeFilter"
                     VerticalAlignment="Center"
                     SelectionChanged="TypeFilter_SelectionChanged">
-                    <ComboBoxItem x:Uid="OnlineWallpaperFilterAll" Tag="all" />
-                    <ComboBoxItem x:Uid="OnlineWallpaperFilterImages" Tag="1" />
-                    <ComboBoxItem x:Uid="OnlineWallpaperFilterVideos" Tag="2" />
-                </ComboBox>
+                    <SelectorBarItem
+                        x:Uid="OnlineWallpaperSelectorFilterAll"
+                        x:Name="AllTypesFilter"
+                        AutomationProperties.AutomationId="OnlineWallpaperTypeAll"
+                        Tag="all" />
+                    <SelectorBarItem
+                        x:Uid="OnlineWallpaperSelectorFilterImages"
+                        AutomationProperties.AutomationId="OnlineWallpaperTypeImages"
+                        Tag="1" />
+                    <SelectorBarItem
+                        x:Uid="OnlineWallpaperSelectorFilterVideos"
+                        AutomationProperties.AutomationId="OnlineWallpaperTypeVideos"
+                        Tag="2" />
+                </SelectorBar>
                 <Button
                     x:Uid="OnlineWallpaperClearFilters"
                     x:Name="ClearFiltersButton"
-                    Height="32"
+                    AutomationProperties.AutomationId="OnlineWallpaperClearFilters"
+                    Height="40"
                     VerticalAlignment="Center"
                     Visibility="{Binding HasActiveFilters, Converter={StaticResource VisibilityConverter}}"
                     Click="ClearFiltersButton_Click" />
                 <Button
                     x:Uid="OnlineWallpaperRefreshAction"
                     x:Name="RefreshButton"
-                    Width="32"
-                    Height="32"
+                    AutomationProperties.AutomationId="OnlineWallpaperRefresh"
+                    Width="40"
+                    Height="40"
                     Padding="0"
                     VerticalAlignment="Center"
                     Click="RefreshButton_Click">

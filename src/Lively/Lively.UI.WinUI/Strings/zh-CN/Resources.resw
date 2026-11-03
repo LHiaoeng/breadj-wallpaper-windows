@@ -1347,6 +1347,10 @@ Grid 网格：利用网格算法更精准地确定暂停时机</value>
   <data name="OnlineWallpaperFilterAll/Content" xml:space="preserve"><value>全部类型</value></data>
   <data name="OnlineWallpaperFilterImages/Content" xml:space="preserve"><value>图片</value></data>
   <data name="OnlineWallpaperFilterVideos/Content" xml:space="preserve"><value>视频</value></data>
+  <data name="OnlineWallpaperSelectorFilterAll/Text" xml:space="preserve"><value>全部类型</value></data>
+  <data name="OnlineWallpaperSelectorFilterImages/Text" xml:space="preserve"><value>图片</value></data>
+  <data name="OnlineWallpaperSelectorFilterVideos/Text" xml:space="preserve"><value>视频</value></data>
+  <data name="OnlineWallpaperTypeFilter/AutomationProperties.Name" xml:space="preserve"><value>按壁纸类型筛选</value></data>
   <data name="OnlineWallpaperSourceFilterAll/Content" xml:space="preserve"><value>全部来源</value></data>
   <data name="OnlineWallpaperSourceFilterLeague/Content" xml:space="preserve"><value>英雄联盟</value></data>
   <data name="OnlineWallpaperSourceFilterBing/Content" xml:space="preserve"><value>必应</value></data>
