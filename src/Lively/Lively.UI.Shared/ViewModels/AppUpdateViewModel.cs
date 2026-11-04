@@ -47,6 +47,8 @@ namespace Lively.UI.Shared.ViewModels
 
         public bool IsPackaged => PackageUtil.IsRunningAsPackaged;
 
+        public bool CanCheckUpdates => !IsPackaged && !BuildInfoUtil.IsDebugBuild();
+
         public bool IsBetaBuild => Constants.ApplicationType.IsTestBuild;
 
         public bool IsWebView2Available => WebViewUtil.IsWebView2Available();
@@ -158,8 +160,9 @@ namespace Lively.UI.Shared.ViewModels
                     break;
                 case AppUpdateStatus.notchecked:
                     IsUpdateAvailable = false;
-                    UpdateStatusSeverity = IsPackaged ? "Informational" : "Warning";
-                    UpdateStatusText = i18n.GetString("TextUpdateChecking");
+                    bool isDebugBuild = BuildInfoUtil.IsDebugBuild();
+                    UpdateStatusSeverity = IsPackaged || isDebugBuild ? "Informational" : "Warning";
+                    UpdateStatusText = i18n.GetString(isDebugBuild ? "TextUpdateDebugDisabled" : "TextUpdateChecking");
                     break;
                 case AppUpdateStatus.error:
                     IsUpdateAvailable = false;
@@ -168,7 +171,9 @@ namespace Lively.UI.Shared.ViewModels
                     break;
             }
             UpdateStatus = status;
-            UpdateDateText = status == AppUpdateStatus.notchecked ? $"{i18n.GetString("TextLastChecked")}: ---" : $"{i18n.GetString("TextLastChecked")}: {date}";
+            UpdateDateText = status == AppUpdateStatus.notchecked
+                ? BuildInfoUtil.IsDebugBuild() ? string.Empty : $"{i18n.GetString("TextLastChecked")}: ---"
+                : $"{i18n.GetString("TextLastChecked")}: {date}";
         }
     }
 }

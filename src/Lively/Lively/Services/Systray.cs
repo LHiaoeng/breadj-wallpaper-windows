@@ -276,14 +276,19 @@ namespace Lively.Services
                     updateTrayMenu.Text = "Fancy~";
                     break;
                 case AppUpdateStatus.notchecked:
-                    updateTrayMenu.Enabled = false;
-                    updateTrayMenu.Text = i18n.GetString("TextUpdateChecking");
+                    updateTrayMenu.Enabled = !BuildInfoUtil.IsDebugBuild();
+                    updateTrayMenu.Text = GetUpdateCheckStatusText();
                     break;
                 case AppUpdateStatus.error:
                     updateTrayMenu.Enabled = true;
                     updateTrayMenu.Text = i18n.GetString("TextupdateCheckFail");
                     break;
             }
+        }
+
+        private string GetUpdateCheckStatusText()
+        {
+            return i18n.GetString(BuildInfoUtil.IsDebugBuild() ? "TextUpdateDebugDisabled" : "TextUpdateChecking");
         }
 
         private void I18n_CultureChanged(object sender, string e)
@@ -401,7 +406,7 @@ namespace Lively.Services
                 TrayMenuItem.exitApp => i18n.GetString("TextExit"),
                 TrayMenuItem.pauseWallpaper => i18n.GetString("TextPauseWallpapers"),
                 TrayMenuItem.customiseWallpaper => i18n.GetString("TextCustomiseWallpaper"),
-                TrayMenuItem.updateApp => i18n.GetString("TextUpdateChecking"),
+                TrayMenuItem.updateApp => GetUpdateCheckStatusText(),
                 _ => throw new NotImplementedException(),
             };
         }
