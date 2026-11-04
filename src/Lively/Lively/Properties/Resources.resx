@@ -710,7 +710,7 @@ If still not working, close &amp; start Lively again/restart windows.
     <value>Applications fullscreen</value>
   </data>
   <data name="TitleAppName" xml:space="preserve">
-    <value>Lively Wallpaper</value>
+    <value>BreadJ Wallpaper</value>
   </data>
   <data name="AppRules.Header" xml:space="preserve">
     <value>Application Rules</value>
@@ -1298,4 +1298,6 @@ If still not working, close &amp; start Lively again/restart windows.
   <data name="RestartWallpaperAfterLockscreen.Header" xml:space="preserve">
     <value>Restart wallpaper when returning from lock screen</value>
   </data>
+  <data name="ApplicationName" xml:space="preserve"><value>BreadJ Wallpaper</value></data>
+  <data name="TextOtherLivelyRunning" xml:space="preserve"><value>An upstream Lively Wallpaper instance is running. Close it and disable its startup entry before starting BreadJ Wallpaper so the apps do not share active settings.</value></data>
 </root>

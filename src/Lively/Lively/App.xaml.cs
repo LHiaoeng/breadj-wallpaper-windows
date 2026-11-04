@@ -66,6 +66,14 @@ namespace Lively
             {
                 if (!AcquireMutex())
                 {
+                    if (!IsBreadJInstanceRunning())
+                    {
+                        var message = Lively.Properties.Resources.ResourceManager.GetString("TextOtherLivelyRunning", Lively.Properties.Resources.Culture);
+                        _ = MessageBox.Show(message, Constants.ApplicationType.DisplayName, MessageBoxButton.OK, MessageBoxImage.Warning);
+                        QuitApp();
+                        return;
+                    }
+
                     try
                     {
                         // If another instance is running, communicate with it and then exit.
@@ -77,7 +85,7 @@ namespace Lively
                     }
                     catch (Exception e)
                     {
-                        _ = MessageBox.Show($"Failed to communicate with Core:\n{e.Message}", "Lively Wallpaper");
+                        _ = MessageBox.Show($"Failed to communicate with Core:\n{e.Message}", Constants.ApplicationType.DisplayName);
                     }
                     QuitApp();
                     return;
@@ -330,7 +338,7 @@ namespace Lively
                 if (!Services.GetRequiredService<IRunnerService>().IsVisibleUI)
                 {
                     Services.GetRequiredService<ISystray>().ShowBalloonNotification(4000,
-                        "Lively Wallpaper",
+                        Constants.ApplicationType.DisplayName,
                         Lively.Properties.Resources.TextUpdateAvailable);
                 }
             }));
@@ -361,6 +369,36 @@ namespace Lively
                 return false;
             }
             return true;
+        }
+
+        private static bool IsBreadJInstanceRunning()
+        {
+            var breadJFound = false;
+            foreach (var process in Process.GetProcessesByName(typeof(App).Assembly.GetName().Name))
+            {
+                using (process)
+                {
+                    if (process.Id == Environment.ProcessId)
+                        continue;
+
+                    try
+                    {
+                        if (!string.Equals(process.MainModule?.FileVersionInfo.ProductName,
+                            Constants.ApplicationType.DisplayName,
+                            StringComparison.OrdinalIgnoreCase))
+                            return false;
+
+                        breadJFound = true;
+                    }
+                    catch (Exception e)
+                    {
+                        Debug.WriteLine(e);
+                        return false;
+                    }
+                }
+            }
+
+            return breadJFound;
         }
 
         public static void ReleaseMutex()

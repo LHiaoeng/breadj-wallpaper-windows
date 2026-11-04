@@ -8,38 +8,29 @@ using Lively.Models.Enums;
 using Lively.Models.Services;
 using Lively.UI.Shared.Helpers;
 using System;
-using System.IO;
-using System.Threading;
 using System.Threading.Tasks;
 
 namespace Lively.UI.Shared.ViewModels
 {
     public partial class AppUpdateViewModel : ObservableObject
     {
-        private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
-
         private readonly IResourceService i18n;
         private readonly IAppUpdaterClient appUpdater;
         private readonly IDesktopCoreClient desktopCore;
         private readonly IDownloadService downloader;
-        private readonly IDialogService dialogService;
         private readonly ICommandsClient commandsClient;
         private readonly IDispatcherService dispatcher;
-
-        private CancellationTokenSource downloadCts;
 
         public AppUpdateViewModel(IAppUpdaterClient appUpdater,
             IDesktopCoreClient desktopCore,
             IDownloadService downloader,
             ICommandsClient commandsClient,
             IDispatcherService dispatcher,
-            IDialogService dialogService,
             IResourceService i18n)
         {
             this.appUpdater = appUpdater;
             this.desktopCore = desktopCore;
             this.downloader = downloader;
-            this.dialogService = dialogService;
             this.commandsClient = commandsClient;
             this.dispatcher = dispatcher;
             this.i18n = i18n;
@@ -54,7 +45,7 @@ namespace Lively.UI.Shared.ViewModels
            
         }
 
-        public bool IsWinStore => PackageUtil.IsRunningAsPackaged;
+        public bool IsPackaged => PackageUtil.IsRunningAsPackaged;
 
         public bool IsBetaBuild => Constants.ApplicationType.IsTestBuild;
 
@@ -67,33 +58,18 @@ namespace Lively.UI.Shared.ViewModels
                 var ver = "v" + desktopCore.AssemblyVersion;
                 if (IsBetaBuild)
                     ver += "(b)";
-                else if (IsWinStore)
-                    ver += $" {i18n.GetString("Store/Header")}";
                 return ver;
             }
         }
 
         [ObservableProperty]
-        private double currentProgress;
-
-        [ObservableProperty]
         private bool isWebView2Installing;
 
         [ObservableProperty]
-        [NotifyPropertyChangedFor(nameof(IsProgressIndeterminate))]
         private bool isUpdateChecking;
 
         [ObservableProperty]
-        private bool isDownloadProgressIndeterminate;
-
-        [ObservableProperty]
         private bool isUpdateAvailable;
-
-        [ObservableProperty]
-        private bool isUpdateDownloading;
-
-        [ObservableProperty]
-        private bool isUpdateDownloaded;
 
         [ObservableProperty]
         private string updateChangelogError;
@@ -110,8 +86,6 @@ namespace Lively.UI.Shared.ViewModels
         [ObservableProperty]
         private AppUpdateStatus updateStatus;
 
-        public bool IsProgressIndeterminate => IsUpdateChecking || IsDownloadProgressIndeterminate;
-
         [RelayCommand]
         private async Task CheckUpdate()
         {
@@ -127,54 +101,9 @@ namespace Lively.UI.Shared.ViewModels
         }
 
         [RelayCommand]
-        private void OpenStorePage()
+        private void OpenReleasePage()
         {
-            LinkUtil.OpenBrowser("ms-windows-store://pdp/?productid=9NTM2QC6QWS7");
-        }
-
-        [RelayCommand]
-        private async Task DownloadUpdate()
-        {
-            try
-            {
-                IsUpdateDownloading = true;
-                IsDownloadProgressIndeterminate = true;
-
-                var fileName = appUpdater.LastCheckFileName;
-                var filePath = Path.Combine(Constants.CommonPaths.TempDir, fileName);
-                downloadCts = new CancellationTokenSource();
-
-                Logger.Info($"Downloading update: {filePath}");
-                await downloader.DownloadFile(appUpdater.LastCheckUri, filePath, new Progress<(double downloaded, double total)>(progress =>
-                {
-                    IsDownloadProgressIndeterminate = progress.total < 0;
-                    CurrentProgress = progress.total > 0 ? (float)(progress.downloaded * 100 / progress.total) : 0;
-                }), downloadCts.Token);
-
-                if (!downloadCts.Token.IsCancellationRequested)
-                    IsUpdateDownloaded = true;
-            }
-            catch (OperationCanceledException) when (downloadCts?.IsCancellationRequested == true)
-            {
-            }
-            catch (Exception ex)
-            {
-                Logger.Error(ex);
-                await dialogService.ShowDialogAsync($"{i18n.GetString("LivelyExceptionAppUpdateFail")}\n\nException:\n{ex}",
-                    i18n.GetString("TextError"),
-                    i18n.GetString("TextOK"));
-            }
-            finally
-            {
-                IsUpdateDownloading = false;
-                IsDownloadProgressIndeterminate = false;
-            }
-        }
-
-        [RelayCommand]
-        private async Task InstallUpdate()
-        {
-            await appUpdater.StartUpdate();
+            LinkUtil.OpenBrowser(Constants.ApplicationType.ReleasePageUrl);
         }
 
         [RelayCommand]
@@ -193,12 +122,6 @@ namespace Lively.UI.Shared.ViewModels
             {
                 IsWebView2Installing = false;
             }
-        }
-
-        [RelayCommand]
-        private void Cancel()
-        {
-            downloadCts?.Cancel();
         }
 
         private void AppUpdater_UpdateChecked(object sender, AppUpdaterEventArgs e)
@@ -220,53 +143,32 @@ namespace Lively.UI.Shared.ViewModels
             {
                 case AppUpdateStatus.uptodate:
                     IsUpdateAvailable = false;
-                    IsUpdateDownloaded = false;
                     UpdateStatusSeverity = "Informational";
                     UpdateStatusText = i18n.GetString("TextUpdateUptodate");
                     break;
                 case AppUpdateStatus.available:
                     IsUpdateAvailable = true;
-                    IsUpdateDownloaded = IsUpdateFileExists();
                     UpdateStatusSeverity = "Success";
-                    UpdateStatusText = i18n.GetString("DescriptionUpdateAvailable");
+                    UpdateStatusText = i18n.GetString("TextUpdateAvailable");
                     break;
                 case AppUpdateStatus.invalid:
                     IsUpdateAvailable = false;
-                    IsUpdateDownloaded = false;
                     UpdateStatusSeverity = "Error";
-                    UpdateStatusText = "This software has unique version tag~";
+                    UpdateStatusText = i18n.GetString("TextUpdateInvalid");
                     break;
                 case AppUpdateStatus.notchecked:
                     IsUpdateAvailable = false;
-                    IsUpdateDownloaded = false;
-                    UpdateStatusSeverity = IsWinStore ? "Informational" : "Warning";
+                    UpdateStatusSeverity = IsPackaged ? "Informational" : "Warning";
                     UpdateStatusText = i18n.GetString("TextUpdateChecking");
                     break;
                 case AppUpdateStatus.error:
                     IsUpdateAvailable = false;
-                    IsUpdateDownloaded = false;
                     UpdateStatusSeverity = "Error";
                     UpdateStatusText = i18n.GetString("TextupdateCheckFail");
                     break;
             }
             UpdateStatus = status;
             UpdateDateText = status == AppUpdateStatus.notchecked ? $"{i18n.GetString("TextLastChecked")}: ---" : $"{i18n.GetString("TextLastChecked")}: {date}";
-        }
-
-        private bool IsUpdateFileExists()
-        {
-            try
-            {
-                var fileName = appUpdater.LastCheckFileName;
-                var filePath = Path.Combine(Constants.CommonPaths.TempDir, fileName);
-                return File.Exists(filePath);
-            }
-            catch (Exception ex)
-            {
-                Logger.Error(ex);
-            }
-
-            return false;
         }
     }
 }

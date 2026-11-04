@@ -1,14 +1,14 @@
 
 <p align="center">
-  <img alt="Files Logo" src="resources/figma_promo_16x9.jpg" width="450" />
-  <h2 align="center">Lively Wallpaper</h2>
+  <img alt="BreadJ Wallpaper" src="resources/breadj-logo-horizontal.svg" width="450" />
+  <h2 align="center">面包集壁纸 · BreadJ Wallpaper</h2>
 </p>
 
-[![GitHub release](https://img.shields.io/github/release/rocksdanister/lively/all.svg)](https://github.com/rocksdanister/lively/releases)
-[![Github all releases](https://img.shields.io/github/downloads/rocksdanister/lively/total.svg)](https://github.com/rocksdanister/lively/releases)
-[![GitHub stars](https://img.shields.io/github/stars/rocksdanister/lively.svg)](https://github.com/rocksdanister/lively/stargazers)
+[![GitHub release](https://img.shields.io/github/v/release/LHiaoeng/breadj-wallpaper-windows)](https://github.com/LHiaoeng/breadj-wallpaper-windows/releases)
+[![GitHub downloads](https://img.shields.io/github/downloads/LHiaoeng/breadj-wallpaper-windows/total.svg)](https://github.com/LHiaoeng/breadj-wallpaper-windows/releases)
+[![GitHub stars](https://img.shields.io/github/stars/LHiaoeng/breadj-wallpaper-windows.svg)](https://github.com/LHiaoeng/breadj-wallpaper-windows/stargazers)
 [![Documentation](https://img.shields.io/badge/Docs-WIP-red.svg)](https://github.com/rocksdanister/lively/wiki)
-[![Issues](https://img.shields.io/github/issues/rocksdanister/lively.svg)](https://github.com/rocksdanister/lively/issues)
+[![Issues](https://img.shields.io/github/issues/LHiaoeng/breadj-wallpaper-windows.svg)](https://github.com/LHiaoeng/breadj-wallpaper-windows/issues)
 [![Crowdin](https://badges.crowdin.net/lively-wallpaper/localized.svg)](https://crowdin.com/project/lively-wallpaper)
 
 ## Contents
@@ -75,15 +75,10 @@ Animated desktop wallpapers, bring your desktop to life!
 
 **_Lively is not officially affiliated with Unity technologies, godot, shadertoy;_**
 ## Download
-##### Microsoft Store (Windows 10 1809 or above)
 
-[<img src="https://get.microsoft.com/images/en-us%20dark.svg" alt="Get it from Microsoft" width="142px" height="52px">](https://apps.microsoft.com/store/detail/9NTM2QC6QWS7)
+面包集壁纸 Windows x64 版支持 Windows 10 1903 及以上版本。通过首版验收后，完整安装包将在本仓库的 [GitHub Releases](https://github.com/LHiaoeng/breadj-wallpaper-windows/releases) 发布。正式 Release 会列出系统要求、版本变化、已知问题、签名发布者和安装包 SHA-256。
 
-##### [Installer (Windows 10 1903 or above)](https://github.com/rocksdanister/lively/releases/latest)
-
-Installer may give Smartscreen warning, [discussion.](https://github.com/rocksdanister/lively/issues/9)
-
-[Which version do I download?](https://github.com/rocksdanister/lively/wiki/Differences-Between-Distributions)
+应用内更新只提示新版本并打开 Releases 下载页；请手动下载包含产品名、版本号和架构的完整安装包，并覆盖安装。为保留既有库和设置，当前版本沿用上游 Lively 的本地数据目录；如果上游 Lively 仍安装，请先关闭它并停用其开机启动。卸载时若检测到上游仍安装，会保留这份共享数据。
 
 ## Support
 Are you a Lively fan and want to help out? here are some options..

@@ -16,7 +16,7 @@
     xmlns:toolkit="using:CommunityToolkit.WinUI.Controls"
     xmlns:ui="using:CommunityToolkit.WinUI"
     xmlns:winex="using:WinUIEx"
-    Title="Lively Wallpaper"
+    x:Uid="MainWindow"
     Width="875"
     Height="875"
     MinWidth="700"
@@ -112,11 +112,12 @@
                 Source="ms-appx:///Assets/icon-lively-48.png" />
             <TextBlock
                 x:Name="TitleTextBlock"
+                x:Uid="TitleTextBlock"
                 Grid.Column="2"
                 Margin="4,0,0,0"
                 VerticalAlignment="Center"
                 Style="{StaticResource CaptionTextBlockStyle}"
-                Text="Lively Wallpaper" />
+                />
             <AutoSuggestBox
                 x:Name="SearchBox"
                 x:Uid="SearchBox"

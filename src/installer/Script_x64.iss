@@ -1,39 +1,44 @@
 ﻿; Inno Setup
 ; https://jrsoftware.org/isinfo.php
 
-#define MyAppName "Lively Wallpaper"
-#define MyAppVersion "2.2.1.4"
-#define MyAppPublisher "rocksdanister"
-#define MyAppURL "https://github.com/rocksdanister/lively"
+#define MyAppName "面包集壁纸 (BreadJ Wallpaper)"
+#define MyAppVersion "2.2.1.5"
+#define MyAppPublisher "BreadJ"
+#define MyAppURL "https://github.com/LHiaoeng/breadj-wallpaper-windows"
 #define MyAppExeName "Lively.exe"
 
 [CustomMessages]
-english.DeleteEverythigMsgBox=Do you want to delete data folder?
+english.DeleteEverythigMsgBox=This folder is shared with upstream Lively Wallpaper. Delete shared data?
+english.CloseBeforeUninstall=Close BreadJ Wallpaper or upstream Lively Wallpaper before uninstalling.
 russian.DeleteEverythigMsgBox=Вы хотите удалить папку данных?
 spanish.DeleteEverythigMsgBox=¿Desea eliminar la carpeta de datos?
-chinese.DeleteEverythigMsgBox=您要删除数据文件夹吗？
+chinese.DeleteEverythigMsgBox=此文件夹由上游 Lively Wallpaper 和面包集壁纸共用。确定删除共享数据吗？
+chinese.CloseBeforeUninstall=卸载前请先退出面包集壁纸或上游 Lively Wallpaper。
 korean.DeleteEverythigMsgBox=데이터 폴더를 삭제하시겠습니까?
 
 [Setup]
 ; NOTE: The value of AppId uniquely identifies this application. Do not use the same AppId value in installers for other applications.
 ; (To generate a new GUID, click Tools | Generate GUID inside the IDE.)
-AppId={{E3E43E1B-DEC8-44BF-84A6-243DBA3F2CB1}}
+AppId={{0655DC89-FE91-4FAD-B61F-0DBE08546CA9}}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 ;AppVerName={#MyAppName} {#MyAppVersion}
 AppPublisher={#MyAppPublisher}
 AppPublisherURL={#MyAppURL}
 AppSupportURL={#MyAppURL}
-AppUpdatesURL={#MyAppURL}
-DefaultDirName={autopf}\{#MyAppName}
+AppUpdatesURL={#MyAppURL}/releases/latest
+DefaultDirName={autopf}\BreadJ Wallpaper
 ArchitecturesInstallIn64BitMode=x64
+ArchitecturesAllowed=x64
+CloseApplications=yes
+RestartApplications=no
 DisableProgramGroupPage=yes
 ; Remove the following line to run in administrative install mode (install for all users.)
 ; lowest - AppData folder, admin - Program Files (x86) 
 PrivilegesRequired=lowest
 ; Ask user which PrivilegesRequired on startup.
 PrivilegesRequiredOverridesAllowed=dialog
-OutputBaseFilename=lively_installer
+OutputBaseFilename=BreadJWallpaper_2.2.1.5_x64
 SetupIconFile=Icons\appicon_96.ico
 Compression=lzma
 ;Compression=lzma2/ultra64
@@ -87,7 +92,7 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}";
 
 [Registry]
 ;current user only
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "Lively"; ValueData: """{app}\Lively.exe"""; Flags: uninsdeletevalue;
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "BreadJ Wallpaper"; ValueData: """{app}\Lively.exe"""; Flags: uninsdeletevalue;
 
 ;[UninstallDelete]
 
@@ -113,8 +118,13 @@ Filename: "{tmp}\VC_redist.x64.exe"; Parameters: /install /quiet /norestart; Che
 Filename: "{tmp}\windowsdesktop-runtime-9.0.11-win-x64.exe"; Parameters: /install /quiet /norestart; Check: NetCoreNeedsInstall('9.0.11');  StatusMsg: Installing .NET Desktop Runtime 9.0.11...
 
 [Code]
-var
-  isAlreadyInstalled: Boolean;
+
+function InitializeUninstall(): Boolean;
+begin
+  Result := not CheckForMutexes('LIVELY:DESKTOPWALLPAPERSYSTEM');
+  if not Result then
+    MsgBox(ExpandConstant('{cm:CloseBeforeUninstall}'), mbError, MB_OK);
+end;
 
 // Visual C++ redistributive component install.
 // ref: https://bell0bytes.eu/inno-setup-vc/
@@ -151,116 +161,22 @@ end;
 
 // event fired when the uninstall step is changed: https://stackoverflow.com/revisions/12645836/1
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  upstreamUninstallKey: String;
 begin
-  // if we reached the post uninstall step (uninstall succeeded), then...
   if CurUninstallStep = usPostUninstall then
   begin
-    // query user to confirm deletion; if user chose "Yes", then...
-    if SuppressibleMsgBox(ExpandConstant('{cm:DeleteEverythigMsgBox}')+ ' ' + ExpandConstant('{localappdata}\Lively Wallpaper') + ' ?',
-      mbConfirmation, MB_YESNO, IDNO) = IDYES
-    then
-      // deletion confirmed by user.
-      begin
-        // Delete the directory "C:\Users\<UserName>\AppData\Local\Lively Wallpaper" and everything inside it
-        DelTree(ExpandConstant('{localappdata}\Lively Wallpaper'), True, True, True);
-      end;
+    upstreamUninstallKey := 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{E3E43E1B-DEC8-44BF-84A6-243DBA3F2CB1}_is1';
+    if RegKeyExists(HKEY_LOCAL_MACHINE, upstreamUninstallKey) or
+       RegKeyExists(HKEY_CURRENT_USER, upstreamUninstallKey) or
+       RegKeyExists(HKEY_LOCAL_MACHINE_32, upstreamUninstallKey) or
+       RegKeyExists(HKEY_CURRENT_USER_32, upstreamUninstallKey) then
+      SuppressibleMsgBox('Upstream Lively Wallpaper is still installed. Its shared data has been kept at ' +
+        ExpandConstant('{localappdata}\Lively Wallpaper') + '.', mbInformation, MB_OK, IDOK)
+    else if SuppressibleMsgBox(ExpandConstant('{cm:DeleteEverythigMsgBox}') + ' ' +
+      ExpandConstant('{localappdata}\Lively Wallpaper') + '?', mbConfirmation, MB_YESNO, IDNO) = IDYES then
+      DelTree(ExpandConstant('{localappdata}\Lively Wallpaper'), True, True, True);
   end;
-end;
-
-//Uninstall previous install: https://stackoverflow.com/questions/2000296/inno-setup-how-to-automatically-uninstall-previous-installed-version
-//note: Inno does not delete files, it just overwrites & keeps the old ones if they have different name..it can get accumulated when program structure change!
-function GetUninstallString(): String;
-var
-  sUnInstPath: String;
-  sUnInstallString: String;
-begin
-  // Check the 64-bit registry location first
-  sUnInstPath := ExpandConstant('Software\Microsoft\Windows\CurrentVersion\Uninstall\{#emit SetupSetting("AppId")}_is1');
-  if not RegQueryStringValue(HKLM, sUnInstPath, 'UninstallString', sUnInstallString) then
-    RegQueryStringValue(HKCU, sUnInstPath, 'UninstallString', sUnInstallString);
-
-  // If not found, check the 32-bit registry location
-  if sUnInstallString = '' then
-  begin
-    sUnInstPath := ExpandConstant('Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\{#emit SetupSetting("AppId")}_is1');
-    if not RegQueryStringValue(HKLM, sUnInstPath, 'UninstallString', sUnInstallString) then
-      RegQueryStringValue(HKCU, sUnInstPath, 'UninstallString', sUnInstallString);
-  end;
-
-  Result := sUnInstallString;
-end;
-
-
-/////////////////////////////////////////////////////////////////////
-function IsUpgrade(): Boolean;
-begin
-  Result := (GetUninstallString() <> '');
-end;
-
-
-/////////////////////////////////////////////////////////////////////
-function UnInstallOldVersion(): Integer;
-var
-  sUnInstallString: String;
-  iResultCode: Integer;
-begin
-// Return Values:
-// 1 - uninstall string is empty
-// 2 - error executing the UnInstallString
-// 3 - successfully executed the UnInstallString
-
-  // default return value
-  Result := 0;
-  // get the uninstall string of the old app
-  sUnInstallString := GetUninstallString();
-  if sUnInstallString <> '' then begin
-    sUnInstallString := RemoveQuotes(sUnInstallString);
-    if Exec(sUnInstallString, '/VERYSILENT /NORESTART /SUPPRESSMSGBOXES','', SW_HIDE, ewWaitUntilTerminated, iResultCode) then
-      begin
-        isAlreadyInstalled := True;
-        Result := 3;
-      end
-    else
-      begin
-      isAlreadyInstalled := True;
-      Result := 2;
-      end
-  end else
-    isAlreadyInstalled := False;
-    Result := 1;
-end;
-
-/////////////////////////////////////////////////////////////////////
-procedure CurStepChanged(CurStep: TSetupStep);
-begin
-  if (CurStep=ssInstall) then
-  begin
-    if (IsUpgrade()) then
-    begin
-      UnInstallOldVersion();
-    end;
-  end;
-end;
-
-function ShouldInstallWallpapers: Boolean;
-begin
-    Result := not isAlreadyInstalled;
-end;
-
-//////////////////////////////////////////////////////////////////////
-// Uninstaller promts user whether to close lively if running before proceeding.
-function InitializeUninstall(): Boolean;
-var
-  ErrorCode: Integer;
-begin
-  if CheckForMutexes('LIVELY:DESKTOPWALLPAPERSYSTEM') and
-     (SuppressibleMsgBox('Application is running, do you want to close it?',
-             mbConfirmation, MB_OKCANCEL, IDOK) = IDOK) then
-  begin
-    ShellExec('open','taskkill.exe','/f /im {#MyAppExeName}','',SW_HIDE,ewWaitUntilTerminated,ErrorCode);
-  end;
-
-  Result := True;
 end;
 //////////////////////////////////////////////////////////////////////
 // Credits: https://github.com/domgho/InnoDependencyInstaller

@@ -2,6 +2,8 @@
 using Lively.Models.Services;
 using System;
 using System.Diagnostics;
+using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using Timer = System.Timers.Timer;
@@ -71,8 +73,8 @@ namespace Lively.Common.Services
             try
             {
                 await Task.Delay(fetchDelay);
-                var (SetupUri, SetupFileName, SetupVersion) = await GetLatestRelease(Constants.ApplicationType.IsTestBuild);
-                int verCompare = GithubUtil.CompareAssemblyVersion(SetupVersion);
+                var setupVersion = await GetLatestReleaseVersion();
+                int verCompare = GithubUtil.CompareAssemblyVersion(setupVersion);
                 if (verCompare > 0)
                 {
                     //update available.
@@ -88,14 +90,17 @@ namespace Lively.Common.Services
                     //up-to-date.
                     Status = AppUpdateStatus.uptodate;
                 }
-                LastCheckUri = SetupUri;
-                LastCheckVersion = SetupVersion;
-                LastCheckFileName = SetupFileName;
+                LastCheckUri = new Uri(Constants.ApplicationType.ReleasePageUrl);
+                LastCheckVersion = setupVersion;
+                LastCheckFileName = null;
             }
             catch (Exception e)
             {
                 Debug.WriteLine("Update fetch error:" + e.ToString());
                 Status = AppUpdateStatus.error;
+                LastCheckVersion = null;
+                LastCheckUri = null;
+                LastCheckFileName = null;
             }
             LastCheckTime = DateTime.Now;
 
@@ -108,37 +113,25 @@ namespace Lively.Common.Services
             return Status;
         }
 
-        public async Task<(Uri Url, string FileName, Version AppVersion)> GetLatestRelease(bool isBeta)
+        public async Task<Version> GetLatestReleaseVersion()
         {
-            var userName = "rocksdanister";
-            var repositoryName = isBeta ? "lively-beta" : "lively";
-            var gitRelease = await GithubUtil.GetLatestRelease(userName, repositoryName);
+            if (ProcessArch != Architecture.X64)
+                throw new PlatformNotSupportedException("The BreadJ Wallpaper installer is available for x64 only.");
+
+            var gitRelease = await GithubUtil.GetLatestRelease(
+                Constants.ApplicationType.RepositoryOwner,
+                Constants.ApplicationType.RepositoryName);
             Version version = GithubUtil.GetVersion(gitRelease);
+            var fileName = $"BreadJWallpaper_{version}_x64.exe";
+            var asset = gitRelease.Assets.SingleOrDefault(x =>
+                string.Equals(x.Name, fileName, StringComparison.OrdinalIgnoreCase));
 
-            // Get latest installer file
-            var arch = GetArchSetupString(ProcessArch);
-            // Format: lively_setup_ARCH_full_vXXXX.exe, XXXX - 4 digit version no and ARCH - x86, arm64
-            var (fileName, url) = GithubUtil.GetAssetUrl(gitRelease, $"lively_setup_{arch}_full");
-            if (fileName == null && ProcessArch == Architecture.X64)
-            {
-                // Fallback, old updater has hardcoded arch value so for backward compatibility initially x64 setup will be named x86.
-                // In the future make an x86 installer that downloads x64 installer and installs.
-                // Lively v2.1 onwards only x64 version is available.
-                (fileName, url) = GithubUtil.GetAssetUrl(gitRelease, $"lively_setup_x86_full");
-            }
+            if (asset == null || asset.Size <= 0 ||
+                !Uri.TryCreate(asset.BrowserDownloadUrl, UriKind.Absolute, out var uri) ||
+                uri.Scheme != Uri.UriSchemeHttps || uri.Host != "github.com")
+                throw new InvalidDataException($"Release {version} does not contain {fileName}.");
 
-            return (url is null ? null : new Uri(url), fileName, version);
-        }
-
-        private static string GetArchSetupString(Architecture arch)
-        {
-            return arch switch
-            {
-                Architecture.X86 => "x86",
-                Architecture.X64 => "x64",
-                Architecture.Arm64 => "arm64",
-                _ => throw new NotImplementedException(),
-            };
+            return version;
         }
     }
 }

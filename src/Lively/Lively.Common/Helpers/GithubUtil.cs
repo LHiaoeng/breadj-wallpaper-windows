@@ -2,7 +2,6 @@
 using System;
 using System.IO;
 using System.Linq;
-using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
 namespace Lively.Common.Helpers
@@ -15,10 +14,7 @@ namespace Lively.Common.Helpers
         public static async Task<Release> GetLatestRelease(string userName, string repositoryName)
         {
             var client = new GitHubClient(new ProductHeaderValue(repositoryName));
-            var releases = await client.Repository.Release.GetAll(userName, repositoryName);
-            var latest = releases[0];
-
-            return latest;
+            return await client.Repository.Release.GetLatest(userName, repositoryName);
         }
 
         public static (string fileName, string url) GetAssetUrl(Release release, string assetName)
@@ -29,7 +25,10 @@ namespace Lively.Common.Helpers
 
         public static Version GetVersion(Release release)
         {
-            return new Version(Regex.Replace(release.TagName, "[A-Za-z ]", ""));
+            if (!Version.TryParse(release.TagName?.TrimStart('v', 'V'), out var version) || version.Revision < 0)
+                throw new FormatException($"Release tag '{release.TagName}' is not a four-part version.");
+
+            return version;
         }
 
         public static int CompareAssemblyVersion(Version version)

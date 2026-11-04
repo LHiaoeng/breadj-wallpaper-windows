@@ -1468,4 +1468,9 @@ If still not working, close &amp; start Lively again/restart windows.
   <data name="FavoritesRemovedUndo" xml:space="preserve"><value>Favorite removed.</value></data>
   <data name="FavoritesRemovalUndone" xml:space="preserve"><value>Favorite restored.</value></data>
   <data name="FavoritesUnavailableRemoveConfirmation" xml:space="preserve"><value>This wallpaper is no longer available. Remove it from your favorites?</value></data>
+  <data name="ApplicationName" xml:space="preserve"><value>BreadJ Wallpaper</value></data>
+  <data name="MainWindow/Title" xml:space="preserve"><value>BreadJ Wallpaper</value></data>
+  <data name="TitleTextBlock/Text" xml:space="preserve"><value>BreadJ Wallpaper</value></data>
+  <data name="TextOpenDownloadPage/Content" xml:space="preserve"><value>Open download page</value></data>
+  <data name="TextUpdateInvalid" xml:space="preserve"><value>Stable updates are not offered for this version.</value></data>
 </root>

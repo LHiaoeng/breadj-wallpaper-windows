@@ -1,4 +1,5 @@
-﻿using Lively.Common.Helpers;
+﻿using Lively.Common;
+using Lively.Common.Helpers;
 using System;
 using System.IO;
 using System.Reflection;
@@ -27,7 +28,7 @@ namespace Lively.Helpers
         }
 
         /// <summary>
-        /// Adds startup entry in registry under application name "livelywpf", current user ONLY. (Does not require admin rights).
+        /// Adds the per-user startup entry under the BreadJ product name (does not require admin rights).
         /// </summary>
         /// <param name="isStartWithWindows">Add or delete entry.</param>
         private static void SetStartupRegistry(bool isStartWithWindows = false)
@@ -38,11 +39,11 @@ namespace Lively.Helpers
             {
                 if (isStartWithWindows)
                 {
-                    key.SetValue(curAssembly.GetName().Name, "\"" + Path.ChangeExtension(curAssembly.Location, ".exe") + "\"");
+                    key.SetValue(Constants.ApplicationType.DisplayName, "\"" + Path.ChangeExtension(curAssembly.Location, ".exe") + "\"");
                 }
                 else
                 {
-                    key.DeleteValue(curAssembly.GetName().Name, false);
+                    key.DeleteValue(Constants.ApplicationType.DisplayName, false);
                 }
             }
             finally

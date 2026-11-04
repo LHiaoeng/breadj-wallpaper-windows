@@ -1,8 +1,6 @@
 ﻿using Lively.Common;
 using Lively.Common.Extensions;
 using Lively.Common.Helpers;
-using Lively.Grpc.Client;
-using Lively.Models.Enums;
 using Lively.UI.Shared.ViewModels;
 using Lively.UI.WinUI.Extensions;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,7 +12,6 @@ using System;
 using System.IO;
 using System.Reflection;
 using System.Threading.Tasks;
-using Windows.UI;
 
 namespace Lively.UI.WinUI.Views.Pages
 {
@@ -55,22 +52,7 @@ namespace Lively.UI.WinUI.Views.Pages
             }
             else
             {
-                // Set website to reflect app interface
-                var pageTheme = App.Services.GetRequiredService<IUserSettingsClient>().Settings.ApplicationTheme switch
-                {
-                    AppTheme.Auto => "auto", // Website handles theme change based on WebView change.
-                    AppTheme.Light => "light",
-                    AppTheme.Dark => "dark",
-                    _ => "auto",
-                };
-                var accentColorDark1 = ((Color)App.Current.Resources["SystemAccentColorDark1"]).ToHex().Substring(1);
-                var accentColorLight1 = ((Color)App.Current.Resources["SystemAccentColorLight1"]).ToHex().Substring(1);
-                var param = $"?source=app&theme={pageTheme}&colorLight={accentColorLight1}&colorDark={accentColorDark1}";
-
-                var url = viewModel.IsBetaBuild ?
-                    $"https://www.rocksdanister.com/lively-webpage/changelog/{param}" :
-                    $"https://www.rocksdanister.com/lively/changelog/{param}";
-                WebView.Source = LinkUtil.SanitizeUrl(url);
+                WebView.Source = LinkUtil.SanitizeUrl(Constants.ApplicationType.ReleasesPageUrl);
 
                 WebView.CoreWebView2.NewWindowRequested += CoreWebView2_NewWindowRequested;
                 // Theme need to set css, ref: https://github.com/MicrosoftEdge/WebView2Feedback/issues/4426

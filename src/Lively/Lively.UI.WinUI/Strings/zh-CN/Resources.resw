@@ -1472,4 +1472,9 @@ Grid 网格：利用网格算法更精准地确定暂停时机</value>
   <data name="FavoritesRemovedUndo" xml:space="preserve"><value>已取消收藏。</value></data>
   <data name="FavoritesRemovalUndone" xml:space="preserve"><value>已恢复收藏。</value></data>
   <data name="FavoritesUnavailableRemoveConfirmation" xml:space="preserve"><value>此壁纸已不可用。确定从收藏中移除吗？</value></data>
+  <data name="ApplicationName" xml:space="preserve"><value>面包集壁纸</value></data>
+  <data name="MainWindow/Title" xml:space="preserve"><value>面包集壁纸</value></data>
+  <data name="TitleTextBlock/Text" xml:space="preserve"><value>面包集壁纸</value></data>
+  <data name="TextOpenDownloadPage/Content" xml:space="preserve"><value>打开下载页</value></data>
+  <data name="TextUpdateInvalid" xml:space="preserve"><value>当前版本不提供正式版更新。</value></data>
 </root>

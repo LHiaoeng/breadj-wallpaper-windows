@@ -46,29 +46,6 @@ namespace Lively.Grpc.Client
             await client.CheckUpdateAsync(new Empty());
         }
 
-        public async Task<(Uri Url, string FileName, Version AppVersion)> GetLatestRelease(bool isBeta)
-        {
-            var resp = await client.GetLatestReleaseAsync(new GetLatestReleaseRequest() { 
-                Channel = isBeta ? ReleaseChannel.Beta : ReleaseChannel.Stable 
-            });
-            var url = string.IsNullOrEmpty(resp.Url) ? null : new Uri(resp.Url);
-            var version = string.IsNullOrEmpty(resp.Version) ? null : new Version(resp.Version);
-
-            return (url, resp.FileName, version);
-        }
-
-        public async Task StartUpdate()
-        {
-            await client.StartUpdateAsync(new Empty());
-        }
-
-        public async Task SwitchReleaseChannel(bool isBeta, CancellationToken ct)
-        {
-            await client.SwitchReleaseChannelAsync(new SwitchReleaseChannelRequest() { 
-                Channel = isBeta ? ReleaseChannel.Beta : ReleaseChannel.Stable 
-            }, cancellationToken: ct);
-        }
-
         private async Task UpdateStatusRefresh()
         {
             var resp = await client.GetUpdateStatusAsync(new Empty());

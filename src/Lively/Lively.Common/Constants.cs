@@ -78,7 +78,13 @@ namespace Lively.Common
         
         public static class ApplicationType
         {
-            public static string Name { get; } = "Lively Wallpaper";
+            public static string Name { get; } = "Lively Wallpaper"; // Preserve the existing user-data directory.
+            public const string DisplayName = "BreadJ Wallpaper";
+            public const string RepositoryOwner = "LHiaoeng";
+            public const string RepositoryName = "breadj-wallpaper-windows";
+            public const string RepositoryUrl = "https://github.com/LHiaoeng/breadj-wallpaper-windows";
+            public const string ReleasesPageUrl = RepositoryUrl + "/releases";
+            public const string ReleasePageUrl = RepositoryUrl + "/releases/latest";
             public static bool IsTestBuild { get; } = false;
         }
 

@@ -6,6 +6,9 @@
     <UseWPF>true</UseWPF>
     <StartupObject></StartupObject>
     <ApplicationIcon>appicon.ico</ApplicationIcon>
+    <AssemblyTitle>BreadJ Wallpaper</AssemblyTitle>
+    <Product>BreadJ Wallpaper</Product>
+    <Company>BreadJ</Company>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AssemblyVersion>2.2.1.5</AssemblyVersion>
     <Platforms>AnyCPU;x64</Platforms>
