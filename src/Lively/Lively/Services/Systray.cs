@@ -276,7 +276,7 @@ namespace Lively.Services
                     updateTrayMenu.Text = "Fancy~";
                     break;
                 case AppUpdateStatus.notchecked:
-                    updateTrayMenu.Enabled = !BuildInfoUtil.IsDebugBuild();
+                    updateTrayMenu.Enabled = !PackageUtil.IsRunningAsPackaged && !BuildInfoUtil.IsDebugBuild();
                     updateTrayMenu.Text = GetUpdateCheckStatusText();
                     break;
                 case AppUpdateStatus.error:
