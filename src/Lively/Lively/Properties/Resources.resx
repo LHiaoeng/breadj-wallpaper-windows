@@ -550,8 +550,8 @@ If still not working, close &amp; start Lively again/restart windows.
   <data name="TextUpdateChecking" xml:space="preserve">
     <value>Checking for update</value>
   </data>
-  <data name="TextUpdateDebugDisabled" xml:space="preserve">
-    <value>Update checks are disabled in debug builds.</value>
+  <data name="TextUpdateUnavailable" xml:space="preserve">
+    <value>In-app update checks are unavailable for this installation.</value>
   </data>
   <data name="TextUpdateUptodate" xml:space="preserve">
     <value>Software is up-to-date!</value>

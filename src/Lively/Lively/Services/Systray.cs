@@ -288,7 +288,9 @@ namespace Lively.Services
 
         private string GetUpdateCheckStatusText()
         {
-            return i18n.GetString(BuildInfoUtil.IsDebugBuild() ? "TextUpdateDebugDisabled" : "TextUpdateChecking");
+            return i18n.GetString(PackageUtil.IsRunningAsPackaged || BuildInfoUtil.IsDebugBuild()
+                ? "TextUpdateUnavailable"
+                : "TextUpdateChecking");
         }
 
         private void I18n_CultureChanged(object sender, string e)

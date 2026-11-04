@@ -34,7 +34,7 @@ namespace Lively.Common.Services
             //giving the retry delay is not reliable since it will reset if system sleeps/suspends.
             retryTimer.Interval = 5 * 60 * 1000;
 
-            Debug.WriteLine("App Update checking is disabled in DEBUG mode.");
+            Debug.WriteLine("App Update checks are disabled for DEBUG and packaged builds.");
         }
 
         /// <summary>

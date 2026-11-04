@@ -40,7 +40,7 @@ namespace Lively.UI.Shared.ViewModels
             i18n.CultureChanged += I18n_CultureChanged;
 
             // This is only run once if the main interface is opened before the initial fetchDelay in Core for update check.
-            if (appUpdater.Status == AppUpdateStatus.notchecked)
+            if (appUpdater.Status == AppUpdateStatus.notchecked && CanCheckUpdates)
                 _ = CheckUpdate();
            
         }
@@ -160,9 +160,8 @@ namespace Lively.UI.Shared.ViewModels
                     break;
                 case AppUpdateStatus.notchecked:
                     IsUpdateAvailable = false;
-                    bool isDebugBuild = BuildInfoUtil.IsDebugBuild();
-                    UpdateStatusSeverity = IsPackaged || isDebugBuild ? "Informational" : "Warning";
-                    UpdateStatusText = i18n.GetString(isDebugBuild ? "TextUpdateDebugDisabled" : "TextUpdateChecking");
+                    UpdateStatusSeverity = CanCheckUpdates ? "Warning" : "Informational";
+                    UpdateStatusText = i18n.GetString(CanCheckUpdates ? "TextUpdateChecking" : "TextUpdateUnavailable");
                     break;
                 case AppUpdateStatus.error:
                     IsUpdateAvailable = false;
@@ -172,7 +171,7 @@ namespace Lively.UI.Shared.ViewModels
             }
             UpdateStatus = status;
             UpdateDateText = status == AppUpdateStatus.notchecked
-                ? BuildInfoUtil.IsDebugBuild() ? string.Empty : $"{i18n.GetString("TextLastChecked")}: ---"
+                ? CanCheckUpdates ? $"{i18n.GetString("TextLastChecked")}: ---" : string.Empty
                 : $"{i18n.GetString("TextLastChecked")}: {date}";
         }
     }
