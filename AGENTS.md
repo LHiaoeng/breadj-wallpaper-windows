@@ -62,4 +62,9 @@ Git 提交标题使用简体中文，按 [Git Emoji 指南](https://www.ballcat.
 
 设计、修改或审查 `Lively.UI.WinUI/` 中的界面时，先阅读 `docs/design/windows-ui-guidelines.md`，并按其中的控件依据、视觉检查和实机验收要求执行。
 
-每次 WinUI 界面改动交给人工测试前，统一使用上述 Visual Studio **Debug / x64 → Lively → F5** 流程。核心项目的 build-only 项目引用会构建 UI；`LocalDebugPlugins.targets` 在核心输出复制后暂存完整 UI 运行目录，并在构建日志中输出 `[PluginStage]`。确认暂存目录有 `Lively.UI.WinUI.exe`，并用 SHA-256 核对 `Lively.UI.WinUI.dll` 与 WinUI 构建输出一致。交付时报告构建结果、核心输出中的插件位置、F5 步骤和未实际检查的视觉场景。用户明确要求只审查代码或不准备运行版本时，可跳过人工测试构建。
+每次验证 WinUI 界面改动（含共享视图模型和本地化资源），按以下顺序执行；用户明确要求只审查代码或不准备运行版本时可跳过：
+
+1. **启动配置**：使用 Visual Studio **Debug / x64 → Lively → F5**。VS 的“运行时，项目过期”设为“始终生成”，“运行时，出现生成或部署错误”设为“不启动”。重新构建前停止调试并正常退出占用输出的应用。
+2. **自动校验**：Debug/x64 的核心和 UI 均通过 MSBuild 判断增量构建；核心的 `LocalDebugPlugins.targets` 将完整 UI 产物暂存到自身 `TargetDir/Plugins/UI`，逐文件校验 SHA-256，不一致即构建失败。验收时确认日志含 `[PluginStage] SHA-256 verified` 及源、目标绝对路径；日常开发由此门槛保障，无需手动复制或逐次手算哈希。
+3. **异常定位**：界面仍像旧版本、日志缺少校验或启动目录存疑时，先读取核心和 UI 进程的实际 EXE 路径，与日志目标核对。`bin/Debug`、`bin/x64/Debug` 等可能同时存在；遍历找到文件不能证明它正在运行。路径或产物不一致时，先修复构建暂存链路，再验收界面。
+4. **交付证据**：报告构建结果、插件目标路径、自动校验结果、F5 验收结果及未检查的视觉场景。暂存机制及异常排查见 `项目启动与问题排查.md` 第 7 节。

@@ -37,6 +37,18 @@
       Condition="!Exists('$(_WinUiPluginTargetDirectory)Lively.UI.WinUI.exe')"
       Text="The WinUI plugin was not staged into the Lively output directory." />
 
-    <Message Text="[PluginStage] WinUI plugin staged to '$(_WinUiPluginTargetDirectory)'." Importance="High" />
+    <GetFileHash Files="@(_WinUiPluginFile)" Algorithm="SHA256">
+      <Output TaskParameter="Items" ItemName="_WinUiPluginSourceHash" />
+    </GetFileHash>
+    <GetFileHash
+      Files="@(_WinUiPluginFile->'$(_WinUiPluginTargetDirectory)%(RecursiveDir)%(Filename)%(Extension)')"
+      Algorithm="SHA256">
+      <Output TaskParameter="Items" ItemName="_WinUiPluginTargetHash" />
+    </GetFileHash>
+    <Error
+      Condition="'@(_WinUiPluginSourceHash->'%(FileHash)')' != '@(_WinUiPluginTargetHash->'%(FileHash)')'"
+      Text="The staged WinUI plugin differs from the build output. Rebuild Lively before launching." />
+
+    <Message Text="[PluginStage] SHA-256 verified '$(_WinUiPluginOutputDirectory)' -> '$(_WinUiPluginTargetDirectory)'." Importance="High" />
   </Target>
 </Project>

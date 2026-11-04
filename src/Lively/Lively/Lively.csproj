@@ -16,8 +16,10 @@
     <CETCompat>false</CETCompat>
   </PropertyGroup>
 
-  <PropertyGroup Condition="'$(Configuration)' == 'Debug' and ('$(SolutionPlatform)' == 'x64' or '$(Platform)' == 'x64')">
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|x64'">
     <_StageLocalDebugWinUiPlugin>true</_StageLocalDebugWinUiPlugin>
+    <!-- F5 must run the plugin staging target even when core sources are unchanged. -->
+    <DisableFastUpToDateCheck>true</DisableFastUpToDateCheck>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|AnyCPU'">
