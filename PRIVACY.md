@@ -1,48 +1,29 @@
-# Privacy Policy
+# 隐私政策（Privacy Policy）
 
-**Content of the privacy policy**
+本隐私政策适用于**面包集壁纸（BreadJ Wallpaper）** Windows 客户端。
 
-This application doesn’t:
+## 1. 本地运行数据（不主动上传）
 
--   Collect or use any personal information;
--   Store any personal data;
--   Share it to third parties.
+- **自动暂停与规则判断**：为实现全屏应用或游戏运行时自动暂停壁纸、按前台应用规则调整播放状态，应用会在本地内存中读取当前活动窗口的窗口标题、窗口类名及对应进程名。这些信息仅用于本地即时判断，不会上传至任何服务器。
+- **壁纸库、配置与运行日志**：本地壁纸文件、界面设置、布局配置以及运行日志文件均保存在您设备的本地应用数据目录中。运行日志仅在您主动点击导出并手动提交给开发者排查问题时才会离开您的设备。
 
-For proper operation, this application might collect the following data:
+## 2. 在线壁纸与面包集账号服务
 
--   The title of opened windows;
--   The class of opened windows;
--   The name of the processes that have open windows.
+- **游客浏览与下载**：在未登录状态下，您可以正常浏览、预览、下载并应用公开在线壁纸；公开壁纸目录浏览不要求提供个人账号信息。
+- **账号登录与云端收藏**：当您主动选择登录面包集账号时，客户端会与面包集服务接口（正式版固定连接 `https://api.breadj.com/`）通过 OAuth 授权流程通信，以完成身份验证及云端收藏等账号数据的同步。在此过程中，服务端会处理您的账号标识（如用户名）与收藏记录。
+- **本地凭据保护**：客户端按 API 环境隔离保存登录凭据（文件名为 `ClientAccountTokens.<envHash>.dat`），并使用 Windows DPAPI（`ProtectedData`，当前 Windows 用户范围）加密存储在本地。您退出登录时，客户端会向服务端发起撤销刷新令牌请求，并删除本地凭据文件。
 
-This data is treated for proper function of the application and never sent online. A local log file is created on the host system, it is used for voluntary and optional submission to the developer to help diagnose an issue and not uploaded anywhere.
+## 3. 版本更新检查
 
-**Microsoft Store users only**
+- 正式安装包会定期向 GitHub Releases API 查询本仓库（`LHiaoeng/breadj-wallpaper-windows`）的最新版本信息，用于提示可用更新。该请求仅用于获取版本元数据，不附带用户个人身份信息；实际安装包下载由您在浏览器中手动前往 Releases 页面完成。
 
-_This section only applies if you acquire the application via the Microsoft Store._
+## 4. 第三方链接与网页壁纸内容
 
-If the application crashes, built-in Microsoft Store telemetry features might send to the developer anonymized information such as:
+- 本客户端不收集商业广告或第三方分析统计数据，且已移除原上游版本的 Microsoft Store 遥测与 Patreon 赞助页面加载。
+- 应用内“关于”“帮助”等页面包含指向 GitHub 仓库、Issues 或外部文档的链接；您主动导入或加载的网页壁纸（包括 WebView2 / Chromium 渲染内容）受对应网站自身的隐私政策约束。访问外部网站前请留意其隐私条款。
 
--   Stack trace of the crash;
--   System specifications;
--   List of processes running on the system;
--   Memory dump of the application process, which might contain data collected for operation.
+## 5. 反馈与政策更新
 
-This information will only be used only for debugging, will never be shared with third-parties.
+如对本隐私政策或客户端数据处理方式有任何疑问，请通过本仓库 [GitHub Issues](https://github.com/LHiaoeng/breadj-wallpaper-windows/issues) 与我们联系。我们可能随产品功能迭代更新本政策，最新内容将直接发布于本仓库的 `PRIVACY.md`。
 
-**Links to Other Sites**
-
-This Service may contain links to other sites. If you click on a third-party link, you will be directed to that site. Note that these external sites are not operated by me. Therefore, I strongly advise you to review the Privacy Policy of these websites. I have no control over and assume no responsibility for the content, privacy policies, or practices of any third-party sites or services.
-
-**Changes to This Privacy Policy**
-
-I may update our Privacy Policy from time to time. Thus, you are advised to review this page periodically for any changes. I will notify you of any changes by posting the new Privacy Policy on this page.
-
-Last updated 2021-02-10
-
-**Contact Us**
-
-If you have questions about this application, please [fill an issue on GitHub](https://github.com/rocksdanister/lively/issues/new).
-
-**Footnotes**
-
-Instructions on retrieving local log file [can be found here.](https://github.com/rocksdanister/lively/wiki/Common-Problems)
+最后更新日期：2026-12-02
