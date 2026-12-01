@@ -37,7 +37,6 @@ namespace Lively.UI.WinUI.Views.Pages
             desktopCore = App.Services.GetRequiredService<IDesktopCoreClient>();
             resources = App.Services.GetRequiredService<IResourceService>();
             DataContext = viewModel;
-            viewModel.PropertyChanged += ViewModel_PropertyChanged;
             favoriteStatusTimer.Tick += FavoriteStatusTimer_Tick;
             hasSearchDraft = !string.IsNullOrEmpty(viewModel.SearchText);
             Loaded += FavoritesView_Loaded;
@@ -46,6 +45,7 @@ namespace Lively.UI.WinUI.Views.Pages
         protected override void OnNavigatedTo(NavigationEventArgs e)
         {
             isActive = true;
+            viewModel.PropertyChanged += ViewModel_PropertyChanged;
             viewModel.OnNavigatedTo();
             if (!viewModel.CanUndoRemoval && !string.IsNullOrWhiteSpace(viewModel.FavoriteStatusText))
                 favoriteStatusTimer.Start();
@@ -55,6 +55,7 @@ namespace Lively.UI.WinUI.Views.Pages
         protected override void OnNavigatedFrom(NavigationEventArgs e)
         {
             isActive = false;
+            viewModel.PropertyChanged -= ViewModel_PropertyChanged;
             favoriteStatusTimer.Stop();
             viewModel.OnNavigatedFrom();
             if (favoritesScrollViewer != null)

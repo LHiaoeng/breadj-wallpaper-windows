@@ -39,6 +39,7 @@ namespace Lively.UI.Shared.Services
         private readonly SemaphoreSlim operationGate = new SemaphoreSlim(1, 1);
         private readonly SemaphoreSlim refreshGate = new SemaphoreSlim(1, 1);
         private readonly SemaphoreSlim restoreGate = new SemaphoreSlim(1, 1);
+        private readonly SemaphoreSlim favoriteWriteGate = new SemaphoreSlim(1, 1);
         private readonly object tokenSync = new object();
         private string accessToken;
         private string refreshToken;
@@ -63,6 +64,7 @@ namespace Lively.UI.Shared.Services
         }
 
         public event EventHandler StateChanged;
+        internal event Action<long, long, WallpaperCatalogRecord> FavoriteChanged;
 
         public string Username
         {
@@ -250,6 +252,10 @@ namespace Lively.UI.Shared.Services
             var result = data?.ToObject<WallpaperFavoritePage>();
             if (result?.Records == null || !result.Total.HasValue || result.Total.Value < 0)
                 throw new FormatException("The favorites response is incomplete.");
+
+            // Publish any overlapping write before the caller accepts this page.
+            await favoriteWriteGate.WaitAsync(cancellationToken);
+            favoriteWriteGate.Release();
             return result;
         }
 
@@ -278,32 +284,40 @@ namespace Lively.UI.Shared.Services
             return new HashSet<long>(result.FavoriteWallpaperIds);
         }
 
-        public async Task AddFavoriteAsync(long wallpaperId, CancellationToken cancellationToken,
+        public Task AddFavoriteAsync(long wallpaperId, WallpaperCatalogRecord wallpaper, CancellationToken cancellationToken,
             long? expectedSessionGeneration = null)
         {
-            if (wallpaperId <= 0)
-                throw new ArgumentOutOfRangeException(nameof(wallpaperId));
-            EnsureSessionGeneration(expectedSessionGeneration);
-            await ConfirmActiveUseAsync(cancellationToken, expectedSessionGeneration);
-            EnsureSessionGeneration(expectedSessionGeneration);
-            using var response = await SendAuthorizedAsync(() => new HttpRequestMessage(HttpMethod.Put,
-                new Uri(apiBaseAddress, "client/v1/me/favorites/" + wallpaperId.ToString(CultureInfo.InvariantCulture))),
-                cancellationToken, expectedSessionGeneration);
-            await EnsureBusinessSuccessAsync(response, cancellationToken);
+            ArgumentNullException.ThrowIfNull(wallpaper);
+            return WriteFavoriteAsync(HttpMethod.Put, wallpaperId, wallpaper, cancellationToken, expectedSessionGeneration);
         }
 
-        public async Task RemoveFavoriteAsync(long wallpaperId, CancellationToken cancellationToken,
-            long? expectedSessionGeneration = null)
+        public Task RemoveFavoriteAsync(long wallpaperId, CancellationToken cancellationToken,
+            long? expectedSessionGeneration = null) =>
+            WriteFavoriteAsync(HttpMethod.Delete, wallpaperId, null, cancellationToken, expectedSessionGeneration);
+
+        private async Task WriteFavoriteAsync(HttpMethod method, long wallpaperId, WallpaperCatalogRecord wallpaper,
+            CancellationToken cancellationToken, long? expectedSessionGeneration)
         {
             if (wallpaperId <= 0)
                 throw new ArgumentOutOfRangeException(nameof(wallpaperId));
-            EnsureSessionGeneration(expectedSessionGeneration);
-            await ConfirmActiveUseAsync(cancellationToken, expectedSessionGeneration);
-            EnsureSessionGeneration(expectedSessionGeneration);
-            using var response = await SendAuthorizedAsync(() => new HttpRequestMessage(HttpMethod.Delete,
-                new Uri(apiBaseAddress, "client/v1/me/favorites/" + wallpaperId.ToString(CultureInfo.InvariantCulture))),
-                cancellationToken, expectedSessionGeneration);
-            await EnsureBusinessSuccessAsync(response, cancellationToken);
+            var generation = expectedSessionGeneration ?? SessionGeneration;
+            await favoriteWriteGate.WaitAsync(cancellationToken);
+            try
+            {
+                EnsureSessionGeneration(generation);
+                await ConfirmActiveUseAsync(cancellationToken, generation);
+                EnsureSessionGeneration(generation);
+                using var response = await SendAuthorizedAsync(() => new HttpRequestMessage(method,
+                    new Uri(apiBaseAddress, "client/v1/me/favorites/" + wallpaperId.ToString(CultureInfo.InvariantCulture))),
+                    cancellationToken, generation);
+                await EnsureBusinessSuccessAsync(response, cancellationToken);
+                if (generation == SessionGeneration)
+                    FavoriteChanged?.Invoke(generation, wallpaperId, wallpaper);
+            }
+            finally
+            {
+                favoriteWriteGate.Release();
+            }
         }
 
         private Uri BuildAuthorizeUri(Uri callbackUri, string state, string challenge)

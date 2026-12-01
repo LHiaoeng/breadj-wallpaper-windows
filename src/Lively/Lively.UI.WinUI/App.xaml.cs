@@ -156,7 +156,7 @@ namespace Lively.UI.WinUI
                 .AddSingleton<ClientAccountViewModel>()
                 .AddSingleton<LibraryViewModel>() //Storing and tracking library items.
                 .AddSingleton<OnlineWallpaperViewModel>()
-                .AddTransient<FavoritesViewModel>()
+                .AddSingleton<FavoritesViewModel>()
                 .AddSingleton<GalleryViewModel>()
                 .AddSingleton<GallerySubscriptionViewModel>()
                 .AddSingleton<AppUpdateViewModel>()

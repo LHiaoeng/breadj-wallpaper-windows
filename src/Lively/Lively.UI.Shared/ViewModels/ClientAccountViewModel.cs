@@ -296,7 +296,7 @@ namespace Lively.UI.Shared.ViewModels
                     PendingFavoriteCompleted?.Invoke(wallpaperId.Value, false);
                     return;
                 }
-                await accountService.AddFavoriteAsync(wallpaperId.Value, cancellationToken, generation);
+                await accountService.AddFavoriteAsync(wallpaperId.Value, wallpaper, cancellationToken, generation);
                 if (generation != accountService.SessionGeneration)
                     return;
                 PendingFavoriteCompleted?.Invoke(wallpaperId.Value, true);

@@ -23,7 +23,11 @@ namespace Lively.UI.Shared.ViewModels
             IsUnavailable = false;
         }
 
+        internal bool FavoriteStatusKnown { get; set; }
+        internal long FavoriteStatusRevision { get; set; }
         public long Id { get; }
+        internal WallpaperCatalogRecord CatalogRecord { get; private set; }
+
         public string Title { get; private set; }
         public int? Type { get; private set; }
         public string TypeName { get; private set; }
@@ -164,6 +168,7 @@ namespace Lively.UI.Shared.ViewModels
 
         private void UpdateRecord(WallpaperCatalogRecord record)
         {
+            CatalogRecord = record;
             Title = string.IsNullOrWhiteSpace(record.Title) ? resources.GetString("OnlineWallpaperUntitled") : record.Title;
             Type = record.Type;
             TypeName = GetTypeName(Type, resources);

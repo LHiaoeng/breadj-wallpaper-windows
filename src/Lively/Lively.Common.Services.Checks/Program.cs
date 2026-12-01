@@ -10,6 +10,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Lively.Common.Helpers;
 using Lively.Common.Services;
+using Lively.Models.OnlineWallpaper;
 using Microsoft.Extensions.Http;
 
 const string variableName = ClientApiEnvironment.EnvironmentVariableName;
@@ -116,6 +117,30 @@ static async Task CheckClientAccountIsolationAsync(string variableName)
         Equal("environment-a-access", accountRequest.BearerToken);
         var activityRequest = accountHandler.Requests.Single(request => request.Uri.AbsolutePath == "/client/v1/me/authorization/activity");
         Equal("environment-a-access", activityRequest.BearerToken);
+
+        var favoriteChanges = new List<(long Generation, long Id, WallpaperCatalogRecord Wallpaper)>();
+        account.FavoriteChanged += (generation, id, wallpaper) => favoriteChanges.Add((generation, id, wallpaper));
+        var favoriteWallpaper = new WallpaperCatalogRecord { Id = 123, Title = "Favorite wallpaper" };
+        var favoriteGeneration = account.SessionGeneration;
+        accountHandler.PauseFavoriteWrite = true;
+        var addition = account.AddFavoriteAsync(123, favoriteWallpaper, CancellationToken.None, favoriteGeneration);
+        await accountHandler.FavoriteWriteStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        var overlappingPage = account.GetFavoritesPageAsync(2, CancellationToken.None, false);
+        if (overlappingPage.IsCompleted || favoriteChanges.Count != 0)
+            throw new InvalidOperationException("A page or change completed before the overlapping favorite write.");
+        accountHandler.ReleaseFavoriteWrite.TrySetResult(true);
+        await addition;
+        await overlappingPage;
+        await account.RemoveFavoriteAsync(123, CancellationToken.None, favoriteGeneration);
+        accountHandler.RejectFavorite = true;
+        await ThrowsAsync<InvalidOperationException>(() =>
+            account.AddFavoriteAsync(123, favoriteWallpaper, CancellationToken.None, favoriteGeneration));
+        if (!favoriteChanges.SequenceEqual(new[]
+            {
+                (favoriteGeneration, 123L, favoriteWallpaper),
+                (favoriteGeneration, 123L, (WallpaperCatalogRecord)null)
+            }))
+            throw new InvalidOperationException("Only successful favorite writes for the current session should publish a change.");
 
         var catalogHandler = new RecordingHandler();
         var catalog = new WallpaperCatalogService(new RecordingHttpClientFactory(catalogHandler), environmentA);
@@ -225,8 +250,12 @@ sealed class RecordingHandler : HttpMessageHandler
 {
     public bool PasswordChangeRequired { get; set; }
     public bool PauseActivity { get; set; }
+    public bool PauseFavoriteWrite { get; set; }
+    public bool RejectFavorite { get; set; }
     public TaskCompletionSource<bool> ActivityRequestStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     public TaskCompletionSource<bool> ReleaseActivity { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    public TaskCompletionSource<bool> FavoriteWriteStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    public TaskCompletionSource<bool> ReleaseFavoriteWrite { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     public List<CapturedRequest> Requests { get; } = new List<CapturedRequest>();
 
@@ -238,9 +267,20 @@ sealed class RecordingHandler : HttpMessageHandler
             ActivityRequestStarted.TrySetResult(true);
             await ReleaseActivity.Task.WaitAsync(cancellationToken);
         }
-        var body = request.RequestUri.AbsolutePath.StartsWith("/rest/", StringComparison.Ordinal)
-            ? "{\"code\":200,\"data\":{\"records\":[],\"total\":0}}"
-            : $"{{\"code\":200,\"data\":{{\"username\":\"test-user\",\"passwordChangeRequired\":{PasswordChangeRequired.ToString().ToLowerInvariant()}}}}}";
+        if (PauseFavoriteWrite && request.Method == HttpMethod.Put &&
+            request.RequestUri.AbsolutePath.StartsWith("/client/v1/me/favorites/", StringComparison.Ordinal))
+        {
+            FavoriteWriteStarted.TrySetResult(true);
+            await ReleaseFavoriteWrite.Task.WaitAsync(cancellationToken);
+        }
+        var body = request.RequestUri.AbsolutePath switch
+        {
+            var path when path == "/client/v1/me/favorites" || path.StartsWith("/rest/", StringComparison.Ordinal) =>
+                "{\"code\":200,\"data\":{\"records\":[],\"total\":0}}",
+            var path when RejectFavorite && path.StartsWith("/client/v1/me/favorites/", StringComparison.Ordinal) =>
+                "{\"code\":400,\"msg\":\"Favorite rejected\"}",
+            _ => $"{{\"code\":200,\"data\":{{\"username\":\"test-user\",\"passwordChangeRequired\":{PasswordChangeRequired.ToString().ToLowerInvariant()}}}}}"
+        };
         return new HttpResponseMessage(HttpStatusCode.OK)
         {
             Content = new StringContent(body, Encoding.UTF8, "application/json")

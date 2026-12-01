@@ -31,7 +31,9 @@ namespace Lively.UI.Shared.ViewModels
         private OnlineWallpaperItem pendingRemoval;
         private int pendingRemovalIndex;
         private long pendingRemovalSession;
-        private int currentPage;
+        private readonly HashSet<long> removalsInFlight = new();
+        private long? loadedServerPrefix;
+        private long favoriteRevision;
         private long requestId;
         private long observedSessionGeneration;
         private string observedUsername;
@@ -53,6 +55,8 @@ namespace Lively.UI.Shared.ViewModels
             this.libraryViewModel = libraryViewModel;
             this.onlineWallpaperViewModel = onlineWallpaperViewModel;
             libraryViewModel.OnlineWallpaperDeleted += LibraryViewModel_OnlineWallpaperDeleted;
+            accountService.StateChanged += AccountService_StateChanged;
+            accountService.FavoriteChanged += AccountService_FavoriteChanged;
             Favorites.CollectionChanged += Favorites_CollectionChanged;
             StatusText = resources.GetString("FavoritesLoading");
             observedSessionGeneration = accountService.SessionGeneration;
@@ -173,7 +177,20 @@ namespace Lively.UI.Shared.ViewModels
 
         private void Favorites_CollectionChanged(object sender, NotifyCollectionChangedEventArgs e)
         {
-            UpdateFilteredFavorites();
+            if (e.Action == NotifyCollectionChangedAction.Add && e.NewItems.Count == 1)
+            {
+                var item = (OnlineWallpaperItem)e.NewItems[0];
+                if (MatchesFilters(item))
+                    FilteredFavorites.Insert(Favorites.Take(e.NewStartingIndex).Count(MatchesFilters), item);
+            }
+            else if (e.Action == NotifyCollectionChangedAction.Remove && e.OldItems.Count == 1)
+            {
+                FilteredFavorites.Remove((OnlineWallpaperItem)e.OldItems[0]);
+            }
+            else
+            {
+                UpdateFilteredFavorites();
+            }
             OnPropertyChanged(nameof(HasPageStatus));
             OnPropertyChanged(nameof(PageStatusMessage));
             OnPropertyChanged(nameof(EndOfListMessage));
@@ -192,10 +209,7 @@ namespace Lively.UI.Shared.ViewModels
 
         private void UpdateFilteredFavorites()
         {
-            var filtered = Favorites.Where(item =>
-                (string.IsNullOrWhiteSpace(submittedSearchText) || item.Title?.Contains(submittedSearchText, StringComparison.OrdinalIgnoreCase) == true) &&
-                (!typeFilter.HasValue || item.Type == typeFilter) &&
-                (!sourceFilter.HasValue || item.Source == sourceFilter)).ToList();
+            var filtered = Favorites.Where(MatchesFilters).ToList();
             var prefix = 0;
             while (prefix < FilteredFavorites.Count && prefix < filtered.Count &&
                 ReferenceEquals(FilteredFavorites[prefix], filtered[prefix]))
@@ -213,6 +227,11 @@ namespace Lively.UI.Shared.ViewModels
                 FilteredFavorites.Insert(i, filtered[i]);
         }
 
+        private bool MatchesFilters(OnlineWallpaperItem item) =>
+            (string.IsNullOrWhiteSpace(submittedSearchText) || item.Title?.Contains(submittedSearchText, StringComparison.OrdinalIgnoreCase) == true) &&
+            (!typeFilter.HasValue || item.Type == typeFilter) &&
+            (!sourceFilter.HasValue || item.Source == sourceFilter);
+
         [RelayCommand]
         private void SignIn() => navigator.OpenAccount();
 
@@ -229,8 +248,6 @@ namespace Lively.UI.Shared.ViewModels
         public void OnNavigatedTo()
         {
             isPageActive = true;
-            accountService.StateChanged -= AccountService_StateChanged;
-            accountService.StateChanged += AccountService_StateChanged;
             if (accountService.SessionGeneration != observedSessionGeneration ||
                 !string.Equals(accountService.Username, observedUsername, StringComparison.Ordinal))
                 AccountService_StateChanged(accountService, EventArgs.Empty);
@@ -241,8 +258,7 @@ namespace Lively.UI.Shared.ViewModels
         public void OnNavigatedFrom()
         {
             isPageActive = false;
-            accountService.StateChanged -= AccountService_StateChanged;
-            if (IsLoading && Favorites.Count == 0)
+            if (IsLoading && !loadedServerPrefix.HasValue)
                 loaded = false;
             CancelPageRequest();
         }
@@ -265,6 +281,68 @@ namespace Lively.UI.Shared.ViewModels
         public async Task RefreshAsync() => await LoadAsync(true);
 
         public async Task RefreshFromBackgroundAsync() => await LoadAsync(true, false);
+
+        private void AccountService_FavoriteChanged(long generation, long wallpaperId, WallpaperCatalogRecord wallpaper)
+        {
+            if (generation != observedSessionGeneration)
+                return;
+
+            favoriteRevision++;
+            var awaitingUndo = pendingRemoval?.Id == wallpaperId ? pendingRemoval : null;
+            var restoreIndex = pendingRemovalIndex;
+            if (awaitingUndo != null)
+            {
+                CancelPendingRemoval();
+                FavoriteStatusText = string.Empty;
+            }
+
+            if (wallpaper == null)
+            {
+                // A deletion can move an unread item into the previous server page.
+                if (loadedServerPrefix > 0)
+                    loadedServerPrefix--;
+                loadedIds.Remove(wallpaperId);
+                var item = Favorites.FirstOrDefault(favorite => favorite.Id == wallpaperId);
+                if (item != null)
+                    onlineWallpaperViewModel.SetFavoriteRemovalPending(item.Id, true);
+            Favorites.Remove(item);
+            }
+            else if (awaitingUndo != null)
+            {
+                RestoreFavorite(awaitingUndo, restoreIndex);
+            }
+            else if (loadedIds.Add(wallpaperId) || !Favorites.Any(item => item.Id == wallpaperId))
+            {
+                var item = new OnlineWallpaperItem(wallpaperId, wallpaper, resources) { IsFavorite = true };
+                Favorites.Insert(0, item);
+                _ = PopulateDownloadedFavoriteAsync(item, generation);
+            }
+
+            UpdateFavoritesStatus();
+        }
+
+        private async Task PopulateDownloadedFavoriteAsync(OnlineWallpaperItem item, long generation)
+        {
+            try
+            {
+                var downloaded = await libraryViewModel.FindOnlineWallpaperAsync(item.Id, CancellationToken.None);
+                if (generation == accountService.SessionGeneration && Favorites.Contains(item))
+                    item.SetDownloadedWallpaper(downloaded);
+            }
+            catch (Exception ex)
+            {
+                if (generation == accountService.SessionGeneration)
+                    FavoriteStatusText = GetErrorMessage(ex);
+            }
+        }
+
+        private void UpdateFavoritesStatus()
+        {
+            if (!loadedServerPrefix.HasValue || HasLoadError)
+                return;
+            StatusText = HasMore ? string.Empty : Favorites.Count == 0 ?
+                resources.GetString("FavoritesEmpty") : resources.GetString("FavoritesNoMore");
+        }
 
         public Task DownloadItemAsync(OnlineWallpaperItem item) => onlineWallpaperViewModel.DownloadCommand.ExecuteAsync(item);
 
@@ -294,6 +372,7 @@ namespace Lively.UI.Shared.ViewModels
                 return;
 
             var index = Favorites.IndexOf(item);
+            onlineWallpaperViewModel.SetFavoriteRemovalPending(item.Id, true);
             Favorites.Remove(item);
             if (item.IsUnavailable)
             {
@@ -333,7 +412,7 @@ namespace Lively.UI.Shared.ViewModels
                     CancelPageRequest();
                     Favorites.Clear();
                     loadedIds.Clear();
-                    currentPage = 0;
+                    loadedServerPrefix = null;
                     HasMore = false;
                     StatusText = resources.GetString("FavoritesSignInRequired");
                     return;
@@ -365,7 +444,6 @@ namespace Lively.UI.Shared.ViewModels
             var token = request.Token;
             var id = ++requestId;
             var generation = accountService.SessionGeneration;
-            var page = refresh ? 1 : currentPage + 1;
             IsLoading = true;
             HasLoadError = false;
             retryRefresh = refresh;
@@ -374,25 +452,31 @@ namespace Lively.UI.Shared.ViewModels
 
             try
             {
-                WallpaperFavoritePage result = await accountService.GetFavoritesPageAsync(page, token, confirmActiveUse);
-                if (token.IsCancellationRequested || id != requestId || generation != accountService.SessionGeneration)
-                    return;
+                int page;
+                long revision;
+                WallpaperFavoritePage result;
+                do
+                {
+                    revision = favoriteRevision;
+                    page = refresh ? 1 : (int)(loadedServerPrefix.GetValueOrDefault() / PageSize) + 1;
+                    result = await accountService.GetFavoritesPageAsync(page, token, confirmActiveUse);
+                    if (token.IsCancellationRequested || id != requestId || generation != accountService.SessionGeneration)
+                        return;
+                }
+                while (revision != favoriteRevision);
                 var pageIds = refresh ? new HashSet<long>() : new HashSet<long>(loadedIds);
                 var received = new List<OnlineWallpaperItem>(result.Records.Count);
                 foreach (WallpaperFavoriteRecord record in result.Records)
                 {
                     if (record?.Id == null || record.Id <= 0 || !pageIds.Add(record.Id.Value))
                         continue;
-                    if (pendingRemoval?.Id == record.Id.Value)
+                    if (pendingRemoval?.Id == record.Id.Value || removalsInFlight.Contains(record.Id.Value))
                         continue;
 
                     var wallpaper = record.Wallpaper ?? new WallpaperCatalogRecord { Id = record.Id, Title = record.Title };
                     var item = new OnlineWallpaperItem(record.Id.Value, wallpaper, resources) { IsFavorite = true };
                     if (!record.Available)
                         item.MarkUnavailable();
-                    item.SetDownloadedWallpaper(await libraryViewModel.FindOnlineWallpaperAsync(item.Id, token));
-                    if (token.IsCancellationRequested || id != requestId || generation != accountService.SessionGeneration)
-                        return;
                     received.Add(item);
                 }
                 if (refresh)
@@ -401,11 +485,15 @@ namespace Lively.UI.Shared.ViewModels
                 loadedIds.UnionWith(pageIds);
                 foreach (var item in received)
                     Favorites.Add(item);
-                currentPage = page;
+                loadedServerPrefix = (long)page * PageSize;
                 HasMore = result.Records.Count > 0 && (long)page * PageSize < result.Total.Value;
                 HasLoadError = false;
                 StatusText = Favorites.Count == 0 ? resources.GetString("FavoritesEmpty") :
                     HasMore ? string.Empty : resources.GetString("FavoritesNoMore");
+                foreach (var item in received)
+                    await PopulateDownloadedFavoriteAsync(item, generation);
+                if (generation != accountService.SessionGeneration || id != requestId)
+                    return;
                 FavoriteStatusText = pendingRemoval == null ? string.Empty : FavoriteStatusText;
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested)
@@ -456,6 +544,7 @@ namespace Lively.UI.Shared.ViewModels
             if (pendingRemoval != item)
                 return;
             ClearPendingRemoval();
+            removalsInFlight.Add(item.Id);
             try
             {
                 await accountService.RemoveFavoriteAsync(item.Id, CancellationToken.None, generation);
@@ -470,10 +559,16 @@ namespace Lively.UI.Shared.ViewModels
                 FavoriteStatusText = string.Format(CultureInfo.CurrentCulture,
                     resources.GetString("OnlineWallpaperFavoriteFailed"), GetErrorMessage(ex));
             }
+            finally
+            {
+                if (generation == accountService.SessionGeneration)
+                    removalsInFlight.Remove(item.Id);
+            }
         }
 
         private async Task RemoveUnavailableFavoriteAsync(OnlineWallpaperItem item, int index, long generation)
         {
+            removalsInFlight.Add(item.Id);
             try
             {
                 await accountService.RemoveFavoriteAsync(item.Id, CancellationToken.None, generation);
@@ -489,12 +584,19 @@ namespace Lively.UI.Shared.ViewModels
                         resources.GetString("OnlineWallpaperFavoriteFailed"), GetErrorMessage(ex));
                 }
             }
+            finally
+            {
+                if (generation == accountService.SessionGeneration)
+                    removalsInFlight.Remove(item.Id);
+            }
         }
 
         private void RestoreFavorite(OnlineWallpaperItem item, int index)
         {
-            if (Favorites.Contains(item))
+            onlineWallpaperViewModel.SetFavoriteRemovalPending(item.Id, false);
+            if (Favorites.Any(favorite => favorite.Id == item.Id))
                 return;
+            loadedIds.Add(item.Id);
             Favorites.Insert(Math.Min(index, Favorites.Count), item);
             StatusText = string.Empty;
         }
@@ -516,11 +618,12 @@ namespace Lively.UI.Shared.ViewModels
 
             observedSessionGeneration = generation;
             observedUsername = username;
+            removalsInFlight.Clear();
             CancelPendingRemoval();
             CancelPageRequest();
             Favorites.Clear();
             loadedIds.Clear();
-            currentPage = 0;
+            loadedServerPrefix = null;
             HasMore = false;
             HasLoadError = false;
             loaded = false;
