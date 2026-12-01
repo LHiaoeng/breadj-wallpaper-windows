@@ -1,159 +1,125 @@
 # 账号浮层 UI 设计与实施说明
 
-状态：重新设计的实施规范，尚未按本版完成实机验收。适用范围：Windows WinUI 账号入口及其浮层。尺寸均为有效像素（DIP），线框表达结构，不代表最终像素截图。
+状态：已按「Fluent 2 品牌资料卡片」方案更新设计说明与界面实现，待停用旧进程并 F5 实机验收。适用范围：Windows WinUI 账号入口及其浮层。尺寸均为有效像素（DIP），线框表达结构，不代表最终像素截图。
 
-新增 UI 先遵守[Windows 客户端 UI 通用设计规范](windows-ui-guidelines.md)；下文只规定账号浮层的局部尺寸、状态与例外。
+新增 UI 须遵守[Windows 客户端 UI 通用设计规范](windows-ui-guidelines.md)；下文规定账号浮层的品牌表面、组件规格、状态语义与例外说明。
 
 ## 上游 Windows UI 规范与本组件取舍
 
-- [Flyout 与 Dialog](https://learn.microsoft.com/en-us/windows/apps/develop/ui/controls/dialogs-and-flyouts/)：Flyout 适合短暂、就近的补充信息和操作，可点外部或按 Esc 关闭。账号状态留在入口旁，改密仍在同一浮层内切换。
-- [菜单与上下文菜单](https://learn.microsoft.com/en-us/windows/apps/develop/ui/controls/menus-and-context-menus)：菜单用于命令列表，任意内容应使用 Flyout。账号身份、状态和密码输入需要自定义内容，因此保留 Flyout；「修改密码」「退出登录」在其内部呈现为完整宽度的操作行。
-- [滚动控件](https://learn.microsoft.com/en-us/windows/apps/develop/ui/controls/scroll-controls)：内容优先纵向滚动，文字由受约束的宽度换行。本组件只允许内部纵向滚动，内容宽度不得超过 ScrollViewer 的视口。
-- [排版](https://learn.microsoft.com/en-us/windows/apps/design/signature-experiences/typography)及[WinUI 设计实践](https://learn.microsoft.com/en-us/windows/apps/get-started/line-of-business/design-for-lob)：沿用系统字体、主题控件和字号层级；半粗体账号名为主，状态为辅，保留默认焦点、悬停和触控尺寸。浅色、深色及高对比度分别验收。
+- [Flyout 与 Dialog](https://learn.microsoft.com/en-us/windows/apps/develop/ui/controls/dialogs-and-flyouts/)：Flyout 适合短暂、就近的补充信息和操作，可点外部或按 Esc 关闭。`FlyoutPresenter` 显式基于 `DefaultFlyoutPresenterStyle` 并应用 `OverlayCornerRadius`，保留 Windows 11 原生圆角与浮层阴影。
+- [菜单与上下文菜单](https://learn.microsoft.com/en-us/windows/apps/develop/ui/controls/menus-and-context-menus)：账号浮层既包含品牌资料头、状态胶囊和等待/改密交互，又包含操作菜单，因此以 `Flyout` 承载资料卡片，并将已登录操作呈现为 46 DIP 高度的圆角图标磁贴行。
+- [滚动控件](https://learn.microsoft.com/en-us/windows/apps/develop/ui/controls/scroll-controls)：禁止横向滚动，所有状态、用户名和错误文案在受约束宽度内自动换行；`FlyoutPresenter` 默认宽 320 DIP（范围 288–344 DIP）。
+- [排版](https://learn.microsoft.com/en-us/windows/apps/design/signature-experiences/typography)与[设计原则](windows-ui-guidelines.md)：身份名使用 `BodyStrongTextBlockStyle`（16px），状态以语义胶囊（`SystemFillColorSuccessBackgroundBrush` + 在线圆点 + 文字，不单靠颜色）区分，辅助文案使用 `CaptionTextBlockStyle`；浅色、深色与高对比度分别提供主题令牌。
 
-## 项目现有 UI 设计规律（代码归纳）
+## 设计方向与主题令牌（`App.xaml`）
 
-以下是当前仓库能直接观察到的做法，不把本组件的拟定数值冒充为全局规范：
+设计北极星：**现代 Windows 11 × 面包集品牌资料卡片**。摆脱传统生硬白框菜单感，同时保持克制耐看：
 
-| 维度 | 项目现状与证据 | 账号浮层沿用方式 |
-| --- | --- | --- |
-| 控件与主题 | [`App.xaml`](../../src/Lively/Lively.UI.WinUI/App.xaml) 合并 `XamlControlsResources`，只定义少量应用资源；没有统一的按钮圆角或字号覆盖 | Flyout、Button、PasswordBox 以 WinUI 主题模板为基线，避免再造一套控件外观 |
-| 表面和颜色 | [`App.xaml`](../../src/Lively/Lively.UI.WinUI/App.xaml) 为浅色、默认、高对比度分别提供画刷；[`OnlineWallpaperView.xaml`](../../src/Lively/Lively.UI.WinUI/Views/Pages/OnlineWallpaperView.xaml) 使用主题背景和卡片画刷 | 浮层保留原生主题表面；身份及状态使用主题文字层级，不写固定浅色背景 |
-| 圆角 | 在线壁纸与收藏卡片使用 6 DIP；设置/控制面板常见 5 DIP；[`ScreensaverLayoutView.xaml`](../../src/Lively/Lively.UI.WinUI/Views/Pages/ControlPanel/ScreensaverLayoutView.xaml) 的 FlyoutPresenter 明确使用 5 DIP。仓库没有统一的“浮层 8、按钮 4”规则 | 浮层优先沿用 WinUI 默认圆角；若因视觉统一需要局部指定，参考邻近浮层的 5 DIP。按钮和输入框沿用主题默认圆角 |
-| 间距 | 在线壁纸与收藏页的网格、工具栏常用 8 DIP；设置列表出现 5、10 DIP；应用资源 `SettingGroupControlSpacing=15`，控制面板有 25 DIP 的大面板内边距 | 浮层采用紧凑的 4/8/12/16 DIP 关系尺度，其中 12/16 是本组件为了身份区可读性拟定的值，不称为项目全局 token |
-| 文字层级 | [`AppThemeView.xaml`](../../src/Lively/Lively.UI.WinUI/Views/Pages/AppThemeView.xaml) 用 `BodyTextBlockStyle` 表示名称、`CaptionTextBlockStyle` 加次级主题画刷表示描述；在线/收藏页标题用 `TitleTextBlockStyle` | 账号名用 Body 半粗体，状态/说明用 Caption 或次级画刷；不另加大号页面标题 |
-| 图标与操作 | [`MainWindow.xaml`](../../src/Lively/Lively.UI.WinUI/Views/MainWindow.xaml) 的工具栏为收起标签的 `AppBarButton`、`FontIcon`，相邻按钮宽度上限 50 DIP；其余页多用原生按钮和 Flyout | 账号入口保持同一工具栏尺度与图标体系，浮层内保留原生交互反馈 |
+1. **暖橘品牌渐变头部**：头部背景使用语义令牌 `AccountHeaderBackgroundBrush`，在浅色/深色模式下呈现面包集暖橘柔光（`#B8550A` / `#D97828` 系列微渐变），高对比度模式下自动退回 `SystemColorWindowColor`。
+2. **品牌渐变首字母头像**：已登录态使用 `48×48` 圆形品牌渐变头像（`AccountAvatarBrush` + Unicode 安全的 `AccountInitial`），右下角嵌带底色描边的 14px 在线绿点环（`SolidBackgroundFillColorBaseBrush` + `SystemFillColorSuccessBrush`）；未登录/无用户名态使用柔和品牌底圆框（`AccountGuestAvatarBackgroundBrush`）配账号字形 `&#xE77B;`。
+3. **语义状态胶囊**：已登录展示 `在线圆点 + 已登录` 绿色语义胶囊；游客/等待态展示 `SubtleFillColorSecondaryBrush` 中性状态胶囊。
+4. **图标磁贴操作行**：已登录操作采用 `46 DIP` 整行点击区，左侧 `32×32` 圆角底块图标（修改密码用 `AccountActionIconBackgroundBrush`，退出登录用 `SystemFillColorCriticalBackgroundBrush`），提升操作层次与辨识度。
+5. **无幽灵留白的状态切换**：所有内联 `InfoBar` 同时绑定 `IsOpen` 与 `Visibility`（`HasBannerStatus`），未产生错误/警告/成功横幅时不占用垂直空隙；等待浏览器登录时顶部显示轻量不确定进度条（`ProgressBar`）。
 
-这些是局部惯例而非严格设计系统。实施时先观察同窗口的实际主题与控件，再决定是否需要局部覆写；若主题默认圆角或焦点样式已经一致，就不设置额外数值。
-
-设计北极星：像系统账号菜单一样安静、整齐；先读懂「我是谁」，再一眼找到当前状态下的下一步。游客主动作是登录，等待时是取消，已登录时是修改密码，改密时是提交。退出登录保留为次级操作。现有壁纸画廊已提供色彩和内容，浮层不另加插画或强调色。
-
-## 本次重设计依据
-
-用户提供的运行截图中，身份信息与两个带边框的小按钮靠左聚集，操作区右侧留白过多；底部出现横向滚动条。现有 XAML 曾把内部网格固定为 344 DIP，而 FlyoutPresenter 自身还有内边距：把内容宽度直接当成浮层外宽会造成溢出。改版从容器尺寸和内容层级入手，不叠加新的背景、描边或装饰。
-
-选定方向是「紧凑的系统账号菜单」：一个身份区、一条分隔线、一组整列操作。操作行共享左边界和宽度；仅表单控件保留原生边框，普通菜单操作使用轻量表面。系统字体、主题色、Fluent 图标与 Flyout 自带的层次感承担视觉表达。此方向保留壁纸画廊现有的工具界面语气，避免让小浮层看起来像另一张独立页面。
+> 局部颜色例外说明：`AccountHeaderBackgroundBrush`、`AccountAvatarBrush`、`AccountAvatarForegroundBrush`、`AccountGuestAvatarBackgroundBrush`、`AccountBrandForegroundBrush` 和 `AccountActionIconBackgroundBrush` 为面包集品牌识别与操作图标底块专用画刷，已在 `App.xaml` 的 `Default`（深色）、`Light`（浅色）和 `HighContrast`（高对比度）三套 `ThemeDictionaries` 完整覆盖。
 
 ## 目标与边界
 
-让使用者打开浮层后立即看见账号状态和下一步操作。视觉沿用现有 WinUI / Fluent 主题、字体、图标和控件，账号入口与同一工具栏的设置图标尺寸和对齐一致。公开壁纸对游客开放；登录主要用于个人收藏。
+让使用者打开浮层后立即看清账号身份、在线状态与当前主动作。公开壁纸对游客开放；登录主要用于跨端同步个人收藏。
 
-沿用现有账号服务、浏览器授权、收藏续接、改密和退出流程。此文档仅要求账号浮层的布局、状态呈现和必要的视图切换；不新增注册、找回密码或强制首登改密。
-
-实施前阅读 [UI 改版计划](../../.scratch/client-wallpaper-v1/ui-redesign-plan-v3.md) 的「账号 Flyout」及 [Issue 19](../../.scratch/client-wallpaper-v1/issues/19-redesign-online-favorites-account-ui.md)；账号语义以 [GLOSSARY](../../GLOSSARY.md) 与 [ADR 0002](../adr/0002-customer-accounts-with-admin-provisioning.md)、[ADR 0003](../adr/0003-windows-client-api-environments.md)、[ADR 0004](../adr/0004-unique-initial-password-without-forced-change.md) 为准。若视觉细节与既有安全或账号行为冲突，保持既有行为并记录冲突。
-
-## 视觉和布局
-
-- 浮层**外框**目标宽约 344 DIP、上限 360 DIP，距窗口边缘至少 12 DIP；实际内容宽度必须扣除 FlyoutPresenter 的左右内边距。不要同时给 ScrollViewer 和其子网格设置互相冲突的固定宽度。窗口空间不足时向内侧定位并收缩内容，任何状态都不得出现横向滚动条。
-- 内容区左右内边距优先 16 DIP，上下内边距 16–20 DIP；身份区内部图标与文字间距 12 DIP，姓名与状态间距 4 DIP；身份区与操作组间距 12–16 DIP。分隔线只在身份与操作之间出现一次。按钮高度至少 40 DIP，同行操作间距 4 DIP。由父容器控制组间距，避免 Flyout、ScrollViewer、面板各加一层大内边距。
-- 身份区使用与工具栏相同图标体系；浮层内图标容器约 32 DIP，图标约 16–20 DIP。账号名或「壁纸账号」采用现有正文半粗体，状态与说明采用次级文字样式。无需大号页面标题、装饰插画或额外品牌色。
-- 操作组内所有按钮占满同一内容列。已登录状态用轻量菜单行：修改密码带右侧 Fluent 箭头，退出登录为文字行；两者都保留原生悬停、按下、焦点反馈，避免并排堆放两个凸起按钮。游客登录、等待取消、改密提交各占完整内容列，当前主动作更醒目，次要说明退到辅助文字层级。
-- 复用 WinUI 主题资源、Flyout、Button、PasswordBox、分隔线和焦点/悬停样式；浅色、深色和高对比度下保持可读。不覆写全局按钮模板，不引入自定义字体或第二套图标。
-- 浮层高度受可用空间约束；内容过高时仅内部纵向滚动，按钮与输入框仍可通过键盘到达。账号入口保持现有可访问名称和提示。
-- 长用户名、状态与错误文字按可用宽度换行，容器随内容增高；不设单行固定高度，不用省略号隐藏关键状态。极端连续字符串也必须在实机检查断行。WinUI 原生 Flyout 出入场和控件状态反馈足够，本组件不另加装饰动效。
+沿用现有账号服务、浏览器 OAuth 授权、收藏续接、改密与退出流程；视觉调整不新增注册、找回密码，也不改变安全与并发校验逻辑。若视觉细节与安全/账号行为冲突，以账号语义和 [GLOSSARY](../../GLOSSARY.md)、[ADR 0002](../adr/0002-customer-accounts-with-admin-provisioning.md)、[ADR 0003](../adr/0003-windows-client-api-environments.md)、[ADR 0004](../adr/0004-unique-initial-password-without-forced-change.md) 为准。
 
 ### 组件样式规格
 
-下表数值均为 DIP。优先复用与数值相同的 WinUI 主题样式；需局部覆写时只作用于账号浮层，不能改全局控件模板。一个间距只由外层或内层其中之一提供。
+下表数值均为 DIP。按钮与密码输入框沿用 WinUI 默认交互反馈（悬停、按下、禁用、焦点框）。
 
 | 元素 | 几何与间距 | 视觉处理 |
 | --- | --- | --- |
-| Flyout 外框 | 目标宽 344、上限 360；最小边缘距离 12；圆角沿用主题，局部覆写时参照项目已有的 5 | 使用现有 Flyout 主题表面与阴影，不另叠卡片边框 |
-| 内容区 | 左右 16、上下 16；可用宽度为外框扣除 Flyout 自身内边距；高度随内容增长 | 只有超出可用高度时出现纵向滚动 |
-| 身份区 | 图标容器 32 × 32，圆角 16；图标 18；图标与文字间距 12；姓名与状态间距 4 | 姓名用正文半粗体，状态用主题辅助文字色；不另加背景卡片 |
-| 组间与分隔线 | 身份区至分隔线 12；分隔线至操作组 8；线高 1，横向对齐内容列 | 仅一条主题分隔线，不叠按钮边框形成双线 |
-| 已登录操作行 | 宽度撑满内容列；高度至少 40；同行间距 4；左右内边距 12；圆角沿用主题按钮 | 默认透明、无常驻描边；沿用主题悬停、按下与焦点反馈；箭头 12 |
-| 登录、取消、更新密码按钮 | 宽度撑满内容列；高度至少 40；圆角沿用主题按钮 | 沿用主题按钮表面；只突出当前状态的主动作，不能同时出现两个强调按钮 |
-| 密码表单 | 标签至输入框 4；两组字段间距 12；输入框高至少 40、圆角沿用主题输入框；错误与关联字段间距 4 | 输入框、错误色与焦点边框沿用 WinUI 主题资源 |
-
-账号名与操作文字沿用 `BodyTextBlockStyle`，状态和辅助说明沿用 `CaptionTextBlockStyle`；按实际中文、英文及 200% 缩放检查后再调整，不能通过缩小文字换取单行布局。圆角以同一窗口内相邻 Flyout 和按钮为基线统一，不在一个浮层中混用两套半径。
+| Flyout 外框 | `Width=320`（`MinWidth=288`，`MaxWidth=344`，`MaxHeight=560`），`Padding=0` | 继承 `DefaultFlyoutPresenterStyle` + `OverlayCornerRadius`，保留系统圆角与阴影 |
+| 身份头部区 | `Padding="18,18,16,16"`，列间距 `14` | `AccountHeaderBackgroundBrush` 品牌渐变底；全宽 1px `DividerStrokeColorDefaultBrush` 分隔线 |
+| 头像与在线环 | `48×48` 圆形（`CornerRadius=24`）；在线环 `14×14`（`Padding=2`） | 已登录用 `AccountAvatarBrush` + 20px 半粗首字母；游客用 `AccountGuestAvatarBackgroundBrush` + 图标 |
+| 身份文字与状态胶囊 | 姓名 `16px` `BodyStrongTextBlockStyle`；胶囊 `Padding="8,2"`、`CornerRadius=10` | 已登录为 `SystemFillColorSuccessBackgroundBrush` + 6px 绿点 + `SystemFillColorSuccessBrush` 文字 |
+| 已登录操作行 | 容器 `Padding=10`、`Spacing=4`；行高至少 `46`、`Padding="10,6"` | 左侧 `32×32` 圆角底块（`CornerRadius=6`）+ 图标；`ControlCornerRadius` 圆角悬停表面 |
+| 游客 / 等待 / 改密正文 | `Padding="16,14,16,16"`、`Spacing=12~14`；主按钮 `MinHeight=40` | 等待态顶部 3px `ProgressBar`；所有状态横幅用内联 `InfoBar` 表达语义 |
+| 改密页头部与表单 | 头部 `Padding="8,10,16,10"`、`AccountHeaderBackgroundBrush`；返回键 `40×40` | 与主面板统一的品牌头部 + 全宽 1px 分隔线；密码不一致用图标 + `SystemFillColorCriticalBrush` |
 
 ## 线框与状态
 
 ### 游客
 
 ```text
-┌────────────────────────────────┐
-│  ◯  壁纸账号                   │
-│     未登录                     │
-│                                │
-│  登录后可在不同设备查看收藏。  │
-│  浏览和使用公开壁纸无需登录。  │
-│                                │
-│  [ 登录账号                ]  │
-└────────────────────────────────┘
+╭──────────────────────────────────╮
+│  ╭────╮                          │  ← AccountHeaderBackgroundBrush
+│  │ 👤 │  壁纸账号                │
+│  ╰────╯  [ 未登录 ]              │
+├──────────────────────────────────┤
+│  登录后可在不同设备查看收藏。    │
+│  浏览和使用公开壁纸无需登录。    │
+│                                  │
+│  [          登录账号          ]  │  ← AccentButtonStyle
+╰──────────────────────────────────╯
 ```
 
-点击「登录账号」启动现有浏览器授权。无需向浮层内增加用户名或密码输入。环境切换、授权失效等已有状态应在需要时明确提示，不把这些情况伪装成普通游客状态。
+点击「登录账号」启动系统浏览器 OAuth 授权。会话过期、取消或失败时以内联语义 `InfoBar`（警告/错误）提示并提供「重试」。
 
 ### 等待浏览器登录
 
 ```text
-┌────────────────────────────────┐
-│  ◯  壁纸账号                   │
-│     等待登录                   │
-│                                │
-│  请在浏览器中完成登录。        │
-│  登录后将继续刚才的收藏操作。  │  ← 仅有待续接收藏时显示
-│                                │
-│  [ 取消登录                ]  │
-└────────────────────────────────┘
+╭──────────────────────────────────╮
+│  ╭────╮                          │
+│  │ 👤 │  壁纸账号             ◌  │
+│  ╰────╯  [ 等待浏览器登录 ]      │
+├──────────────────────────────────┤
+│  ══════════════════════════════  │  ← Indeterminate ProgressBar
+│  请在系统浏览器中完成登录。      │
+│  登录后将继续刚才的收藏操作。    │  ← 仅有待续接收藏时显示
+│  [            取消            ]  │
+╰──────────────────────────────────╯
 ```
 
-关闭浮层不取消授权；重新打开时继续显示等待状态。取消、超时或失败后给出可理解的状态与「重试」入口。仅保留现有最近一次收藏意图，不凭空显示壁纸名称。状态变化使用现有无障碍公告机制；不要承诺检测浏览器是否关闭。
+关闭浮层不取消授权；重新打开继续显示等待状态。
 
 ### 已登录
 
 ```text
-┌────────────────────────────────┐
-│  ◯  用户名                     │
-│     已登录                     │
-│                                │
-│  ────────────────────────────  │
-│  修改密码                   ›  │  ← 整行可点，轻量表面
-│  退出登录                      │  ← 整行可点，次级操作
-└────────────────────────────────┘
+╭──────────────────────────────────╮
+│  ╭────╮                          │  ← 48×48 暖橘渐变头像 + 在线环
+│  │ T ●│  test2                   │
+│  ╰────╯  [ ● 已登录 ]            │  ← 绿色语义状态胶囊
+├──────────────────────────────────┤
+│  [🔑]  修改密码               ›  │  ← 46 DIP 图标磁贴操作行
+│  [↪]   退出登录                  │  ← 柔和红色图标底块 + 警示文字
+╰──────────────────────────────────╯
 ```
 
-用户名为空或尚在恢复状态时，显示可理解的账号状态，不展示空白身份。退出调用现有流程；服务端撤销或本地凭据清理未确认时，保留并展示现有结果提示，不能一律显示成功。
+退出调用现有流程；服务端撤销或本地凭据清理未确认时，在操作区上方以 `InfoBar`（`Success` / `Warning` / `Error`）如实展示结果。
 
 ### 修改密码
 
 ```text
-┌────────────────────────────────┐
-│  ‹  修改密码                   │
-│                                │
-│  新密码                        │
-│  ┌──────────────────────────┐  │
-│  │                          │  │
-│  └──────────────────────────┘  │
-│  确认新密码                    │
-│  ┌──────────────────────────┐  │
-│  │                          │  │
-│  └──────────────────────────┘  │
-│  两次输入的新密码不一致       │  ← 仅校验失败时显示
-│                                │
-│  [ 更新密码                ]  │
-└────────────────────────────────┘
+╭──────────────────────────────────╮
+│  ‹   修改密码                    │  ← 暖橘品牌渐变标题栏
+├──────────────────────────────────┤
+│  新密码                          │
+│  [                            ]  │
+│  确认新密码                      │
+│  [                            ]  │
+│  ⊗ 两次输入的新密码不一致。      │  ← 仅校验失败时显示
+│  [          更新密码          ]  │
+╰──────────────────────────────────╯
 ```
 
-点击「修改密码」在同一浮层切换至表单；返回身份面板时清空两个密码字段。输入不一致时保留输入并在字段附近显示错误；提交中禁止重复提交。成功后沿用现有重新授权流程，提示「密码已修改，请在浏览器中重新登录」。关闭浮层及现有成功清理路径继续清空密码字段；失败提示不得包含密码。
+点击「修改密码」在同一浮层内切换；返回或关闭时清空两个密码框。改密成功后触发重新授权流程。
 
 ## 实施入口
 
-1. 在 `MainWindow.xaml` 核对账号入口与相邻设置图标的画布、字形尺寸和垂直中心；保留现有自动化名称及 Flyout 入口。用实际窗口边缘位置检查 Flyout 定位，不把 `Placement="Top"` 当作可见性保证。
-2. 在 `ClientAccountView.xaml` 先修容器：以外框可用宽度推导内容视口，子网格随视口拉伸；取消使子内容比视口更宽的固定宽度。纵向 ScrollViewer 的水平滚动模式和滚动条均关闭。身份、分隔线、菜单行及表单输入沿同一列排版。
-3. 先完成已登录状态并对照用户截图检查：姓名与状态清楚、两行操作都有完整宽度的点击区域、底部没有横向滚动条，也没有无意义的空白。此状态过关后再检查游客、等待和改密；四种状态共用宽度与文字规则。
-4. 保留 `ClientAccountViewModel` 已有命令及账号服务。检查 `ClientAccountView.xaml.cs` 的加载、卸载、返回、关闭及密码清理；视觉调整不得额外触发授权、丢失待续接收藏或留存密码。
-5. 仅在文案确需修改时同步中文、英文资源；状态和错误允许换行，不把异常中的敏感信息或令牌写入界面或日志。
+1. `src/Lively/Lively.UI.WinUI/App.xaml`：在 `Default`、`Light`、`HighContrast` 中维护品牌头、头像与操作图标底块画刷。
+2. `src/Lively/Lively.UI.Shared/ViewModels/ClientAccountViewModel.cs`：维护 `AccountInitial`、`HasAccountInitial`、`StatusSeverity`、`HasBannerStatus` 与 `HasPlainStatus`。
+3. `src/Lively/Lively.UI.WinUI/Views/MainWindow.xaml`：配置 `ClientAccountFlyout` 继承 `DefaultFlyoutPresenterStyle`、宽 320 DIP 且保留 `OverlayCornerRadius`。
+4. `src/Lively/Lively.UI.WinUI/Views/Pages/ClientAccountView.xaml`：落地资料卡片布局、状态胶囊、图标磁贴操作行与无幽灵留白的状态切换。
 
 ## 验收
 
-- 游客、等待、取消、超时/失败、登录成功、改密输入错误、改密成功后重新授权、退出及退出部分失败均有明确可见状态，操作结果与真实账号状态一致。
-- 等待期间关闭并重开浮层，登录仍在等待；取消或超时后待续接收藏清理。登录成功只续接现有流程允许的最近一次收藏。
-- 改密表单可用键盘进入、返回、填写和提交；返回、关闭及成功清理密码。长用户名、长错误信息和本地化文案不被裁切。
-- 在窗口最小宽度 700 DIP 及常用大窗口，100% / 200% 缩放、浅色 / 深色及 Windows 高对比度主题下检查账号入口与四种浮层状态。记录窗口与浮层的实际边界；边缘至少留 12 DIP，任何状态均无横向滚动条，焦点与操作目标可见。
-- 对照原截图复核已登录画面：操作行不再收缩成左侧小按钮；同组文字和按钮左边界一致，姓名是第一阅读焦点，退出登录不会与修改密码争夺主次。用长用户名、两至三行状态文字及中英文资源各看一次，不以缩小字号或固定高度解决溢出。
-- 按仓库构建要求编译受影响项目，并在实际运行的 Lively 核心中从账号入口检查布局与状态。记录使用的窗口尺寸、缩放、主题及未验证项；构建通过不等于视觉或真实授权流程通过。
-
-本方案为文字线框，尚无按本版重新渲染的截图或独立视觉评审；实施时以实机画面验证宽度、位置和状态层级。设计验收与账号流程验收分别记录，不用构建成功代替画面检查。
+- 在深色 / 浅色 / 高对比度主题，以及 700 DIP 最小窗口、100% / 200% 缩放下目检游客、等待登录、已登录（含短名/长名/中文/英文用户名）、修改密码（含不一致报错）四种状态：确认圆角、品牌渐变、头像居中、状态胶囊与操作行对齐自然，无横向滚动条、无文字截断。
+- 验证浏览器授权、待续接收藏、修改密码重授权与退出登录（含正常/部分异常）全部状态 `InfoBar` 语义准确。
+- 按仓库规范编译 `Lively.sln`（Debug / x64）确认 `[PluginStage] SHA-256 verified`，再在运行实例中逐项验收。
