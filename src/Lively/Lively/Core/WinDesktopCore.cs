@@ -4,6 +4,7 @@ using Lively.Common.Exceptions;
 using Lively.Common.Extensions;
 using Lively.Common.Factories;
 using Lively.Common.Helpers;
+using Lively.Common.Helpers.Files;
 using Lively.Common.Helpers.Pinvoke;
 using Lively.Common.Helpers.Shell;
 using Lively.Common.Services;
@@ -281,6 +282,12 @@ namespace Lively.Core
                 IWallpaper currentWallpaper = null;
                 try
                 {
+                    // An online update can publish while a request is waiting for the loading lock.
+                    if (!string.IsNullOrEmpty(wallpaper.LivelyInfoFolderPath) &&
+                        IsOnlineWallpaperTarget(Path.GetFullPath(wallpaper.LivelyInfoFolderPath),
+                            Path.Combine(userSettings.Settings.WallpaperDir, Constants.CommonPartialPaths.WallpaperInstallDir)))
+                        wallpaper = wallpaperLibraryFactory.CreateFromDirectory(wallpaper.LivelyInfoFolderPath);
+
                     switch (userSettings.Settings.WallpaperArrangement)
                     {
                         case WallpaperArrangement.per:
@@ -423,6 +430,14 @@ namespace Lively.Core
                     !Directory.Exists(sourceDirectory))
                     throw new InvalidOperationException("The online wallpaper replacement paths are invalid.");
 
+                if (sourceIsStaged)
+                {
+                    Directory.CreateDirectory(installDirectory);
+                    OnlineWallpaperReplacement.Publish(sourceDirectory, targetDirectory, cancellationToken);
+                    RetireOnlineWallpaperVersions(targetDirectory, sourceDirectory);
+                    return true;
+                }
+
                 if (wallpapers.Any(x => string.Equals(Path.GetFullPath(x.Model.LivelyInfoFolderPath), targetDirectory, StringComparison.OrdinalIgnoreCase)))
                     return false;
                 if (Directory.Exists(backupDirectory))
@@ -461,6 +476,44 @@ namespace Lively.Core
             finally
             {
                 semaphoreSlimWallpaperLoadingLock.Release();
+            }
+        }
+
+        private void RetireOnlineWallpaperVersions(string targetDirectory, string stagingDirectory)
+        {
+            try
+            {
+                var currentVersion = Path.Combine(targetDirectory, OnlineWallpaperPackage.GetVersionName(stagingDirectory));
+                var playingFolders = wallpapers
+                    .Where(x => string.Equals(x.Model.LivelyInfoFolderPath, targetDirectory, StringComparison.OrdinalIgnoreCase))
+                    .Select(x => Path.GetDirectoryName(x.Model.FilePath))
+                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
+                foreach (var folder in Directory.EnumerateDirectories(targetDirectory))
+                {
+                    if (!OnlineWallpaperPackage.IsVersionName(Path.GetFileName(folder)) ||
+                        string.Equals(folder, currentVersion, StringComparison.OrdinalIgnoreCase) || playingFolders.Contains(folder))
+                        continue;
+
+                    try
+                    {
+                        if ((File.GetAttributes(folder) & FileAttributes.ReparsePoint) != 0 ||
+                            !File.Exists(Path.Combine(folder, OnlineWallpaperPackage.AssociationName)))
+                            continue;
+
+                        // A player that is still exiting can keep a handle after leaving the active list.
+                        var retiredFolder = Path.Combine(Path.GetDirectoryName(stagingDirectory), Guid.NewGuid().ToString("N"));
+                        Directory.Move(folder, retiredFolder);
+                        _ = FileUtil.TryDeleteDirectoryAsync(retiredFolder, 1000, 2000);
+                    }
+                    catch (Exception ex)
+                    {
+                        Logger.Warn($"Keeping retired online wallpaper files at '{folder}': {ex.Message}");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.Warn($"Could not clean up retired online wallpaper files: {ex.Message}");
             }
         }
 

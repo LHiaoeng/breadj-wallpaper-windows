@@ -1,0 +1,57 @@
+using Lively.Common.Helpers.Shell;
+using Lively.Models.Enums;
+using System;
+using System.IO;
+
+namespace Lively.Common.Helpers.Files
+{
+    public static class OnlineWallpaperPackage
+    {
+        public const string ManifestName = "LivelyInfo.json";
+        public const string AssociationName = "OnlineWallpaperSource.json";
+        private const string VersionPrefix = "online-version-";
+
+        public static string GetVersionName(string stagingDirectory)
+        {
+            return VersionPrefix + Path.GetFileName(stagingDirectory);
+        }
+
+        public static bool IsVersionName(string directoryName)
+        {
+            return directoryName != null && directoryName.StartsWith(VersionPrefix, StringComparison.OrdinalIgnoreCase) &&
+                Guid.TryParseExact(directoryName.Substring(VersionPrefix.Length), "N", out _);
+        }
+
+        public static string GetVersionNameFromMedia(string relativeMediaPath)
+        {
+            if (string.IsNullOrEmpty(relativeMediaPath) || Path.IsPathRooted(relativeMediaPath))
+                return null;
+
+            var directoryName = Path.GetDirectoryName(relativeMediaPath);
+            return IsVersionName(directoryName) ? directoryName : null;
+        }
+
+        public static bool IsValidMediaFile(string path, int catalogType)
+        {
+            if (string.IsNullOrWhiteSpace(path) || !File.Exists(path) || new FileInfo(path).Length == 0 ||
+                !IsCatalogType(catalogType, FileTypes.GetFileType(path)))
+                return false;
+
+            try
+            {
+                using var thumbnail = ThumbnailUtil.GetThumbnail(path, 64, 64, ThumbnailUtil.ThumbnailOptions.ThumbnailOnly);
+                return thumbnail.Width > 0 && thumbnail.Height > 0;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        public static bool IsCatalogType(int catalogType, WallpaperType type)
+        {
+            return catalogType == 1 ? type == WallpaperType.picture || type == WallpaperType.gif :
+                catalogType == 2 && type == WallpaperType.video;
+        }
+    }
+}

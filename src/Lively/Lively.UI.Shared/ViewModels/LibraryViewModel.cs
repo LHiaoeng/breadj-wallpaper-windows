@@ -7,7 +7,6 @@ using Lively.Common.Factories;
 using Lively.Common.Helpers;
 using Lively.Common.Helpers.Archive;
 using Lively.Common.Helpers.Files;
-using Lively.Common.Helpers.Shell;
 using Lively.Common.Helpers.Storage;
 using Lively.Common.Services;
 using Lively.Gallery.Client;
@@ -17,6 +16,7 @@ using Lively.Models.Enums;
 using Lively.Models.OnlineWallpaper;
 using Lively.UI.Shared.Services;
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
@@ -52,6 +52,8 @@ namespace Lively.UI.Shared.ViewModels
         private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
         private readonly List<(string, CancellationTokenSource)> downloading = new();
         private Dictionary<long, LibraryModel> onlineWallpapersById;
+        private readonly ConcurrentDictionary<string, OnlineWallpaperValidationCacheEntry> validatedOnlineWallpapers =
+            new(StringComparer.OrdinalIgnoreCase);
         private readonly SemaphoreSlim semaphoreSlimInstallLock = new SemaphoreSlim(1, 1);
         private readonly List<string> wallpaperScanFolders;
 
@@ -138,7 +140,9 @@ namespace Lively.UI.Shared.ViewModels
 
                 if (value != null && value.IsReadyToSet)
                 {
-                    var wallpapers = desktopCore.Wallpapers.Where(x => x.LivelyInfoFolderPath.Equals(value.LivelyInfoFolderPath, StringComparison.OrdinalIgnoreCase));
+                    var versioned = OnlineWallpaperPackage.GetVersionNameFromMedia(value.LivelyInfo.FileName) != null;
+                    var wallpapers = desktopCore.Wallpapers.Where(x => x.LivelyInfoFolderPath.Equals(value.LivelyInfoFolderPath, StringComparison.OrdinalIgnoreCase) &&
+                        (!versioned || string.Equals(x.ThumbnailPath, value.ThumbnailPath, StringComparison.OrdinalIgnoreCase)));
                     if (wallpapers.Any())
                     {
                         switch (userSettings.Settings.WallpaperArrangement)
@@ -410,9 +414,10 @@ namespace Lively.UI.Shared.ViewModels
                         _ = FileUtil.TryDeleteDirectoryAsync(tmpDir, 1000, 2000);
                     }
                 }
-                else if (libraryItem.LivelyInfo.IsAbsolutePath)
+                else if (libraryItem.LivelyInfo.IsAbsolutePath ||
+                    OnlineWallpaperPackage.GetVersionNameFromMedia(libraryItem.LivelyInfo.FileName) != null)
                 {
-                    //livelyinfo.json only contains the absolute filepath of the file; file is in different location.
+                    // Package files from outside the manifest directory into a flat export.
                     var tmpDir = Path.Combine(Constants.CommonPaths.TempDir, Path.GetRandomFileName());
                     try
                     {
@@ -448,6 +453,12 @@ namespace Lively.UI.Shared.ViewModels
                         }
 
                         JsonStorage<LivelyInfoModel>.StoreData(Path.Combine(tmpDir, "LivelyInfo.json"), info);
+                        if (OnlineWallpaperPackage.GetVersionNameFromMedia(libraryItem.LivelyInfo.FileName) != null)
+                        {
+                            var source = Path.Combine(Path.GetDirectoryName(libraryItem.FilePath), OnlineWallpaperPackage.AssociationName);
+                            if (File.Exists(source))
+                                File.Copy(source, Path.Combine(tmpDir, OnlineWallpaperPackage.AssociationName));
+                        }
                         List<string> metaData = new List<string>();
                         metaData.AddRange(Directory.GetFiles(tmpDir, "*.*", SearchOption.TopDirectoryOnly));
                         var fileData = new List<ZipCreate.FileData>
@@ -747,6 +758,106 @@ namespace Lively.UI.Shared.ViewModels
             return AddWallpaper(folder);
         }
 
+        public async Task<Dictionary<long, LibraryModel>> FindOnlineWallpapersAsync(
+            IReadOnlyList<long> remoteIds,
+            CancellationToken cancellationToken)
+        {
+            var results = new Dictionary<long, LibraryModel>();
+            if (remoteIds == null || remoteIds.Count == 0)
+                return results;
+
+            var uniqueIds = remoteIds.Where(id => id > 0).Distinct().ToArray();
+            if (uniqueIds.Length == 0)
+                return results;
+
+            var librarySnapshot = LibraryItems.ToArray();
+            var existingById = onlineWallpapersById;
+
+            var (resolved, builtById) = await Task.Run(() =>
+            {
+                Dictionary<long, LibraryModel> newlyBuiltById = null;
+                var mapById = existingById;
+                var matched = new List<(long RemoteId, LibraryModel Model, string Folder, bool NeedsAdd)>();
+
+                foreach (var remoteId in uniqueIds)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    var folder = GetOnlineWallpaperFolder(remoteId);
+                    var association = ReadOnlineWallpaperAssociation(folder);
+                    var model = librarySnapshot.FirstOrDefault(x =>
+                        string.Equals(x.LivelyInfoFolderPath, folder, StringComparison.OrdinalIgnoreCase));
+                    var needsAdd = false;
+
+                    if (!IsOnlineWallpaperAssociation(association, remoteId))
+                    {
+                        if (mapById == null)
+                        {
+                            newlyBuiltById = BuildOnlineWallpaperIndex(librarySnapshot, cancellationToken);
+                            mapById = newlyBuiltById;
+                        }
+                        model = mapById.TryGetValue(remoteId, out var indexed) ? indexed : null;
+                        association = model == null ? null : ReadOnlineWallpaperAssociation(model.LivelyInfoFolderPath);
+                    }
+
+                    if (!IsOnlineWallpaperAssociation(association, remoteId))
+                        continue;
+
+                    if (model == null)
+                    {
+                        try
+                        {
+                            model = wallpaperLibraryFactory.CreateFromDirectory(folder);
+                            needsAdd = true;
+                        }
+                        catch
+                        {
+                            continue;
+                        }
+                    }
+
+                    if (model == null)
+                        continue;
+
+                    try
+                    {
+                        if (!IsValidOnlineWallpaperCached(model, association))
+                            continue;
+                        matched.Add((remoteId, model, folder, needsAdd));
+                    }
+                    catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                    {
+                        throw;
+                    }
+                    catch (Exception ex)
+                    {
+                        Logger.Warn($"Could not validate downloaded public wallpaper {remoteId}: {ex.Message}");
+                    }
+                }
+
+                return (matched, newlyBuiltById);
+            }, cancellationToken);
+
+            if (builtById != null && onlineWallpapersById == null)
+                onlineWallpapersById = builtById;
+
+            foreach (var entry in resolved)
+            {
+                if (!entry.NeedsAdd || LibraryItems.Contains(entry.Model))
+                {
+                    results[entry.RemoteId] = entry.Model;
+                    continue;
+                }
+
+                var existing = LibraryItems.FirstOrDefault(x =>
+                    string.Equals(x.LivelyInfoFolderPath, entry.Folder, StringComparison.OrdinalIgnoreCase));
+                var added = existing ?? AddWallpaper(entry.Folder);
+                if (added != null)
+                    results[entry.RemoteId] = added;
+            }
+
+            return results;
+        }
+
         public async Task<LibraryModel> FindOnlineWallpaperAsync(long remoteId, CancellationToken cancellationToken)
         {
             var folder = GetOnlineWallpaperFolder(remoteId);
@@ -777,7 +888,7 @@ namespace Lively.UI.Shared.ViewModels
 
             try
             {
-                if (!await Task.Run(() => IsValidOnlineWallpaper(model, association), cancellationToken))
+                if (!await Task.Run(() => IsValidOnlineWallpaperCached(model, association), cancellationToken))
                     return null;
                 return LibraryItems.Contains(model) ? model : AddWallpaper(folder);
             }
@@ -800,23 +911,27 @@ namespace Lively.UI.Shared.ViewModels
         private void LibraryItems_CollectionChanged(object sender, NotifyCollectionChangedEventArgs e)
         {
             onlineWallpapersById = null;
+            validatedOnlineWallpapers.Clear();
+        }
+
+        private static Dictionary<long, LibraryModel> BuildOnlineWallpaperIndex(
+            IEnumerable<LibraryModel> items,
+            CancellationToken cancellationToken)
+        {
+            var wallpapersById = new Dictionary<long, LibraryModel>();
+            foreach (var item in items)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var association = ReadOnlineWallpaperAssociation(item.LivelyInfoFolderPath);
+                if (association?.SourceId == WallpaperCatalogService.SourceId && association.RemoteId > 0)
+                    wallpapersById.TryAdd(association.RemoteId, item);
+            }
+            return wallpapersById;
         }
 
         private LibraryModel FindOnlineWallpaperById(long remoteId, CancellationToken cancellationToken)
         {
-            if (onlineWallpapersById == null)
-            {
-                var wallpapersById = new Dictionary<long, LibraryModel>();
-                foreach (var item in LibraryItems)
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    var association = ReadOnlineWallpaperAssociation(item.LivelyInfoFolderPath);
-                    if (association?.SourceId == WallpaperCatalogService.SourceId && association.RemoteId > 0)
-                        wallpapersById.TryAdd(association.RemoteId, item);
-                }
-                onlineWallpapersById = wallpapersById;
-            }
-
+            onlineWallpapersById ??= BuildOnlineWallpaperIndex(LibraryItems, cancellationToken);
             return onlineWallpapersById.TryGetValue(remoteId, out var model) ? model : null;
         }
 
@@ -833,7 +948,6 @@ namespace Lively.UI.Shared.ViewModels
 
             await semaphoreSlimInstallLock.WaitAsync(cancellationToken);
             string stagingDirectory = null;
-            string backupDirectory = null;
             string targetDirectory = null;
             try
             {
@@ -849,10 +963,12 @@ namespace Lively.UI.Shared.ViewModels
                 var temporaryRoot = Path.Combine(userSettings.Settings.WallpaperDir,
                     Constants.CommonPartialPaths.WallpaperInstallTempDir, "online-wallpaper-staging");
                 Directory.CreateDirectory(temporaryRoot);
-                stagingDirectory = Path.Combine(temporaryRoot, Path.GetRandomFileName());
+                stagingDirectory = Path.Combine(temporaryRoot, Guid.NewGuid().ToString("N"));
+                var version = OnlineWallpaperPackage.GetVersionName(stagingDirectory);
+                var payloadDirectory = Path.Combine(stagingDirectory, version);
 
-                var metadata = await wallpaperLibraryFactory.CreateMediaWallpaperPackageAsync(mediaPath, stagingDirectory, true);
-                if (metadata == null || !IsCatalogType(catalogType, metadata.Type))
+                var metadata = await wallpaperLibraryFactory.CreateMediaWallpaperPackageAsync(mediaPath, payloadDirectory, true);
+                if (metadata == null || !OnlineWallpaperPackage.IsCatalogType(catalogType, metadata.Type))
                     throw new InvalidDataException("The downloaded media type does not match the public wallpaper record.");
                 if (metadata.IsAbsolutePath || Path.IsPathRooted(metadata.FileName) ||
                     !string.Equals(Path.GetFileName(metadata.FileName), metadata.FileName, StringComparison.Ordinal))
@@ -860,11 +976,10 @@ namespace Lively.UI.Shared.ViewModels
 
                 metadata.Title = title;
                 metadata.Desc = catalogRecord.Description;
-                JsonStorage<LivelyInfoModel>.StoreData(Path.Combine(stagingDirectory, "LivelyInfo.json"), metadata);
-                var importedMediaPath = Path.Combine(stagingDirectory, metadata.FileName);
-                if (!IsValidMediaFile(importedMediaPath, catalogType) ||
+                var importedMediaPath = Path.Combine(payloadDirectory, metadata.FileName);
+                if (!OnlineWallpaperPackage.IsValidMediaFile(importedMediaPath, catalogType) ||
                     string.IsNullOrWhiteSpace(metadata.Thumbnail) ||
-                    !File.Exists(Path.Combine(stagingDirectory, metadata.Thumbnail)))
+                    !File.Exists(Path.Combine(payloadDirectory, metadata.Thumbnail)))
                     throw new InvalidDataException("The imported wallpaper media could not be validated.");
 
                 var association = new OnlineWallpaperAssociation
@@ -879,18 +994,21 @@ namespace Lively.UI.Shared.ViewModels
                     CopyrightLink = OnlineWallpaperItem.GetHttpUri(catalogRecord.CopyrightLink)?.AbsoluteUri,
                     LaunchTime = catalogRecord.LaunchTime
                 };
-                File.WriteAllText(Path.Combine(stagingDirectory, OnlineWallpaperAssociationFile),
+                File.WriteAllText(Path.Combine(payloadDirectory, OnlineWallpaperPackage.AssociationName),
                     Newtonsoft.Json.JsonConvert.SerializeObject(association), Encoding.UTF8);
+                File.Delete(Path.Combine(payloadDirectory, OnlineWallpaperPackage.ManifestName));
+                metadata.FileName = Path.Combine(version, metadata.FileName);
+                metadata.Thumbnail = Path.Combine(version, metadata.Thumbnail);
+                if (!string.IsNullOrEmpty(metadata.Preview))
+                    metadata.Preview = Path.Combine(version, metadata.Preview);
+                JsonStorage<LivelyInfoModel>.StoreData(Path.Combine(stagingDirectory, OnlineWallpaperPackage.ManifestName), metadata);
                 var importedModel = wallpaperLibraryFactory.CreateFromDirectory(stagingDirectory);
                 if (!IsValidOnlineWallpaper(importedModel, association))
                     throw new InvalidDataException("The imported wallpaper package could not be validated.");
 
                 cancellationToken.ThrowIfCancellationRequested();
-                Directory.CreateDirectory(Path.GetDirectoryName(targetDirectory));
-                var backupRoot = Path.Combine(userSettings.Settings.WallpaperDir,
-                    Constants.CommonPartialPaths.WallpaperInstallTempDir, "online-wallpaper-backup");
-                Directory.CreateDirectory(backupRoot);
-                backupDirectory = Path.Combine(backupRoot, Path.GetRandomFileName());
+                var backupDirectory = Path.Combine(userSettings.Settings.WallpaperDir,
+                    Constants.CommonPartialPaths.WallpaperInstallTempDir, OnlineWallpaperBackupDirectory, Path.GetRandomFileName());
                 try
                 {
                     cancellationToken.ThrowIfCancellationRequested();
@@ -909,7 +1027,8 @@ namespace Lively.UI.Shared.ViewModels
                 catch
                 {
                     var committedModel = TryCreateValidOnlineWallpaper(targetDirectory, association);
-                    if (committedModel == null)
+                    if (committedModel == null || !string.Equals(
+                        OnlineWallpaperPackage.GetVersionNameFromMedia(committedModel.LivelyInfo.FileName), version, StringComparison.OrdinalIgnoreCase))
                         throw;
                     importedModel = committedModel;
                 }
@@ -922,8 +1041,6 @@ namespace Lively.UI.Shared.ViewModels
                 if (existingModel != null)
                     LibraryItems.Remove(existingModel);
 
-                if (Directory.Exists(backupDirectory))
-                    TryDeleteDirectory(backupDirectory, "replaced public wallpaper backup");
                 return importedModel;
             }
             finally
@@ -943,7 +1060,6 @@ namespace Lively.UI.Shared.ViewModels
             }
         }
 
-        internal const string OnlineWallpaperAssociationFile = "OnlineWallpaperSource.json";
         private const string OnlineWallpaperBackupDirectory = "online-wallpaper-backup";
 
         private string GetOnlineWallpaperFolder(long remoteId)
@@ -1067,7 +1183,10 @@ namespace Lively.UI.Shared.ViewModels
         {
             try
             {
-                var path = Path.Combine(folder, OnlineWallpaperAssociationFile);
+                var manifestPath = Path.Combine(folder, OnlineWallpaperPackage.ManifestName);
+                var version = File.Exists(manifestPath) ? OnlineWallpaperPackage.GetVersionNameFromMedia(
+                    JsonStorage<LivelyInfoModel>.LoadData(manifestPath).FileName) : null;
+                var path = Path.Combine(version == null ? folder : Path.Combine(folder, version), OnlineWallpaperPackage.AssociationName);
                 return File.Exists(path) ? Newtonsoft.Json.JsonConvert.DeserializeObject<OnlineWallpaperAssociation>(File.ReadAllText(path)) : null;
             }
             catch
@@ -1076,38 +1195,64 @@ namespace Lively.UI.Shared.ViewModels
             }
         }
 
+        private bool IsValidOnlineWallpaperCached(LibraryModel model, OnlineWallpaperAssociation association)
+        {
+            var mediaPath = model?.FilePath;
+            if (association == null || string.IsNullOrWhiteSpace(association.ContentHash) ||
+                model?.LivelyInfo == null || !OnlineWallpaperPackage.IsCatalogType(association.CatalogType, model.LivelyInfo.Type) ||
+                string.IsNullOrWhiteSpace(mediaPath) || !File.Exists(mediaPath) ||
+                string.IsNullOrWhiteSpace(model.ThumbnailPath) || !File.Exists(model.ThumbnailPath))
+            {
+                if (!string.IsNullOrWhiteSpace(mediaPath))
+                    validatedOnlineWallpapers.TryRemove(mediaPath, out _);
+                return false;
+            }
+
+            var mediaInfo = new FileInfo(mediaPath);
+            var thumbInfo = new FileInfo(model.ThumbnailPath);
+            if (validatedOnlineWallpapers.TryGetValue(mediaPath, out var cached) &&
+                string.Equals(cached.ContentHash, association.ContentHash, StringComparison.OrdinalIgnoreCase) &&
+                cached.CatalogType == association.CatalogType &&
+                cached.MediaLength == mediaInfo.Length &&
+                cached.MediaLastWriteTimeUtc == mediaInfo.LastWriteTimeUtc &&
+                string.Equals(cached.ThumbnailPath, model.ThumbnailPath, StringComparison.OrdinalIgnoreCase) &&
+                cached.ThumbnailLastWriteTimeUtc == thumbInfo.LastWriteTimeUtc)
+            {
+                return true;
+            }
+
+            if (IsValidOnlineWallpaper(model, association))
+            {
+                validatedOnlineWallpapers[mediaPath] = new OnlineWallpaperValidationCacheEntry(
+                    association.ContentHash,
+                    association.CatalogType,
+                    mediaInfo.Length,
+                    mediaInfo.LastWriteTimeUtc,
+                    model.ThumbnailPath,
+                    thumbInfo.LastWriteTimeUtc);
+                return true;
+            }
+
+            validatedOnlineWallpapers.TryRemove(mediaPath, out _);
+            return false;
+        }
+
+        private sealed record OnlineWallpaperValidationCacheEntry(
+            string ContentHash,
+            int CatalogType,
+            long MediaLength,
+            DateTime MediaLastWriteTimeUtc,
+            string ThumbnailPath,
+            DateTime ThumbnailLastWriteTimeUtc);
+
         private static bool IsValidOnlineWallpaper(LibraryModel model, OnlineWallpaperAssociation association)
         {
             var mediaPath = model?.FilePath;
             return association != null && !string.IsNullOrWhiteSpace(association.ContentHash) &&
-                model?.LivelyInfo != null && IsCatalogType(association.CatalogType, model.LivelyInfo.Type) &&
+                model?.LivelyInfo != null && OnlineWallpaperPackage.IsCatalogType(association.CatalogType, model.LivelyInfo.Type) &&
                 !string.IsNullOrWhiteSpace(model.ThumbnailPath) && File.Exists(model.ThumbnailPath) &&
-                IsValidMediaFile(mediaPath, association.CatalogType) &&
+                OnlineWallpaperPackage.IsValidMediaFile(mediaPath, association.CatalogType) &&
                 string.Equals(association.ContentHash, GetContentHash(mediaPath), StringComparison.OrdinalIgnoreCase);
-        }
-
-        private static bool IsValidMediaFile(string path, int catalogType)
-        {
-            if (string.IsNullOrWhiteSpace(path) || !File.Exists(path) || new FileInfo(path).Length == 0)
-                return false;
-            var type = FileTypes.GetFileType(path);
-            if (!IsCatalogType(catalogType, type))
-                return false;
-            try
-            {
-                using var thumbnail = ThumbnailUtil.GetThumbnail(path, 64, 64, ThumbnailUtil.ThumbnailOptions.ThumbnailOnly);
-                return thumbnail.Width > 0 && thumbnail.Height > 0;
-            }
-            catch
-            {
-                return false;
-            }
-        }
-
-        private static bool IsCatalogType(int catalogType, WallpaperType type)
-        {
-            return catalogType == 1 ? type == WallpaperType.picture || type == WallpaperType.gif :
-                catalogType == 2 && type == WallpaperType.video;
         }
 
         private static string GetContentHash(string path)
