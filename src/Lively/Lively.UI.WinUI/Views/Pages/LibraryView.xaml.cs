@@ -1,8 +1,10 @@
-﻿using Lively.Common.Services;
+﻿using Lively.Common.Extensions;
+using Lively.Common.Services;
 using Lively.Grpc.Client;
 using Lively.Models;
 using Lively.Models.Enums;
 using Lively.UI.Shared.ViewModels;
+using Lively.UI.WinUI.Helpers;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -12,7 +14,6 @@ using System.IO;
 using System.Linq;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.Foundation;
-using Lively.Common.Extensions;
 
 namespace Lively.UI.WinUI.Views.Pages
 {
@@ -123,16 +124,48 @@ namespace Lively.UI.WinUI.Views.Pages
             }
         }
 
+        private void LibraryGrid_Loaded(object sender, RoutedEventArgs e)
+        {
+            OnlineWallpaperLayoutHelper.UpdateAdaptiveGridItemSize(LibraryGrid);
+        }
+
+        private void LibraryGrid_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            OnlineWallpaperLayoutHelper.UpdateAdaptiveGridItemSize(LibraryGrid);
+        }
+
+        private void LibraryCard_PointerEntered(object sender, PointerRoutedEventArgs e)
+        {
+            SetCardHoverState(sender as FrameworkElement, true);
+        }
+
+        private void LibraryCard_PointerExited(object sender, PointerRoutedEventArgs e)
+        {
+            SetCardHoverState(sender as FrameworkElement, false);
+        }
+
+        private static void SetCardHoverState(FrameworkElement cardRoot, bool isHovered)
+        {
+            if (cardRoot == null)
+                return;
+
+            var opacity = isHovered ? 1.0 : 0.0;
+            if (cardRoot.FindName("HoverOverlay") is UIElement hoverOverlay)
+                hoverOverlay.Opacity = opacity;
+            if (cardRoot.FindName("HoverBorder") is UIElement hoverBorder)
+                hoverBorder.Opacity = opacity;
+        }
+
         private void MoreButton_Click(object sender, RoutedEventArgs e)
         {
             try
             {
-                var a = ((FrameworkElement)e.OriginalSource).DataContext;
-                selectedTile = (LibraryModel)a;
-                if (selectedTile.IsReadyToSet)
+                var anchor = sender as FrameworkElement ?? e.OriginalSource as FrameworkElement;
+                selectedTile = (LibraryModel)anchor?.DataContext;
+                if (selectedTile != null && selectedTile.IsReadyToSet)
                 {
                     customiseWallpaper.IsEnabled = selectedTile.LivelyPropertyPath != null;
-                    contextMenu.ShowAt((UIElement)e.OriginalSource, new Point(0, 0));
+                    contextMenu.ShowAt(anchor, new Point(0, 0));
                 }
             }
             catch

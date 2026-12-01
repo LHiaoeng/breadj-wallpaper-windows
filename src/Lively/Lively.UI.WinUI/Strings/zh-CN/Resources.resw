@@ -1518,6 +1518,8 @@ Grid 网格：利用网格算法更精准地确定暂停时机</value>
   <data name="FavoritesUndo/Content" xml:space="preserve"><value>撤销</value></data>
   <data name="ActionToastCloseButton/AutomationProperties.Name" xml:space="preserve"><value>关闭提示</value></data>
   <data name="ActionToastCloseButton/ToolTipService.ToolTip" xml:space="preserve"><value>关闭提示</value></data>
+  <data name="LibraryCancelDownloadButton/AutomationProperties.Name" xml:space="preserve"><value>取消下载</value></data>
+  <data name="LibraryCancelDownloadButton/ToolTipService.ToolTip" xml:space="preserve"><value>取消下载</value></data>
   <data name="FavoritesRetry/Content" xml:space="preserve"><value>重试</value></data>
   <data name="FavoritesRemovedUndo" xml:space="preserve"><value>已取消收藏</value></data>
   <data name="FavoritesRemovalUndone" xml:space="preserve"><value>已恢复收藏</value></data>

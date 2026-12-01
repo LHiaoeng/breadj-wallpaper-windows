@@ -19,13 +19,13 @@
 | 品牌画刷 | `BrandHeaderGradientBrush`、`BrandAvatarGradientBrush`、`BrandAvatarForegroundBrush`、`BrandForegroundBrush`、`BrandSubtleHoverForegroundBrush` | 资料卡片头图渐变、首字母头像、品牌前景色 |
 | 品牌按钮底色 | `BrandSolidFillBrush` / `PointerOver` / `Pressed` / `BrandSolidForegroundBrush`、`BrandSubtleFillBrush` / `PointerOver` / `Pressed` | 实心暖橘主动作与淡暖橘辅助/撤销动作 |
 | 表面与交互 | `SurfaceActionTileBackgroundBrush`、`SurfaceElevatedBrush`、`SurfaceElevatedBorderBrush`、`SurfaceSubtleHoverBrush` / `Pressed` / `Foreground` | 浮层/Toast 抬升白灰表面、图标磁贴与幽灵态 |
-| 媒体封面遮罩 | `MediaOverlayGradientBrush`、`MediaOverlayTitleBrush`、`MediaOverlaySubtitleBrush`、`MediaOverlayPill*`、`MediaOverlayGlassButton*`、`MediaOverlaySubtle*`、`MediaOverlayFavoriteActive*`、`MediaOverlayHoverHighlightBrush`、`MediaOverlayDimBrush`、`MediaOverlayProgressTrackBrush` | 壁纸封面图上的深色渐变、玻璃按钮、徽章与贴底进度轨 |
+| 媒体封面遮罩 | `MediaOverlayGradientBrush`、`MediaOverlayTitleBrush`、`MediaOverlaySubtitleBrush`、`MediaOverlayPill*`、`MediaOverlayGlassButton*`、`MediaOverlaySubtle*`、`MediaOverlayFavoriteActive*`、`MediaOverlayHoverHighlightBrush`、`MediaOverlayDimBrush`、`MediaOverlayProgressTrackBrush`、`MediaStageBackgroundBrush` | 壁纸封面图上的深色渐变、玻璃按钮、徽章、贴底进度轨与预览暗舞台底色 |
 | 圆角与间距 | `BreadJCornerRadiusSmall`（4）、`BreadJCornerRadiusMedium`（8）、`BreadJCornerRadiusLarge`（12）、`BreadJCornerRadiusCompactPill`（14）、`BreadJCornerRadiusPill`（20）、`BreadJPagePadding`、`BreadJCardSpacing` | 统一四档圆角与 4pt 网格常量 |
 
 - **共享按钮样式（`Styles/Buttons.xaml`）**：
   - 常规页面：直接复用系统 `AccentButtonStyle`（自动呈暖橘主色）与默认 `Button` / `Subtle`。
   - 悬浮胶囊 Toast（28 DIP 局部紧凑例外）：`BreadJToastPrimaryButtonStyle`、`BreadJToastUndoButtonStyle`、`BreadJToastCloseButtonStyle`。
-  - 媒体封面叠层：`BreadJMediaOverlayGlassButtonStyle`（36×36 深色毛玻璃圆钮）、`BreadJMediaOverlayIconButtonStyle`（40×40 透明圆钮）。
+  - 媒体封面叠层：`BreadJMediaOverlayGlassButtonStyle`（36×36 深色毛玻璃圆钮）、`BreadJMediaOverlayIconButtonStyle`（40×40 透明圆钮）、`BreadJMediaOverlayPillButtonStyle`（暗舞台视频预览大胶囊主钮）。
   - 注意：应用上述样式的按钮**不要在内部 `FontIcon` 或 `TextBlock` 上硬编码 `Foreground`**，以便悬停、按压与高对比度态由样式模板统一驱动。
 - **存量对齐与静态门禁**：每次提交或验证 UI 改动前运行 `powershell -ExecutionPolicy Bypass -File scripts/check-ui-guidelines.ps1` 检查改动范围（含硬编码十六进制颜色、`<Style.Resources>`、异常圆角及中英文 `.resw` 键齐备性）；存量页面按 P0（基础令牌 + 账号/Toast/在线卡片）→ P1（`LibraryView` 画廊统一）→ P2（`MainWindow`/赞助/关于/设置页）分批收敛。
 

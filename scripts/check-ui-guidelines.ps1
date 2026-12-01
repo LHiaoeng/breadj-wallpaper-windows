@@ -49,19 +49,21 @@ $targetXamlRelPaths = New-Object System.Collections.Generic.List[string]
 $shouldCheckResw = [bool]$CheckResw
 
 if ($Paths -and $Paths.Count -gt 0) {
-    foreach ($p in $Paths) {
-        $rel = Normalize-RepoPath $p
-        if (-not $rel) {
-            continue
-        }
-        if ($rel -like '*.resw') {
-            $shouldCheckResw = $true
-            continue
-        }
-        if ($rel -like 'src/Lively/Lively.UI.WinUI/*.xaml' -and
-            $rel -notmatch '/(bin|obj)/' -and
-            $rel -ine $tokensRelative) {
-            $targetXamlRelPaths.Add($rel)
+    foreach ($rawPath in $Paths) {
+        foreach ($p in ($rawPath -split ',')) {
+            $rel = Normalize-RepoPath $p.Trim()
+            if (-not $rel) {
+                continue
+            }
+            if ($rel -like '*.resw') {
+                $shouldCheckResw = $true
+                continue
+            }
+            if ($rel -like 'src/Lively/Lively.UI.WinUI/*.xaml' -and
+                $rel -notmatch '/(bin|obj)/' -and
+                $rel -ine $tokensRelative) {
+                $targetXamlRelPaths.Add($rel)
+            }
         }
     }
 }

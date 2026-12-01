@@ -99,6 +99,7 @@
             <SolidColorBrush x:Key="MediaOverlayHoverHighlightBrush" Color="#18FFFFFF" />
             <SolidColorBrush x:Key="MediaOverlayDimBrush" Color="#52000000" />
             <SolidColorBrush x:Key="MediaOverlayProgressTrackBrush" Color="#40FFFFFF" />
+            <SolidColorBrush x:Key="MediaStageBackgroundBrush" Color="#FF000000" />
         </ResourceDictionary>
 
         <ResourceDictionary x:Key="HighContrast">
@@ -152,6 +153,7 @@
             <SolidColorBrush x:Key="MediaOverlayHoverHighlightBrush" Color="#00000000" />
             <SolidColorBrush x:Key="MediaOverlayDimBrush" Color="{ThemeResource SystemColorWindowColor}" />
             <SolidColorBrush x:Key="MediaOverlayProgressTrackBrush" Color="{ThemeResource SystemColorGrayTextColor}" />
+            <SolidColorBrush x:Key="MediaStageBackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
         </ResourceDictionary>
 
         <ResourceDictionary x:Key="Light">
@@ -230,6 +232,7 @@
             <SolidColorBrush x:Key="MediaOverlayHoverHighlightBrush" Color="#18FFFFFF" />
             <SolidColorBrush x:Key="MediaOverlayDimBrush" Color="#52000000" />
             <SolidColorBrush x:Key="MediaOverlayProgressTrackBrush" Color="#40FFFFFF" />
+            <SolidColorBrush x:Key="MediaStageBackgroundBrush" Color="#FF000000" />
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 </ResourceDictionary>

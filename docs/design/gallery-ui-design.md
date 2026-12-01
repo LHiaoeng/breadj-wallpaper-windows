@@ -1,6 +1,6 @@
 # 本地图库 UI 设计说明
 
-状态：原项目现有功能的界面设计说明；依据当前代码整理，未按本文重新设计或完成实机视觉验收。适用范围是主窗口的「本地库」页面及其直接入口，不涉及「在线壁纸」、云端收藏或旧版 `Views/Pages/Gallery/` 在线图库子页面。尺寸均为有效像素（DIP）。
+状态：已按面包集统一画廊设计语言更新 [LibraryView.xaml](../../src/Lively/Lively.UI.WinUI/Views/Pages/LibraryView.xaml) 与代码后置（自适应 16:9 网格、统一圆角/遮罩/`ProgressBar`/悬停描边与拖放/忙碌浮层），待停用旧实例并 F5 实机视觉验收。适用范围是主窗口的「本地库」页面及其直接入口，不涉及「在线壁纸」、云端收藏或旧版 `Views/Pages/Gallery/` 在线图库子页面。尺寸均为有效像素（DIP）。
 
 本页面遵守 [Windows 客户端 UI 通用设计规范](windows-ui-guidelines.md)。主要实现见 [`LibraryView.xaml`](../../src/Lively/Lively.UI.WinUI/Views/Pages/LibraryView.xaml)、[`LibraryView.xaml.cs`](../../src/Lively/Lively.UI.WinUI/Views/Pages/LibraryView.xaml.cs)、[`LibraryViewModel.cs`](../../src/Lively/Lively.UI.Shared/ViewModels/LibraryViewModel.cs) 和 [`MainWindow.xaml`](../../src/Lively/Lively.UI.WinUI/Views/MainWindow.xaml)。
 
@@ -33,11 +33,11 @@
 
 ## 卡片设计
 
-当前卡片为 `272 × 153` DIP、5 DIP 圆角的横向封面，按标题排序并在 `GridView` 中自动换行。封面上叠底部渐变，左下显示标题与简短描述。右下角独立占用约 `45 × 60` DIP 的操作区，与文字错开：普通状态显示透明背景的「更多」（⋯）按钮，点击后在按钮旁打开该壁纸的操作菜单；下载中改为 22 DIP 进度环，中央的 × 可取消该项下载，同时封面出现模糊覆盖层和进度文字。这个按钮的点击结果是打开菜单或取消下载，卡片主体的单击结果才是设置桌面；两者不可混淆。若要调整卡片尺寸或列距，应从最小窗口与常用大窗口的可读性出发，保留封面比例和完整行节奏，末行自然靠左，不制造横向滚动。
+卡片采用与「在线壁纸」「我的收藏」一致的视觉体系：通过 `OnlineWallpaperLayoutHelper.UpdateAdaptiveGridItemSize` 在 `Loaded` 与 `SizeChanged` 时自适应计算 16:9 横向封面槽位（外距 `6` DIP、内边距 `10,4,10,16`），`OverlayCornerRadius`（`12` DIP）裁切与 `CardStrokeColorDefaultBrush` 1px 细边。封面上叠统一语义画刷 `MediaOverlayGradientBrush` 深色渐变、150ms 悬停轻高光（`MediaOverlayHoverHighlightBrush`）与暖橘悬停外框（`AccentFillColorDefaultBrush`），左下以 `MediaOverlayTitleBrush` / `MediaOverlaySubtitleBrush` 单行截断显示标题与描述。右下角采用 `BreadJMediaOverlayIconButtonStyle`（40×40 圆形透明悬停按钮）呈现「更多」（⋯）或下载中的「取消下载」（`×`，配双语可访问名称/ToolTip）；下载中改用暗角遮罩 `MediaOverlayDimBrush`、左上角进度胶囊（`MediaOverlayPillBackgroundBrush`）与贴底 3px 原生 `ProgressBar`（`MediaOverlayProgressTrackBrush` + 暖橘强调色）；云端订阅项在右上角显示圆角小徽章。
 
-单击可用卡片会设置桌面壁纸。若启用了「记住选中的屏幕」，卡片选中态与该屏幕当前壁纸关联；否则在需要时选择目标显示器。多显示器的逐屏、跨屏与复制布局沿用现有选择规则。页面应清楚区分键盘焦点、当前选中卡片和正在运行的壁纸，不能只用同一种强调色边框暗示三种状态。更多按钮及右键菜单提供「关于」「设置壁纸」「预览」「自定义」「在文件夹中显示」「导出」「删除」「编辑」等现有命令；不支持的命令按条目状态禁用。
+单击可用卡片会设置桌面壁纸。若启用了「记住选中的屏幕」，卡片选中态通过 `ListViewItemPresenter` 的 `2px` 圆角暖橘外框（`AccentFillColorDefaultBrush` + `OverlayCornerRadius`）与该屏幕当前壁纸关联；否则在需要时选择目标显示器。拖入覆盖层 `AddFilePanel` 使用圆角暖橘虚线框（`RadiusX="12"`）与大号主题字形，忙碌遮罩 `BusyPanel` 居中显示 `40×40` `ProgressRing`。更多按钮及右键菜单提供「关于」「设置壁纸」「预览」「自定义」「在文件夹中显示」「导出」「删除」「编辑」等现有命令；不支持的命令按条目状态禁用。
 
-卡片悬停现有 1.05 倍放大动效应保持在网格内，不遮挡相邻卡片的操作。动画只是反馈，不承担状态表达；减少动态效果设置下仍能辨认焦点与选中。标题和描述在封面上须可读，长文本截断时提供完整名称的可访问文本。卡片、更多按钮和菜单均应可由键盘到达；菜单操作需有清晰名称，触屏目标遵守通用规范的至少 40 DIP 高。
+卡片交互保持 150ms 平滑透明度反馈，不放大溢出格子从而避免遮挡相邻卡片操作；减少动态效果设置下仍能通过对比边框辨认焦点与选中。卡片、更多/取消下载按钮和菜单均应可由键盘到达且具完整可访问名称。
 
 ## 关键状态与反馈
 

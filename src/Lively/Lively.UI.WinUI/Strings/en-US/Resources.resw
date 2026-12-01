@@ -1514,6 +1514,8 @@ If still not working, close &amp; start Lively again/restart windows.
   <data name="FavoritesUndo/Content" xml:space="preserve"><value>Undo</value></data>
   <data name="ActionToastCloseButton/AutomationProperties.Name" xml:space="preserve"><value>Dismiss</value></data>
   <data name="ActionToastCloseButton/ToolTipService.ToolTip" xml:space="preserve"><value>Dismiss</value></data>
+  <data name="LibraryCancelDownloadButton/AutomationProperties.Name" xml:space="preserve"><value>Cancel download</value></data>
+  <data name="LibraryCancelDownloadButton/ToolTipService.ToolTip" xml:space="preserve"><value>Cancel download</value></data>
   <data name="FavoritesRetry/Content" xml:space="preserve"><value>Retry</value></data>
   <data name="FavoritesRemovedUndo" xml:space="preserve"><value>Favorite removed</value></data>
   <data name="FavoritesRemovalUndone" xml:space="preserve"><value>Favorite restored</value></data>
