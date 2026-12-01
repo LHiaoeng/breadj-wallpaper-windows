@@ -1,5 +1,4 @@
 using CommunityToolkit.WinUI;
-using CommunityToolkit.WinUI.Controls;
 using Lively.Common.Services;
 using Lively.Grpc.Client;
 using Lively.UI.Shared.ViewModels;
@@ -24,9 +23,6 @@ namespace Lively.UI.WinUI.Views.Pages
         private readonly DispatcherTimer actionNoticeTimer = new() { Interval = TimeSpan.FromSeconds(3.5) };
         private ScrollViewer favoritesScrollViewer;
         private OnlineWallpaperPreviewWindow previewWindow;
-        private bool isUpdatingTypeFilter;
-        private bool isUpdatingSourceFilter;
-        private bool hasSearchDraft;
         private bool isActive;
         private bool isLoadingMore;
 
@@ -36,17 +32,11 @@ namespace Lively.UI.WinUI.Views.Pages
             viewModel = App.Services.GetRequiredService<FavoritesViewModel>();
             desktopCore = App.Services.GetRequiredService<IDesktopCoreClient>();
             resources = App.Services.GetRequiredService<IResourceService>();
-            isUpdatingTypeFilter = true;
-            isUpdatingSourceFilter = true;
-            SourceFilter.ItemsSource = OnlineWallpaperLayoutHelper.CreateSourceFilterOptions(resources);
-            SourceFilter.SelectedIndex = 0;
-            TypeFilter.SelectedIndex = 0;
-            isUpdatingTypeFilter = false;
-            isUpdatingSourceFilter = false;
             if (viewModel.HasActiveFilters || !string.IsNullOrEmpty(viewModel.SearchText))
                 viewModel.ClearFilters();
-            GuestPromptTitle.Text = resources.GetString("FavoritesSignInRequired");
-            GuestPromptSubtitle.Text = resources.GetString("ClientAccountGuest");
+            FilterBar.InitializeFilters(resources, viewModel.SearchText);
+            GuestPromptPlaceholder.Title = resources.GetString("FavoritesSignInRequired");
+            GuestPromptPlaceholder.Description = resources.GetString("ClientAccountGuest");
             DataContext = viewModel;
             actionNoticeTimer.Tick += ActionNoticeTimer_Tick;
             Loaded += FavoritesView_Loaded;
@@ -160,63 +150,46 @@ namespace Lively.UI.WinUI.Views.Pages
             viewModel.DismissActionNotice();
         }
 
-        private void SearchBox_TextChanged(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs args)
-        {
-            if (args.Reason != AutoSuggestionBoxTextChangeReason.UserInput)
-                return;
-            var hasText = !string.IsNullOrEmpty(sender.Text);
-            if (!hasText && hasSearchDraft)
-                _ = SubmitSearchAsync(string.Empty);
-            hasSearchDraft = hasText;
-        }
-
-        private async void SearchBox_QuerySubmitted(AutoSuggestBox sender, AutoSuggestBoxQuerySubmittedEventArgs args)
-        {
-            hasSearchDraft = !string.IsNullOrEmpty(args.QueryText);
-            await SubmitSearchAsync(args.QueryText);
-        }
-
-        private async Task SubmitSearchAsync(string query)
+        private async void FilterBar_SearchSubmitted(object sender, string query)
         {
             viewModel.SubmitSearch(query);
             ResetScrollPosition();
             await TryLoadMoreIfNeededAsync();
         }
 
-        private async void TypeFilter_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        private async void FilterBar_TypeFilterChanged(object sender, int? type)
         {
-            if (viewModel == null || isUpdatingTypeFilter || TypeFilter.SelectedItem is not SegmentedItem item)
-                return;
-            var value = item.Tag?.ToString();
-            viewModel.SetTypeFilter(value == "1" ? 1 : value == "2" ? 2 : (int?)null);
+            viewModel.SetTypeFilter(type);
             ResetScrollPosition();
             await TryLoadMoreIfNeededAsync();
         }
 
-        private async void SourceFilter_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        private async void FilterBar_SourceFilterChanged(object sender, int? sourceValue)
         {
-            if (viewModel == null || isUpdatingSourceFilter || SourceFilter.SelectedItem is not OnlineWallpaperSourceOption option)
-                return;
-            viewModel.SetSourceFilter(option.SourceValue);
+            viewModel.SetSourceFilter(sourceValue);
             ResetScrollPosition();
             await TryLoadMoreIfNeededAsync();
+        }
+
+        private async void FilterBar_ClearFiltersRequested(object sender, EventArgs e)
+        {
+            await ClearFiltersAsync();
         }
 
         private async void ClearFiltersButton_Click(object sender, RoutedEventArgs e)
         {
+            await ClearFiltersAsync();
+        }
+
+        private async Task ClearFiltersAsync()
+        {
             viewModel.ClearFilters();
-            hasSearchDraft = false;
-            isUpdatingTypeFilter = true;
-            isUpdatingSourceFilter = true;
-            TypeFilter.SelectedIndex = 0;
-            SourceFilter.SelectedIndex = 0;
-            isUpdatingTypeFilter = false;
-            isUpdatingSourceFilter = false;
+            FilterBar.ResetSelectionVisuals();
             ResetScrollPosition();
             await TryLoadMoreIfNeededAsync();
         }
 
-        private async void RefreshButton_Click(object sender, RoutedEventArgs e)
+        private async void FilterBar_RefreshRequested(object sender, EventArgs e)
         {
             await viewModel.RefreshAsync();
             ResetScrollPosition();

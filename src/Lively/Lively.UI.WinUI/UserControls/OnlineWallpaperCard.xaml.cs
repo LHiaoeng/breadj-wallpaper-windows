@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using System;
+using System.ComponentModel;
 using System.Numerics;
 using System.Threading.Tasks;
 
@@ -28,6 +29,9 @@ namespace Lively.UI.WinUI.UserControls
     public sealed partial class OnlineWallpaperCard : UserControl
     {
         private long favoriteAnimationGeneration;
+        private OnlineWallpaperItem observedItem;
+        private bool isCardHovered;
+        private bool isFavoriteFocused;
 
         public OnlineWallpaperCard()
         {
@@ -36,13 +40,51 @@ namespace Lively.UI.WinUI.UserControls
 
         public event EventHandler<OnlineWallpaperCardActionEventArgs> ActionRequested;
 
-        private void Card_DataContextChanged(FrameworkElement sender, DataContextChangedEventArgs e) => ResetHoverVisual();
+        private void Card_DataContextChanged(FrameworkElement sender, DataContextChangedEventArgs e)
+        {
+            AttachObservedItem(DataContext as OnlineWallpaperItem);
+            ResetHoverVisual();
+        }
 
-        private void Card_Unloaded(object sender, RoutedEventArgs e) => ResetHoverVisual();
+        private void Card_Unloaded(object sender, RoutedEventArgs e)
+        {
+            AttachObservedItem(null);
+            isFavoriteFocused = false;
+            ResetHoverVisual();
+        }
 
         private void CardRoot_PointerEntered(object sender, PointerRoutedEventArgs e) => SetHoverVisual(true);
 
         private void CardRoot_PointerExited(object sender, PointerRoutedEventArgs e) => SetHoverVisual(false);
+
+        private void FavoriteButton_GotFocus(object sender, RoutedEventArgs e)
+        {
+            isFavoriteFocused = true;
+            UpdateFavoriteButtonOpacity();
+        }
+
+        private void FavoriteButton_LostFocus(object sender, RoutedEventArgs e)
+        {
+            isFavoriteFocused = false;
+            UpdateFavoriteButtonOpacity();
+        }
+
+        private void AttachObservedItem(OnlineWallpaperItem nextItem)
+        {
+            if (ReferenceEquals(observedItem, nextItem))
+                return;
+            if (observedItem != null)
+                observedItem.PropertyChanged -= ObservedItem_PropertyChanged;
+            observedItem = nextItem;
+            if (observedItem != null)
+                observedItem.PropertyChanged += ObservedItem_PropertyChanged;
+        }
+
+        private void ObservedItem_PropertyChanged(object sender, PropertyChangedEventArgs e)
+        {
+            if (string.IsNullOrEmpty(e.PropertyName) || e.PropertyName == nameof(OnlineWallpaperItem.IsFavorite))
+                UpdateFavoriteButtonOpacity();
+        }
 
         private void ResetHoverVisual()
         {
@@ -53,8 +95,17 @@ namespace Lively.UI.WinUI.UserControls
 
         private void SetHoverVisual(bool isHovered)
         {
+            isCardHovered = isHovered;
             HoverOverlay.Opacity = isHovered ? 1 : 0;
             HoverBorder.Opacity = isHovered ? 1 : 0;
+            UpdateFavoriteButtonOpacity();
+        }
+
+        private void UpdateFavoriteButtonOpacity()
+        {
+            FavoriteButton.Opacity = (observedItem?.IsFavorite == true || isCardHovered || isFavoriteFocused)
+                ? 1.0
+                : 0.0;
         }
 
         private async void FavoriteButton_Click(object sender, RoutedEventArgs e)

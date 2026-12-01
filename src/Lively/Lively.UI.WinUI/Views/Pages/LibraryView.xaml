@@ -7,6 +7,7 @@
     xmlns:customconverters="using:Lively.UI.WinUI.Helpers.Converters"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:userControls="using:Lively.UI.WinUI.UserControls"
     x:Name="rootPage"
     AllowDrop="True"
     DragLeave="Page_DragLeave"
@@ -34,6 +35,7 @@
             VerticalAlignment="Stretch"
             animations:ItemsReorderAnimation.Duration="0:0:0.2"
             customBehaviors:GridViewItemClickBehavior.ItemClickCommand="{Binding LibraryClickCommand}"
+            ItemContainerStyle="{StaticResource BreadJSelectableGalleryGridViewItemContainerStyle}"
             IsItemClickEnabled="True"
             ItemsSource="{Binding LibraryItemsFiltered}"
             Loaded="LibraryGrid_Loaded"
@@ -208,7 +210,7 @@
                         <StackPanel
                             Grid.Row="1"
                             Grid.ColumnSpan="2"
-                            Padding="12,12,50,10"
+                            Padding="12,12,48,10"
                             VerticalAlignment="Bottom"
                             IsHitTestVisible="False"
                             Orientation="Vertical"
@@ -230,24 +232,24 @@
                         <Grid Grid.Row="1" Grid.Column="1">
                             <Button
                                 x:Uid="OnlineWallpaperMoreActions"
-                                Margin="0,0,4,4"
+                                Margin="0,0,10,10"
                                 HorizontalAlignment="Right"
                                 VerticalAlignment="Bottom"
                                 Click="MoreButton_Click"
                                 Style="{StaticResource BreadJMediaOverlayIconButtonStyle}"
                                 Visibility="{Binding IsDownloading, Converter={StaticResource VisibilityConverter}, Mode=OneWay, ConverterParameter=Reverse}">
-                                <FontIcon FontSize="16" Glyph="&#xE10C;" />
+                                <FontIcon FontSize="14" Glyph="&#xE10C;" />
                             </Button>
                             <Button
                                 x:Uid="LibraryCancelDownloadButton"
-                                Margin="0,0,4,4"
+                                Margin="0,0,10,10"
                                 HorizontalAlignment="Right"
                                 VerticalAlignment="Bottom"
                                 Command="{Binding DataContext.CancelDownloadCommand, ElementName=rootPage}"
                                 CommandParameter="{Binding}"
                                 Style="{StaticResource BreadJMediaOverlayIconButtonStyle}"
                                 Visibility="{Binding IsDownloading, Converter={StaticResource VisibilityConverter}, Mode=OneWay}">
-                                <FontIcon FontSize="14" Glyph="&#xE711;" />
+                                <FontIcon FontSize="12" Glyph="&#xE711;" />
                             </Button>
                         </Grid>
 
@@ -289,34 +291,32 @@
                     </Grid>
                 </DataTemplate>
             </GridView.ItemTemplate>
-            <GridView.ItemContainerStyle>
-                <Style TargetType="GridViewItem">
-                    <Setter Property="Margin" Value="6" />
-                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                    <Setter Property="VerticalContentAlignment" Value="Stretch" />
-                    <Setter Property="Template">
-                        <Setter.Value>
-                            <ControlTemplate TargetType="GridViewItem">
-                                <ListViewItemPresenter
-                                    CornerRadius="{ThemeResource OverlayCornerRadius}"
-                                    PointerOverBackground="Transparent"
-                                    PressedBackground="Transparent"
-                                    SelectedBackground="Transparent"
-                                    SelectedBorderBrush="{ThemeResource AccentFillColorDefaultBrush}"
-                                    SelectedBorderThickness="2"
-                                    SelectedPointerOverBackground="Transparent"
-                                    SelectedPressedBackground="Transparent" />
-                            </ControlTemplate>
-                        </Setter.Value>
-                    </Setter>
-                </Style>
-            </GridView.ItemContainerStyle>
             <GridView.ItemsPanel>
                 <ItemsPanelTemplate>
                     <ItemsWrapGrid Name="GridWrap" Orientation="Horizontal" />
                 </ItemsPanelTemplate>
             </GridView.ItemsPanel>
         </GridView>
+
+        <userControls:StatusPlaceholder
+            x:Name="EmptyLibraryPlaceholder"
+            Glyph="&#xE8B9;"
+            Tone="Brand"
+            Visibility="Collapsed">
+            <userControls:StatusPlaceholder.ActionContent>
+                <Button
+                    x:Uid="LibraryEmptyAction"
+                    MinHeight="40"
+                    Click="AddWallpaperButton_Click"
+                    Style="{StaticResource AccentButtonStyle}" />
+            </userControls:StatusPlaceholder.ActionContent>
+        </userControls:StatusPlaceholder>
+
+        <userControls:StatusPlaceholder
+            x:Name="NoSearchResultsPlaceholder"
+            Glyph="&#xE721;"
+            Tone="Neutral"
+            Visibility="Collapsed" />
 
         <Grid
             x:Name="AddFilePanel"

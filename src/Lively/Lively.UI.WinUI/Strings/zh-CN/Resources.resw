@@ -1520,6 +1520,11 @@ Grid 网格：利用网格算法更精准地确定暂停时机</value>
   <data name="ActionToastCloseButton/ToolTipService.ToolTip" xml:space="preserve"><value>关闭提示</value></data>
   <data name="LibraryCancelDownloadButton/AutomationProperties.Name" xml:space="preserve"><value>取消下载</value></data>
   <data name="LibraryCancelDownloadButton/ToolTipService.ToolTip" xml:space="preserve"><value>取消下载</value></data>
+  <data name="LibraryEmptyTitle" xml:space="preserve"><value>还没有本地壁纸</value></data>
+  <data name="LibraryEmptyDescription" xml:space="preserve"><value>拖入图片、视频，或点击下方按钮添加你的第一张壁纸</value></data>
+  <data name="LibraryEmptyAction/Content" xml:space="preserve"><value>添加壁纸</value></data>
+  <data name="LibrarySearchEmptyTitle" xml:space="preserve"><value>没有找到匹配的本地壁纸</value></data>
+  <data name="LibrarySearchEmptyDescription" xml:space="preserve"><value>试试更换关键词，或清空顶部搜索框</value></data>
   <data name="FavoritesRetry/Content" xml:space="preserve"><value>重试</value></data>
   <data name="FavoritesRemovedUndo" xml:space="preserve"><value>已取消收藏</value></data>
   <data name="FavoritesRemovalUndone" xml:space="preserve"><value>已恢复收藏</value></data>

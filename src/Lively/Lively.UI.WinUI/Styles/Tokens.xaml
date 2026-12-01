@@ -11,8 +11,9 @@
     <Color x:Key="SystemAccentColorDark2">#FFA14807</Color>
     <Color x:Key="SystemAccentColorDark3">#FF8C3E05</Color>
 
-    <!--  Unified 4-tier CornerRadius & spacing scale  -->
+    <!--  Unified 4-tier CornerRadius, tile radius & spacing scale  -->
     <CornerRadius x:Key="BreadJCornerRadiusSmall">4</CornerRadius>
+    <CornerRadius x:Key="BreadJCornerRadiusTile">6</CornerRadius>
     <CornerRadius x:Key="BreadJCornerRadiusMedium">8</CornerRadius>
     <CornerRadius x:Key="BreadJCornerRadiusLarge">12</CornerRadius>
     <CornerRadius x:Key="BreadJCornerRadiusCompactPill">14</CornerRadius>
@@ -91,8 +92,8 @@
             <SolidColorBrush x:Key="MediaOverlayGlassButtonPressedBrush" Color="#E60A0A0A" />
             <SolidColorBrush x:Key="MediaOverlayGlassButtonBorderBrush" Color="#3DFFFFFF" />
             <SolidColorBrush x:Key="MediaOverlayGlassButtonPointerOverBorderBrush" Color="#73FFFFFF" />
-            <SolidColorBrush x:Key="MediaOverlaySubtleHoverBrush" Color="#2EFFFFFF" />
-            <SolidColorBrush x:Key="MediaOverlaySubtlePressedBrush" Color="#45FFFFFF" />
+            <SolidColorBrush x:Key="MediaOverlaySubtleHoverBrush" Color="#8C141414" />
+            <SolidColorBrush x:Key="MediaOverlaySubtlePressedBrush" Color="#BF0A0A0A" />
             <SolidColorBrush x:Key="MediaOverlayFavoriteActiveBrush" Color="#FFFF5C77" />
             <SolidColorBrush x:Key="MediaOverlayFavoriteActiveBackgroundBrush" Color="#CC241117" />
             <SolidColorBrush x:Key="MediaOverlayFavoriteActiveBorderBrush" Color="#8CFF5C77" />
@@ -246,8 +247,8 @@
             <SolidColorBrush x:Key="MediaOverlayGlassButtonPressedBrush" Color="#E60A0A0A" />
             <SolidColorBrush x:Key="MediaOverlayGlassButtonBorderBrush" Color="#3DFFFFFF" />
             <SolidColorBrush x:Key="MediaOverlayGlassButtonPointerOverBorderBrush" Color="#73FFFFFF" />
-            <SolidColorBrush x:Key="MediaOverlaySubtleHoverBrush" Color="#2EFFFFFF" />
-            <SolidColorBrush x:Key="MediaOverlaySubtlePressedBrush" Color="#45FFFFFF" />
+            <SolidColorBrush x:Key="MediaOverlaySubtleHoverBrush" Color="#8C141414" />
+            <SolidColorBrush x:Key="MediaOverlaySubtlePressedBrush" Color="#BF0A0A0A" />
             <SolidColorBrush x:Key="MediaOverlayFavoriteActiveBrush" Color="#FFFF4D6D" />
             <SolidColorBrush x:Key="MediaOverlayFavoriteActiveBackgroundBrush" Color="#CC241117" />
             <SolidColorBrush x:Key="MediaOverlayFavoriteActiveBorderBrush" Color="#8CFF4D6D" />

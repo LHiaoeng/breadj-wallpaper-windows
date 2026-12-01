@@ -1,5 +1,4 @@
 using CommunityToolkit.WinUI;
-using CommunityToolkit.WinUI.Controls;
 using Lively.Common.Services;
 using Lively.Grpc.Client;
 using Lively.UI.Shared.ViewModels;
@@ -25,9 +24,6 @@ namespace Lively.UI.WinUI.Views.Pages
         private ScrollViewer wallpaperScrollViewer;
         private MainWindow mainWindow;
         private OnlineWallpaperPreviewWindow previewWindow;
-        private bool isUpdatingTypeFilter;
-        private bool isUpdatingSourceFilter;
-        private bool hasSearchDraft;
 
         public OnlineWallpaperView()
         {
@@ -35,17 +31,10 @@ namespace Lively.UI.WinUI.Views.Pages
             viewModel = App.Services.GetRequiredService<OnlineWallpaperViewModel>();
             desktopCore = App.Services.GetRequiredService<IDesktopCoreClient>();
             resources = App.Services.GetRequiredService<IResourceService>();
-            isUpdatingTypeFilter = true;
-            isUpdatingSourceFilter = true;
-            SourceFilter.ItemsSource = OnlineWallpaperLayoutHelper.CreateSourceFilterOptions(resources);
-            SourceFilter.SelectedIndex = 0;
-            TypeFilter.SelectedIndex = 0;
-            isUpdatingTypeFilter = false;
-            isUpdatingSourceFilter = false;
+            FilterBar.InitializeFilters(resources, viewModel.SearchText);
             DataContext = viewModel;
             viewModel.PropertyChanged += ViewModel_PropertyChanged;
             actionNoticeTimer.Tick += ActionNoticeTimer_Tick;
-            hasSearchDraft = !string.IsNullOrEmpty(viewModel.SearchText);
             Loaded += OnlineWallpaperView_Loaded;
         }
 
@@ -140,63 +129,45 @@ namespace Lively.UI.WinUI.Views.Pages
                 _ = viewModel.RefreshFavoriteStatusesAsync();
         }
 
-        private void SearchBox_TextChanged(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs args)
-        {
-            if (args.Reason != AutoSuggestionBoxTextChangeReason.UserInput)
-                return;
-            var hasText = !string.IsNullOrEmpty(sender.Text);
-            if (!hasText && hasSearchDraft)
-                _ = SubmitSearchAsync(string.Empty);
-            hasSearchDraft = hasText;
-        }
-
-        private async void SearchBox_QuerySubmitted(AutoSuggestBox sender, AutoSuggestBoxQuerySubmittedEventArgs args)
-        {
-            hasSearchDraft = !string.IsNullOrEmpty(args.QueryText);
-            await SubmitSearchAsync(args.QueryText);
-        }
-
-        private async Task SubmitSearchAsync(string query)
+        private async void FilterBar_SearchSubmitted(object sender, string query)
         {
             await viewModel.SubmitSearchAsync(query);
             ResetScrollPosition();
         }
 
-        private async void TypeFilter_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        private async void FilterBar_TypeFilterChanged(object sender, int? type)
         {
-            if (viewModel == null || isUpdatingTypeFilter || TypeFilter.SelectedItem is not SegmentedItem item)
-                return;
-            var value = item.Tag?.ToString();
-            var type = value == "1" ? 1 : value == "2" ? 2 : (int?)null;
             await viewModel.SetTypeFilterAsync(type);
             ResetScrollPosition();
         }
 
-        private async void SourceFilter_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        private async void FilterBar_SourceFilterChanged(object sender, int? sourceValue)
         {
-            if (viewModel == null || isUpdatingSourceFilter || SourceFilter.SelectedItem is not OnlineWallpaperSourceOption option)
-                return;
-            await viewModel.SetSourceFilterAsync(option.SourceValue);
+            await viewModel.SetSourceFilterAsync(sourceValue);
             ResetScrollPosition();
         }
 
-        private async void RefreshButton_Click(object sender, RoutedEventArgs e)
+        private async void FilterBar_RefreshRequested(object sender, EventArgs e)
         {
             await viewModel.RefreshAsync();
             if (!viewModel.HasLoadError)
                 ResetScrollPosition();
         }
 
+        private async void FilterBar_ClearFiltersRequested(object sender, EventArgs e)
+        {
+            await ClearFiltersAsync();
+        }
+
         private async void ClearFiltersButton_Click(object sender, RoutedEventArgs e)
         {
+            await ClearFiltersAsync();
+        }
+
+        private async Task ClearFiltersAsync()
+        {
             await viewModel.ClearFiltersAsync();
-            hasSearchDraft = false;
-            isUpdatingTypeFilter = true;
-            isUpdatingSourceFilter = true;
-            TypeFilter.SelectedIndex = 0;
-            SourceFilter.SelectedIndex = 0;
-            isUpdatingTypeFilter = false;
-            isUpdatingSourceFilter = false;
+            FilterBar.ResetSelectionVisuals();
             ResetScrollPosition();
         }
 

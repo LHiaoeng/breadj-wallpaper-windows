@@ -1516,6 +1516,11 @@ If still not working, close &amp; start Lively again/restart windows.
   <data name="ActionToastCloseButton/ToolTipService.ToolTip" xml:space="preserve"><value>Dismiss</value></data>
   <data name="LibraryCancelDownloadButton/AutomationProperties.Name" xml:space="preserve"><value>Cancel download</value></data>
   <data name="LibraryCancelDownloadButton/ToolTipService.ToolTip" xml:space="preserve"><value>Cancel download</value></data>
+  <data name="LibraryEmptyTitle" xml:space="preserve"><value>No local wallpapers yet</value></data>
+  <data name="LibraryEmptyDescription" xml:space="preserve"><value>Drop an image or video here, or add your first wallpaper below</value></data>
+  <data name="LibraryEmptyAction/Content" xml:space="preserve"><value>Add wallpaper</value></data>
+  <data name="LibrarySearchEmptyTitle" xml:space="preserve"><value>No matching wallpapers</value></data>
+  <data name="LibrarySearchEmptyDescription" xml:space="preserve"><value>Try a different keyword or clear the search box</value></data>
   <data name="FavoritesRetry/Content" xml:space="preserve"><value>Retry</value></data>
   <data name="FavoritesRemovedUndo" xml:space="preserve"><value>Favorite removed</value></data>
   <data name="FavoritesRemovalUndone" xml:space="preserve"><value>Favorite restored</value></data>

@@ -7,9 +7,26 @@
 1. **语义令牌，杜绝硬编码**：原生控件沿用 WinUI 默认主题样式即符合要求。显式设置颜色、笔刷、圆角或字体样式时，引用 `Styles/Tokens.xaml`、`Styles/Buttons.xaml` 或语义相符的系统资源；禁止在 `Views/` 与 `UserControls/` 中手写十六进制颜色（`#RRGGBB` / `#AARRGGBB`）。新颜色令牌统一沉淀到 `Styles/Tokens.xaml` 并完整覆盖 `Default`（深色）、`Light`（浅色）与 `HighContrast`（高对比度）；状态不能只靠颜色表达。
 2. **优先系统表面，克制边框套边框**：先用已有系统控件及其主题表面，以及 `Styles/Buttons.xaml` 中的共享按钮样式。布局、间距或排版已能分组时，不额外包自绘 `Border`。系统控件无法承载所需内容时，可用引用主题资源的自绘容器处理图片裁切、媒体遮罩或特殊交互，并说明目的；避免重复边框和装饰性分隔线。
 
+## 设计价值观、原则与两条红线
+
+吸收成熟设计体系（[Ant Design 设计概览](https://ant.design/docs/spec/overview-cn.md)）的四层系统化思维（一般概念 → 基本组件 → 业务模块 → 页面模板），结合 **Windows 11 Fluent 2 + 面包集（BreadJ）暖橘品牌视觉**，形成本客户端的 8 条落地原则：
+
+1. **亲密性与模块层次**：关联控件（如筛选区中的搜索框、来源筛选、类型分段与刷新键）收拢进极轻薄半透明功能托盘（`BreadJFilterBarSurfaceStyle`），用 4pt 网格（`4 / 8 / 12 / 16 / 24`）区分主次关系。
+2. **严格对齐基准线**：同卡片/同栏内的兄弟元素共享边缘基准（如卡片右上收藏与右下「更多」均采用 `32×32`、`CornerRadius="6"`、距边界 `10px` 垂直共线）。
+3. **重复统一形状语言**：卡片（`OverlayCornerRadius` 12）、标签（`ControlCornerRadius` 4）与叠层微件（`BreadJCornerRadiusTile` 6）统一采用圆角矩形语言，避免同一视觉单元内方圆混杂冲突。
+4. **对比区分交互层级**：主动作（暖橘实心）→ 次级/可逆动作（柔和淡底或系统默认）→ 幽灵/关闭（透明底），状态胶囊以图标/状态点 + 文字双重表达。
+5. **直截了当、足不出户**：能页内解决的设置桌面、取消下载、收藏与「撤销」直接在卡片或底部 `ActionToastBar` 完成，不额外跳页打断心流。
+6. **克制提供邀请与过渡**：未收藏心形平时隐去把画面留给壁纸，悬停卡片或键盘聚焦时以统一 `120 / 150 / 180ms`（淡出 / 悬停揭示 / 心形弹性缩放）平滑响应，尊重系统减少动效设置。
+7. **确定性与即时反应**：切页延后一帧、高频进度节流、防并发篡改，让每一次点击都有可预测、零布局跳动的反馈。
+8. **可访问性与全主题覆盖**：全部自定义颜色仅存于 `Styles/Tokens.xaml` 的 `Default` / `Light` / `HighContrast` 三套词典；纯图标按钮必配 `ToolTipService.ToolTip` 与 `AutomationProperties.Name`。
+
+> **两条桌面端反过度红线**：
+> 1. **不抄 Web 后台强边框风**：保持 Windows 11 的通透、克制与 Mica 层次，功能区只用极轻 `LayerFillColorDefaultBrush` + 1px 淡线或无框居中留白，绝不层层加框抢占壁纸主角地位。
+> 2. **不在 WinUI 3 里过度套娃**：WinUI 视觉树开销远高于 DOM，能用纯粹 `Style`（`Styles/Buttons.xaml`、`Styles/Surfaces.xaml`）解决的绝不包一层 `UserControl`，复合业务组件全应用严格收敛在高频复用的少数核心（`ActionToastBar`、`OnlineWallpaperCard`、`WallpaperFilterBar`、`StatusPlaceholder`）。
+
 ## 设计系统速查（Route A：面包集暖橘统一主色）
 
-全应用采用 **Route A（面包集暖橘统一主强调色）**，单一事实源位于 [Tokens.xaml](file:///d:/breadj-wallpaper-windows/src/Lively/Lively.UI.WinUI/Styles/Tokens.xaml) 与 [Buttons.xaml](file:///d:/breadj-wallpaper-windows/src/Lively/Lively.UI.WinUI/Styles/Buttons.xaml)，由 [App.xaml](file:///d:/breadj-wallpaper-windows/src/Lively/Lively.UI.WinUI/App.xaml) 统一并入。
+全应用采用 **Route A（面包集暖橘统一主强调色）**，单一事实源位于 [Tokens.xaml](file:///d:/breadj-wallpaper-windows/src/Lively/Lively.UI.WinUI/Styles/Tokens.xaml)、[Buttons.xaml](file:///d:/breadj-wallpaper-windows/src/Lively/Lively.UI.WinUI/Styles/Buttons.xaml) 与 [Surfaces.xaml](file:///d:/breadj-wallpaper-windows/src/Lively/Lively.UI.WinUI/Styles/Surfaces.xaml)，由 [App.xaml](file:///d:/breadj-wallpaper-windows/src/Lively/Lively.UI.WinUI/App.xaml) 按序并入。
 
 - **全局强调色策略**：`Styles/Tokens.xaml` 统一覆写 `SystemAccentColor*` 色阶，并在 `Default`（深色：`#FFF0A35E` / `#FFD97828`）与 `Light`（浅色：`#FFB8550A` / `#FFA14807`）词典强化 `AccentFillColor*`、`AccentTextFillColor*` 与 `SystemFillColorAttentionBrush`；**`HighContrast` 保持原生 `SystemColor*` 高对比度规则不覆写**，成功/警告/危险等状态仍沿用系统语义色。
 - **语义令牌速查（`Styles/Tokens.xaml`）**：
@@ -20,16 +37,27 @@
 | 品牌按钮底色 | `BrandSolidFillBrush` / `PointerOver` / `Pressed` / `BrandSolidForegroundBrush`、`BrandSubtleFillBrush` / `PointerOver` / `Pressed` | 实心暖橘主动作与淡暖橘辅助/撤销动作 |
 | 表面与交互 | `SurfaceActionTileBackgroundBrush`、`SurfaceElevatedBrush`、`SurfaceElevatedBorderBrush`、`SurfaceSubtleHoverBrush` / `Pressed` / `Foreground` | 浮层/Toast 抬升白灰表面、图标磁贴与幽灵态 |
 | 危险/破坏操作 | `DestructiveSolidFillBrush` / `PointerOver` / `Pressed` / `DestructiveSolidForegroundBrush`、`DestructiveSubtleFillBrush` / `PointerOver` / `Pressed`、`DestructiveForegroundBrush` / `DestructiveHoverForegroundBrush` | 删除账号、删除项目、移除订阅等高危/不可逆操作 |
-| 媒体封面遮罩 | `MediaOverlayGradientBrush`、`MediaOverlayTitleBrush`、`MediaOverlaySubtitleBrush`、`MediaOverlayPill*`、`MediaOverlayGlassButton*`、`MediaOverlaySubtle*`、`MediaOverlayFavoriteActive*`、`MediaOverlayHoverHighlightBrush`、`MediaOverlayDimBrush`、`MediaOverlayProgressTrackBrush`、`MediaStageBackgroundBrush` | 壁纸封面图上的深色渐变、玻璃按钮、徽章、贴底进度轨与预览暗舞台底色 |
-| 圆角与间距 | `BreadJCornerRadiusSmall`（4）、`BreadJCornerRadiusMedium`（8）、`BreadJCornerRadiusLarge`（12）、`BreadJCornerRadiusCompactPill`（14）、`BreadJCornerRadiusPill`（20）、`BreadJPagePadding`、`BreadJCardSpacing` | 统一四档圆角与 4pt 网格常量 |
+| 媒体封面遮罩 | `MediaOverlayGradientBrush`、`MediaOverlayTitleBrush`、`MediaOverlaySubtitleBrush`、`MediaOverlayPill*`、`MediaOverlayGlassButton*`、`MediaOverlaySubtle*`、`MediaOverlayFavoriteActive*`、`MediaOverlayHoverHighlightBrush`、`MediaOverlayDimBrush`、`MediaOverlayProgressTrackBrush`、`MediaStageBackgroundBrush` | 壁纸封面图上的深色渐变、玻璃微件、徽章、贴底进度轨与预览暗舞台底色 |
+| 圆角、间距与动效 | `BreadJCornerRadiusSmall`（4）、`BreadJCornerRadiusTile`（6）、`BreadJCornerRadiusMedium`（8）、`BreadJCornerRadiusLarge`（12）、`BreadJCornerRadiusCompactPill`（14）、`BreadJCornerRadiusPill`（20）、`BreadJPagePadding`、`BreadJCardSpacing` | 统一四档圆角 + 微件 6px 圆角与 4pt 网格常量；微交互动效统一 `120ms`（隐去）/ `150ms`（悬停）/ `180ms`（弹性缩放） |
 
-- **共享按钮样式（`Styles/Buttons.xaml`）**：
-  - 常规页面：直接复用系统 `AccentButtonStyle`（自动呈暖橘主色）与默认 `Button` / `Subtle`。
-  - 悬浮胶囊 Toast（28 DIP 局部紧凑例外）：`BreadJToastPrimaryButtonStyle`、`BreadJToastUndoButtonStyle`、`BreadJToastCloseButtonStyle`。
-  - 危险/破坏操作：`BreadJDestructiveButtonStyle`（实心危险主钮）、`BreadJDestructiveSubtleButtonStyle`（柔和底危险图标/次级按钮）。
-  - 媒体封面叠层：`BreadJMediaOverlayGlassButtonStyle`（36×36 深色毛玻璃圆钮）、`BreadJMediaOverlayIconButtonStyle`（40×40 透明圆钮）、`BreadJMediaOverlayPillButtonStyle`（暗舞台视频预览大胶囊主钮）。
-  - 注意：应用上述样式的按钮**不要在内部 `FontIcon` 或 `TextBlock` 上硬编码 `Foreground`**，以便悬停、按压与高对比度态由样式模板统一驱动。
-- **存量对齐与静态门禁**：每次提交或验证 UI 改动前运行 `powershell -ExecutionPolicy Bypass -File scripts/check-ui-guidelines.ps1` 检查改动范围（含硬编码十六进制颜色、`<Style.Resources>`、异常圆角及中英文 `.resw` 键齐备性）；P0（基础令牌 + 账号/Toast/在线卡片）→ P1（`LibraryView` 与预览窗统一）→ P2（全仓存量硬编码色与非规范圆角清零）已全部完成，`scripts/check-ui-guidelines.ps1 -All` 全仓 50 份 XAML 已达到 **0 违规**。
+- **共享按钮与表面样式**：
+  - `Styles/Buttons.xaml`：系统 `AccentButtonStyle` / 默认 `Button`；Toast 紧凑胶囊按钮 `BreadJToastPrimaryButtonStyle` / `BreadJToastUndoButtonStyle` / `BreadJToastCloseButtonStyle`（28 DIP 局部紧凑例外）；危险按钮 `BreadJDestructiveButtonStyle` / `BreadJDestructiveSubtleButtonStyle`；媒体叠层微件 `BreadJMediaOverlayGlassButtonStyle`（`32×32`、`CornerRadius="6"` 深色玻璃方钮）、`BreadJMediaOverlayIconButtonStyle`（`32×32`、`CornerRadius="6"` 透明方钮，悬停呈半透暗方底）、`BreadJMediaOverlayPillButtonStyle`（暗舞台视频预览大胶囊主钮）。应用自定义样式的按钮**不要在内部 `FontIcon` 或 `TextBlock` 上硬编码 `Foreground`**。
+  - `Styles/Surfaces.xaml`（零额外视觉树开销）：`BreadJFilterBarSurfaceStyle`（轻表面筛选托盘）、`BreadJToolbarSearchTextBoxStyle`、`BreadJGalleryGridViewItemContainerStyle`、`BreadJSelectableGalleryGridViewItemContainerStyle`。
+
+## 公共组件目录与页面模板
+
+| 组件 / 样式 | 职责与核心插槽 | 适用场景（禁止在页面内另起炉灶） |
+| --- | --- | --- |
+| `WallpaperFilterBar` | 自适应宽窄布局（≥880 单行 / 否则两行）、搜索框、来源下拉、类型分段、清除筛选与刷新；暴露 `SearchText`、`HasActiveFilters` 与 5 个语义事件 | 所有带搜索 + 多维筛选的壁纸列表页（在线壁纸、我的收藏） |
+| `StatusPlaceholder` | 无外框居中空态/引导块：`Glyph`、`Tone`（`Neutral` / `Brand` / `Warning`）、`Title`、`Description`、`ActionContent` 插槽 | 空图库、未登录引导、筛选无结果（已覆盖本地库、在线壁纸、我的收藏） |
+| `OnlineWallpaperCard` | 统一 16:9 封面、右下梯度、150ms 悬停轻高光 + 暖橘边框、`32×32` `CornerRadius="6"` 右侧对齐微件（未收藏悬停/聚焦显现）、左上互斥徽章与贴底 3px `ProgressBar` | 在线公开壁纸与云端收藏列表 |
+| `ActionToastBar` | 底部居中 40 DIP 悬浮胶囊、非交互 `ThemeShadow` 承载、原生双层语义圆图标、悬停暂停自动收起、28 DIP 分级操作与关闭键 | 全部瞬态操作结果反馈与一步「设置桌面」「撤销」 |
+
+- **标准页面模板骨架**：
+  - **画廊列表页模板**：`WallpaperFilterBar`（轻表面托盘，可选）→ 页级错误 `InfoBar` → `GridView`（自适应 16:9 槽位 + 公共 `ItemContainerStyle` + 轻量加载底栏）+ `StatusPlaceholder`（空态/未登录态）→ 底部悬浮 `ActionToastBar`。
+  - **信息卡片页模板**：品牌头图/应用标识区 → 分组 `SettingsCard` / 支撑入口块，保留通透留白。
+  - **浮层 / 弹窗模板**：继承 `DefaultFlyoutPresenterStyle` + `OverlayCornerRadius`，内联横幅同步绑定 `IsOpen` 与 `Visibility`。
+- **静态门禁**：每次提交或验证 UI 改动前运行 `powershell -ExecutionPolicy Bypass -File scripts/check-ui-guidelines.ps1`；全仓 `scripts/check-ui-guidelines.ps1 -All` 须持续保持 **0 违规**。
 
 ## 设计与验收
 

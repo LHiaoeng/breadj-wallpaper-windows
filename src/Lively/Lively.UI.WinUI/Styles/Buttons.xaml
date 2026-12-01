@@ -186,14 +186,14 @@
         </Setter>
     </Style>
 
-    <!--  Dark frosted circular button over wallpaper media artwork (e.g. Favorite toggle)  -->
+    <!--  Dark frosted squircle button over wallpaper media artwork (e.g. Favorite toggle)  -->
     <Style x:Key="BreadJMediaOverlayGlassButtonStyle" TargetType="Button">
-        <Setter Property="Width" Value="36" />
-        <Setter Property="Height" Value="36" />
+        <Setter Property="Width" Value="32" />
+        <Setter Property="Height" Value="32" />
         <Setter Property="Padding" Value="0" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="VerticalContentAlignment" Value="Stretch" />
-        <Setter Property="CornerRadius" Value="18" />
+        <Setter Property="CornerRadius" Value="{StaticResource BreadJCornerRadiusTile}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Background" Value="{ThemeResource MediaOverlayGlassButtonBackgroundBrush}" />
         <Setter Property="BorderBrush" Value="{ThemeResource MediaOverlayGlassButtonBorderBrush}" />
@@ -246,14 +246,14 @@
         </Setter>
     </Style>
 
-    <!--  40x40 subtle circular overlay icon button on wallpaper card bottom scrim  -->
+    <!--  32x32 subtle squircle overlay icon button on wallpaper card bottom scrim  -->
     <Style x:Key="BreadJMediaOverlayIconButtonStyle" TargetType="Button">
-        <Setter Property="Width" Value="40" />
-        <Setter Property="Height" Value="40" />
+        <Setter Property="Width" Value="32" />
+        <Setter Property="Height" Value="32" />
         <Setter Property="Padding" Value="0" />
         <Setter Property="HorizontalContentAlignment" Value="Center" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
-        <Setter Property="CornerRadius" Value="20" />
+        <Setter Property="CornerRadius" Value="{StaticResource BreadJCornerRadiusTile}" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="Transparent" />

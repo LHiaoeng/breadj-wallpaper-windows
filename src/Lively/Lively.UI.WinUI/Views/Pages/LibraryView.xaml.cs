@@ -10,10 +10,12 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using System;
+using System.Collections.Specialized;
 using System.IO;
 using System.Linq;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.Foundation;
+using Windows.Foundation.Collections;
 
 namespace Lively.UI.WinUI.Views.Pages
 {
@@ -40,6 +42,44 @@ namespace Lively.UI.WinUI.Views.Pages
 
             this.InitializeComponent();
             this.DataContext = libraryVm;
+            EmptyLibraryPlaceholder.Title = i18n.GetString("LibraryEmptyTitle");
+            EmptyLibraryPlaceholder.Description = i18n.GetString("LibraryEmptyDescription");
+            NoSearchResultsPlaceholder.Title = i18n.GetString("LibrarySearchEmptyTitle");
+            NoSearchResultsPlaceholder.Description = i18n.GetString("LibrarySearchEmptyDescription");
+            Loaded += LibraryView_Loaded;
+            Unloaded += LibraryView_Unloaded;
+        }
+
+        private void LibraryView_Loaded(object sender, RoutedEventArgs e)
+        {
+            libraryVm.LibraryItems.CollectionChanged -= LibraryItems_CollectionChanged;
+            libraryVm.LibraryItems.CollectionChanged += LibraryItems_CollectionChanged;
+            libraryVm.LibraryItemsFiltered.VectorChanged -= LibraryItemsFiltered_VectorChanged;
+            libraryVm.LibraryItemsFiltered.VectorChanged += LibraryItemsFiltered_VectorChanged;
+            UpdateEmptyStates();
+        }
+
+        private void LibraryView_Unloaded(object sender, RoutedEventArgs e)
+        {
+            libraryVm.LibraryItems.CollectionChanged -= LibraryItems_CollectionChanged;
+            libraryVm.LibraryItemsFiltered.VectorChanged -= LibraryItemsFiltered_VectorChanged;
+        }
+
+        private void LibraryItems_CollectionChanged(object sender, NotifyCollectionChangedEventArgs e) => UpdateEmptyStates();
+
+        private void LibraryItemsFiltered_VectorChanged(IObservableVector<object> sender, IVectorChangedEventArgs @event) => UpdateEmptyStates();
+
+        private void UpdateEmptyStates()
+        {
+            var hasLibraryItems = libraryVm.LibraryItems.Count > 0;
+            var hasFilteredItems = libraryVm.LibraryItemsFiltered.Count > 0;
+            EmptyLibraryPlaceholder.Visibility = !hasLibraryItems ? Visibility.Visible : Visibility.Collapsed;
+            NoSearchResultsPlaceholder.Visibility = hasLibraryItems && !hasFilteredItems ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private void AddWallpaperButton_Click(object sender, RoutedEventArgs e)
+        {
+            App.Services.GetRequiredService<MainViewModel>().OpenAddWallpaperCommand.Execute(null);
         }
 
         #region library

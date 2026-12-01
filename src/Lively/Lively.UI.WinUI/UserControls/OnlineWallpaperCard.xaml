@@ -251,18 +251,24 @@
             VerticalAlignment="Top"
             AutomationProperties.Name="{Binding FavoriteButtonText}"
             Click="FavoriteButton_Click"
+            GotFocus="FavoriteButton_GotFocus"
             IsEnabled="{Binding CanChangeFavorite}"
+            LostFocus="FavoriteButton_LostFocus"
+            Opacity="0"
             Style="{StaticResource BreadJMediaOverlayGlassButtonStyle}"
             Tag="{Binding}"
             ToolTipService.ToolTip="{Binding FavoriteButtonText}">
+            <Button.OpacityTransition>
+                <ScalarTransition Duration="0:0:0.15" />
+            </Button.OpacityTransition>
             <Grid>
                 <Border
                     Background="{ThemeResource MediaOverlayFavoriteActiveBackgroundBrush}"
                     BorderBrush="{ThemeResource MediaOverlayFavoriteActiveBorderBrush}"
                     BorderThickness="1"
-                    CornerRadius="18"
+                    CornerRadius="{StaticResource BreadJCornerRadiusTile}"
                     Visibility="{Binding IsFavorite, Converter={StaticResource VisibilityConverter}}" />
-                <Grid x:Name="FavoriteIconHost" CenterPoint="18,18,0">
+                <Grid x:Name="FavoriteIconHost" CenterPoint="16,16,0">
                     <Grid.ScaleTransition>
                         <Vector3Transition Duration="0:0:0.18" />
                     </Grid.ScaleTransition>
@@ -270,7 +276,7 @@
                         Margin="0,1,0,0"
                         HorizontalAlignment="Center"
                         VerticalAlignment="Center"
-                        FontSize="15"
+                        FontSize="14"
                         Foreground="{ThemeResource MediaOverlayPillForegroundBrush}"
                         Glyph="&#xEB51;"
                         Visibility="{Binding IsFavorite, Converter={StaticResource VisibilityConverter}, ConverterParameter=Reverse}" />
@@ -278,7 +284,7 @@
                         Margin="0,1,0,0"
                         HorizontalAlignment="Center"
                         VerticalAlignment="Center"
-                        FontSize="15"
+                        FontSize="14"
                         Foreground="{ThemeResource MediaOverlayFavoriteActiveBrush}"
                         Glyph="&#xEB52;"
                         Visibility="{Binding IsFavorite, Converter={StaticResource VisibilityConverter}}" />
@@ -289,7 +295,7 @@
         <StackPanel
             Grid.Row="1"
             Grid.ColumnSpan="2"
-            Padding="12,12,50,10"
+            Padding="12,12,48,10"
             VerticalAlignment="Bottom"
             IsHitTestVisible="False"
             Orientation="Vertical"
@@ -320,16 +326,16 @@
         <Grid Grid.Row="1" Grid.Column="1">
             <Button
                 x:Uid="OnlineWallpaperMoreActions"
-                Margin="0,0,4,4"
+                Margin="0,0,10,10"
                 HorizontalAlignment="Right"
                 VerticalAlignment="Bottom"
                 Click="MoreActionsButton_Click"
                 Style="{StaticResource BreadJMediaOverlayIconButtonStyle}"
                 Visibility="{Binding IsDownloading, Converter={StaticResource VisibilityConverter}, ConverterParameter=Reverse}">
-                <FontIcon FontSize="16" Glyph="&#xE10C;" />
+                <FontIcon FontSize="14" Glyph="&#xE10C;" />
             </Button>
             <Button
-                Margin="0,0,4,4"
+                Margin="0,0,10,10"
                 HorizontalAlignment="Right"
                 VerticalAlignment="Bottom"
                 AutomationProperties.Name="{Binding CancelDownloadButtonText}"
@@ -338,7 +344,7 @@
                 Tag="{Binding}"
                 ToolTipService.ToolTip="{Binding CancelDownloadButtonText}"
                 Visibility="{Binding IsDownloading, Converter={StaticResource VisibilityConverter}}">
-                <FontIcon FontSize="14" Glyph="&#xE711;" />
+                <FontIcon FontSize="12" Glyph="&#xE711;" />
             </Button>
         </Grid>
 

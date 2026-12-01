@@ -33,7 +33,7 @@
 
 ## 卡片设计
 
-卡片采用与「在线壁纸」「我的收藏」一致的视觉体系：通过 `OnlineWallpaperLayoutHelper.UpdateAdaptiveGridItemSize` 在 `Loaded` 与 `SizeChanged` 时自适应计算 16:9 横向封面槽位（外距 `6` DIP、内边距 `10,4,10,16`），`OverlayCornerRadius`（`12` DIP）裁切与 `CardStrokeColorDefaultBrush` 1px 细边。封面上叠统一语义画刷 `MediaOverlayGradientBrush` 深色渐变、150ms 悬停轻高光（`MediaOverlayHoverHighlightBrush`）与暖橘悬停外框（`AccentFillColorDefaultBrush`），左下以 `MediaOverlayTitleBrush` / `MediaOverlaySubtitleBrush` 单行截断显示标题与描述。右下角采用 `BreadJMediaOverlayIconButtonStyle`（40×40 圆形透明悬停按钮）呈现「更多」（⋯）或下载中的「取消下载」（`×`，配双语可访问名称/ToolTip）；下载中改用暗角遮罩 `MediaOverlayDimBrush`、左上角进度胶囊（`MediaOverlayPillBackgroundBrush`）与贴底 3px 原生 `ProgressBar`（`MediaOverlayProgressTrackBrush` + 暖橘强调色）；云端订阅项在右上角显示圆角小徽章。
+卡片采用与「在线壁纸」「我的收藏」一致的视觉体系：通过 `OnlineWallpaperLayoutHelper.UpdateAdaptiveGridItemSize` 在 `Loaded` 与 `SizeChanged` 时自适应计算 16:9 横向封面槽位（外距 `6` DIP、内边距 `10,4,10,16`），`OverlayCornerRadius`（`12` DIP）裁切与 `CardStrokeColorDefaultBrush` 1px 细边，网格项容器统一引用 `BreadJSelectableGalleryGridViewItemContainerStyle`。封面上叠统一语义画刷 `MediaOverlayGradientBrush` 深色渐变、150ms 悬停轻高光（`MediaOverlayHoverHighlightBrush`）与暖橘悬停外框（`AccentFillColorDefaultBrush`），左下以 `MediaOverlayTitleBrush` / `MediaOverlaySubtitleBrush` 单行截断显示标题与描述。右下角采用 `BreadJMediaOverlayIconButtonStyle`（`32×32` 圆角方钮、`CornerRadius="6"`、右下边距 `10px` 与右上角位置严格对齐）呈现「更多」（⋯）或下载中的「取消下载」（`×`，配双语可访问名称/ToolTip）；下载中改用暗角遮罩 `MediaOverlayDimBrush`、左上角进度胶囊（`MediaOverlayPillBackgroundBrush`）与贴底 3px 原生 `ProgressBar`（`MediaOverlayProgressTrackBrush` + 暖橘强调色）；云端订阅项在右上角显示圆角小徽章。
 
 单击可用卡片会设置桌面壁纸。若启用了「记住选中的屏幕」，卡片选中态通过 `ListViewItemPresenter` 的 `2px` 圆角暖橘外框（`AccentFillColorDefaultBrush` + `OverlayCornerRadius`）与该屏幕当前壁纸关联；否则在需要时选择目标显示器。拖入覆盖层 `AddFilePanel` 使用圆角暖橘虚线框（`RadiusX="12"`）与大号主题字形，忙碌遮罩 `BusyPanel` 居中显示 `40×40` `ProgressRing`。更多按钮及右键菜单提供「关于」「设置壁纸」「预览」「自定义」「在文件夹中显示」「导出」「删除」「编辑」等现有命令；不支持的命令按条目状态禁用。
 
@@ -43,8 +43,8 @@
 
 | 状态 | 界面要求 |
 | --- | --- |
-| 本地库为空 | 在内容区说明尚无本地壁纸，指向已有「添加壁纸」入口；不显示空网格或在线内容。当前页面未见专用空态，此项为实施建议。 |
-| 搜索无结果 | 保留搜索词并说明没有匹配的本地壁纸；清空输入即可回到完整网格。当前页面未见专用无结果提示，此项为实施建议。 |
+| 本地库为空 | 通过共享 `StatusPlaceholder`（`Tone="Brand"`）居中展示图标徽章、引导文案与「添加壁纸」主按钮；不显示空网格或在线内容。 |
+| 搜索无结果 | 通过共享 `StatusPlaceholder`（`Tone="Neutral"`）居中说明没有匹配的本地壁纸，并提示更换关键词或清空顶部搜索框。 |
 | 拖入文件或链接 | 只在拖入时显示页面覆盖提示与可见投放区域；离开或完成后收起，成功、取消和失败沿用现有导入流程反馈。 |
 | 导入／下载中 | 条目显示进度与取消；全局批量导入显示导入进度。取消或失败不能让半成品看起来可设置。 |
 | 壁纸已应用 | 与当前目标显示器的实际桌面状态一致；切换显示器或布局后更新选中提示。 |
