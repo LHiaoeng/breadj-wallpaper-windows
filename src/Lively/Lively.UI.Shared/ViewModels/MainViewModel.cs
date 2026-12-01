@@ -294,9 +294,9 @@ namespace Lively.UI.Shared.ViewModels
         }
 
         [RelayCommand]
-        private async Task OpenPatreon()
+        private async Task OpenSponsor()
         {
-            await dialogService.ShowPatreonSupportersDialogAsync();
+            await dialogService.ShowSponsorDialogAsync();
         }
 
         [RelayCommand]

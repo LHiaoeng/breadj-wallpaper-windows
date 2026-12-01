@@ -1,0 +1,43 @@
+<UserControl
+    x:Class="Lively.UI.WinUI.UserControls.SponsorLinksControl"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:CommunityToolkit.WinUI.Controls"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d">
+
+    <StackPanel Spacing="8">
+        <controls:SettingsCard
+            x:Uid="SponsorChromaArt"
+            Click="ChromaArtCard_Click"
+            IsClickEnabled="True"
+            ToolTipService.ToolTip="https://chromaart.lol/">
+            <controls:SettingsCard.HeaderIcon>
+                <ImageIcon
+                    Width="24"
+                    Height="24"
+                    Source="ms-appx:///Assets/Icons/sponsor-chroma-art.svg" />
+            </controls:SettingsCard.HeaderIcon>
+            <controls:SettingsCard.ActionIcon>
+                <FontIcon Glyph="&#xE8A7;" />
+            </controls:SettingsCard.ActionIcon>
+        </controls:SettingsCard>
+
+        <controls:SettingsCard
+            x:Uid="SponsorLLoveJ"
+            Click="LLoveJCard_Click"
+            IsClickEnabled="True"
+            ToolTipService.ToolTip="https://llovej.fun/">
+            <controls:SettingsCard.HeaderIcon>
+                <ImageIcon
+                    Width="24"
+                    Height="24"
+                    Source="ms-appx:///Assets/Icons/sponsor-llovej.svg" />
+            </controls:SettingsCard.HeaderIcon>
+            <controls:SettingsCard.ActionIcon>
+                <FontIcon Glyph="&#xE8A7;" />
+            </controls:SettingsCard.ActionIcon>
+        </controls:SettingsCard>
+    </StackPanel>
+</UserControl>

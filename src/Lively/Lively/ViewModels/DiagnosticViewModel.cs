@@ -46,7 +46,7 @@ namespace Lively.ViewModels
         [RelayCommand]
         private void OpenHelp()
         {
-            LinkUtil.OpenBrowser("https://github.com/rocksdanister/lively/wiki/Common-Problems");
+            LinkUtil.OpenBrowser(Constants.ApplicationType.IssuesPageUrl);
         }
 
         [RelayCommand]
@@ -64,7 +64,7 @@ namespace Lively.ViewModels
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Failed to generate log report:\n{ex.Message}", "Lively Wallpaper");
+                MessageBox.Show($"Failed to generate log report:\n{ex.Message}", Constants.ApplicationType.DisplayName);
             }
         }
     }

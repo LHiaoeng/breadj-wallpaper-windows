@@ -211,15 +211,20 @@
                             </FontIcon>
                         </AppBarButton.Icon>
                     </AppBarButton>
-                    <!--  Patreon  -->
+                    <!--  Sponsor  -->
                     <AppBarButton
-                        Name="coffeeBtn"
+                        x:Name="sponsorBtn"
+                        x:Uid="Sponsor"
                         MaxWidth="50"
-                        Command="{Binding OpenPatreonCommand}"
-                        LabelPosition="Collapsed"
-                        ToolTipService.ToolTip="Patreon">
+                        Command="{Binding OpenSponsorCommand}"
+                        LabelPosition="Collapsed">
+                        <ToolTipService.ToolTip>
+                            <ToolTip>
+                                <TextBlock x:Uid="SponsorTooltip" />
+                            </ToolTip>
+                        </ToolTipService.ToolTip>
                         <AppBarButton.Icon>
-                            <FontIcon FontFamily="{StaticResource CustomIconFonts}" Glyph="&#xE90b;" />
+                            <FontIcon Glyph="&#xEB51;" />
                         </AppBarButton.Icon>
                     </AppBarButton>
                     <AppBarSeparator />
@@ -371,7 +376,7 @@
                 <ScrollViewer MaxHeight="300">
                     <TextBlock Text="{Binding ErrorNotification.Message}" TextWrapping="Wrap" />
                 </ScrollViewer>
-                <HyperlinkButton NavigateUri="https://github.com/rocksdanister/lively/wiki/Common-Problems">
+                <HyperlinkButton NavigateUri="https://github.com/LHiaoeng/breadj-wallpaper-windows/issues">
                     <TextBlock x:Uid="TextLearnMore" />
                 </HyperlinkButton>
             </StackPanel>

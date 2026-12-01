@@ -133,7 +133,7 @@
     <value>Online discussion forum</value>
   </data>
   <data name="Documentation.Description" xml:space="preserve">
-    <value>API documentation and help</value>
+    <value>Project guide, installation, and troubleshooting</value>
   </data>
   <data name="DescExplorerCrash" xml:space="preserve">
     <value>Lively has encountered a fatal error.
@@ -144,7 +144,7 @@ Windows Explorer restarted twice in the last 30 seconds! This may be a conflict 
     <value>Incompatible program found, taskbar theming disabled</value>
   </data>
   <data name="Website.Description" xml:space="preserve">
-    <value>Official webpage of Lively Wallpaper</value>
+    <value>BreadJ Wallpaper releases and downloads</value>
   </data>
   <data name="DescOledScreensaverNotice" xml:space="preserve">
     <value>Most modern LCD and LED displays do not suffer from burn-in issue and therefore any wallpaper can be used as screensaver.
@@ -941,17 +941,53 @@ If still not working, close &amp; start Lively again/restart windows.
   <data name="TitleGallery" xml:space="preserve">
     <value>Gallery</value>
   </data>
+  <data name="AboutAppTitle.Text" xml:space="preserve">
+    <value>BreadJ Wallpaper</value>
+  </data>
+  <data name="AboutSubtitle.Text" xml:space="preserve">
+    <value>Based on Lively Wallpaper (GPL-3.0)</value>
+  </data>
   <data name="AboutMe.Text" xml:space="preserve">
-    <value>Hi, I'm Dani John also known as rocksdanister. I developed Lively a Free and open-source (FOSS) wallpaper application. Thanks for taking the time to look at my work.</value>
+    <value>BreadJ Wallpaper is an open-source animated desktop wallpaper client for Windows, modified from and independently maintained based on Lively Wallpaper (GPL-3.0).</value>
+  </data>
+  <data name="SourceCodeLink.Content" xml:space="preserve">
+    <value>Project repository (GitHub)</value>
+  </data>
+  <data name="ReportBugLink.Content" xml:space="preserve">
+    <value>Report an issue (GitHub Issues)</value>
   </data>
   <data name="LicenseLink.Content" xml:space="preserve">
-    <value>Software license</value>
+    <value>Software license (GPL-3.0)</value>
   </data>
   <data name="AttributionLink.Content" xml:space="preserve">
-    <value>Third party software notice</value>
+    <value>Upstream project &amp; attribution (Lively Wallpaper)</value>
   </data>
   <data name="PrivacyPolicyLink.Content" xml:space="preserve">
-    <value>Data collection policy</value>
+    <value>Privacy policy</value>
+  </data>
+  <data name="Sponsor.Label" xml:space="preserve">
+    <value>Support &amp; Sponsors</value>
+  </data>
+  <data name="SponsorTooltip.Text" xml:space="preserve">
+    <value>Support &amp; Sponsors</value>
+  </data>
+  <data name="SponsorDescription.Text" xml:space="preserve">
+    <value>Thank you to the following partners for supporting BreadJ Wallpaper. Click a card to visit.</value>
+  </data>
+  <data name="AboutSponsorSection.Text" xml:space="preserve">
+    <value>Sponsors &amp; Support</value>
+  </data>
+  <data name="SponsorChromaArt.Header" xml:space="preserve">
+    <value>LoL Chroma Art</value>
+  </data>
+  <data name="SponsorChromaArt.Description" xml:space="preserve">
+    <value>Support partner · chromaart.lol</value>
+  </data>
+  <data name="SponsorLLoveJ.Header" xml:space="preserve">
+    <value>LLoveJ</value>
+  </data>
+  <data name="SponsorLLoveJ.Description" xml:space="preserve">
+    <value>Support partner · llovej.fun</value>
   </data>
   <data name="AddWallpaperDrop.Text" xml:space="preserve">
     <value>Add wallpaper</value>

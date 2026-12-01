@@ -14,6 +14,7 @@ namespace Lively.Common.Services
         Task ShowHelpDialogAsync();
         Task ShowControlPanelDialogAsync();
         Task ShowAboutDialogAsync();
+        Task ShowSponsorDialogAsync();
         Task<DisplayMonitor> ShowDisplayChooseDialogAsync();
         Task<ApplicationModel> ShowApplicationPickerDialogAsync();
         Task ShowDialogAsync(string message, string title, string primaryBtnText);
@@ -25,7 +26,6 @@ namespace Lively.Common.Services
         Task<bool> ShowConfirmationDialogAsync(string message);
         Task<string> ShowTextInputDialogAsync(string title, string placeholderText);
         Task ShowThemeDialogAsync();
-        Task ShowPatreonSupportersDialogAsync();
         Task ShowWaitDialogAsync(object content, int seconds);
         Task ShowShareWallpaperDialogAsync(LibraryModel obj);
         Task ShowAboutWallpaperDialogAsync(LibraryModel obj);

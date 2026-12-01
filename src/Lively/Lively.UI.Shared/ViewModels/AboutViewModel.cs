@@ -6,40 +6,44 @@ namespace Lively.UI.Shared.ViewModels
 {
     public partial class AboutViewModel : ObservableObject
     {
-        [RelayCommand]
-        private void OpenPersonalWebsite()
-        {
-            LinkUtil.OpenBrowser("https://rocksdanister.com");
-        }
+        public string RepositoryUrl => Constants.ApplicationType.RepositoryUrl;
+
+        public string IssuesUrl => Constants.ApplicationType.IssuesPageUrl;
+
+        public string UpstreamRepositoryUrl => Constants.ApplicationType.UpstreamRepositoryUrl;
+
+        public string LicenseUrl => Constants.ApplicationType.LicenseUrl;
+
+        public string PrivacyPolicyUrl => Constants.ApplicationType.PrivacyPolicyUrl;
 
         [RelayCommand]
         private void OpenGithub()
         {
-            LinkUtil.OpenBrowser("https://github.com/rocksdanister");
+            LinkUtil.OpenBrowser(Constants.ApplicationType.RepositoryUrl);
         }
 
         [RelayCommand]
-        private void OpenTwitter()
+        private void OpenIssues()
         {
-            LinkUtil.OpenBrowser("https://twitter.com/rocksdanister");
+            LinkUtil.OpenBrowser(Constants.ApplicationType.IssuesPageUrl);
         }
 
         [RelayCommand]
-        private void OpenYoutube()
+        private void OpenUpstream()
         {
-            LinkUtil.OpenBrowser("https://www.youtube.com/channel/UClep84ofxC41H8-R9UfNPSQ");
+            LinkUtil.OpenBrowser(Constants.ApplicationType.UpstreamRepositoryUrl);
         }
 
         [RelayCommand]
-        private void OpenReddit()
+        private void OpenLicense()
         {
-            LinkUtil.OpenBrowser("https://reddit.com/u/rocksdanister");
+            LinkUtil.OpenBrowser(Constants.ApplicationType.LicenseUrl);
         }
 
         [RelayCommand]
-        private void OpenEmail()
+        private void OpenPrivacyPolicy()
         {
-            LinkUtil.OpenBrowser("mailto:awoo.git@gmail.com");
+            LinkUtil.OpenBrowser(Constants.ApplicationType.PrivacyPolicyUrl);
         }
     }
 }

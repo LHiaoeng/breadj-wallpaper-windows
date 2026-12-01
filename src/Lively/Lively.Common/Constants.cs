@@ -85,6 +85,13 @@ namespace Lively.Common
             public const string RepositoryUrl = "https://github.com/LHiaoeng/breadj-wallpaper-windows";
             public const string ReleasesPageUrl = RepositoryUrl + "/releases";
             public const string ReleasePageUrl = RepositoryUrl + "/releases/latest";
+            public const string IssuesPageUrl = RepositoryUrl + "/issues";
+            public const string DocumentationUrl = RepositoryUrl + "/blob/HEAD/README.md";
+            public const string LicenseUrl = RepositoryUrl + "/blob/HEAD/LICENSE";
+            public const string PrivacyPolicyUrl = RepositoryUrl + "/blob/HEAD/PRIVACY.md";
+            public const string UpstreamRepositoryUrl = "https://github.com/rocksdanister/lively";
+            public const string SponsorChromaArtUrl = "https://chromaart.lol/";
+            public const string SponsorLLoveJUrl = "https://llovej.fun/";
             public static bool IsTestBuild { get; } = false;
         }
 

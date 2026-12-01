@@ -133,7 +133,7 @@
     <value>在线论坛</value>
   </data>
   <data name="Documentation.Description" xml:space="preserve">
-    <value>API 文档和帮助</value>
+    <value>项目说明、安装与排查文档</value>
   </data>
   <data name="DescExplorerCrash" xml:space="preserve">
     <value>Lively 出现了一个严重错误。
@@ -144,7 +144,7 @@
     <value>发现不兼容的程序，已停用任务栏个性化主题。</value>
   </data>
   <data name="Website.Description" xml:space="preserve">
-    <value>Lively Wallpaper 官网</value>
+    <value>面包集壁纸发布页与安装包下载</value>
   </data>
   <data name="DescOledScreensaverNotice" xml:space="preserve">
     <value>大多数现代 LCD 和 LED 显示器都不会出现烧屏问题，因此任何壁纸都可以被用作屏幕保护程序。
@@ -945,17 +945,53 @@ Grid 网格：利用网格算法更精准地确定暂停时机</value>
   <data name="TitleGallery" xml:space="preserve">
     <value>图库</value>
   </data>
+  <data name="AboutAppTitle.Text" xml:space="preserve">
+    <value>面包集壁纸 · BreadJ Wallpaper</value>
+  </data>
+  <data name="AboutSubtitle.Text" xml:space="preserve">
+    <value>基于 Lively Wallpaper (GPL-3.0) 二次开发</value>
+  </data>
   <data name="AboutMe.Text" xml:space="preserve">
-    <value>你好，我是Dani John，也被称为rocksdanister。我开发了Lively——一个免费和开源(FOSS) 的壁纸应用程序。 感谢您抽出时间查看我的作品。</value>
+    <value>面包集壁纸（BreadJ Wallpaper）是一款适用于 Windows 的开源动态桌面壁纸客户端，基于 Lively Wallpaper (GPL-3.0) 修改并独立维护。</value>
+  </data>
+  <data name="SourceCodeLink.Content" xml:space="preserve">
+    <value>项目仓库（GitHub）</value>
+  </data>
+  <data name="ReportBugLink.Content" xml:space="preserve">
+    <value>问题反馈（GitHub Issues）</value>
   </data>
   <data name="LicenseLink.Content" xml:space="preserve">
-    <value>软件许可</value>
+    <value>软件许可（GPL-3.0）</value>
   </data>
   <data name="AttributionLink.Content" xml:space="preserve">
-    <value>第三方软件声明</value>
+    <value>上游项目与致谢（Lively Wallpaper）</value>
   </data>
   <data name="PrivacyPolicyLink.Content" xml:space="preserve">
-    <value>数据收集政策</value>
+    <value>隐私政策</value>
+  </data>
+  <data name="Sponsor.Label" xml:space="preserve">
+    <value>支持与赞助</value>
+  </data>
+  <data name="SponsorTooltip.Text" xml:space="preserve">
+    <value>支持与赞助</value>
+  </data>
+  <data name="SponsorDescription.Text" xml:space="preserve">
+    <value>感谢以下伙伴对面包集壁纸的支持，欢迎点击访问了解更多。</value>
+  </data>
+  <data name="AboutSponsorSection.Text" xml:space="preserve">
+    <value>赞助与支持</value>
+  </data>
+  <data name="SponsorChromaArt.Header" xml:space="preserve">
+    <value>LoL Chroma Art</value>
+  </data>
+  <data name="SponsorChromaArt.Description" xml:space="preserve">
+    <value>赞助支持伙伴 · chromaart.lol</value>
+  </data>
+  <data name="SponsorLLoveJ.Header" xml:space="preserve">
+    <value>LLoveJ</value>
+  </data>
+  <data name="SponsorLLoveJ.Description" xml:space="preserve">
+    <value>赞助支持伙伴 · llovej.fun</value>
   </data>
   <data name="AddWallpaperDrop.Text" xml:space="preserve">
     <value>添加壁纸</value>

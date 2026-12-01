@@ -79,7 +79,8 @@
     <None Remove="Assets\Icons\icons8-info.svg" />
     <None Remove="Assets\Icons\icons8-ok.svg" />
     <None Remove="Assets\Icons\icons8-warn.svg" />
-    <None Remove="Assets\patreon-page-preview.jpg" />
+    <None Remove="Assets\Icons\sponsor-chroma-art.svg" />
+    <None Remove="Assets\Icons\sponsor-llovej.svg" />
     <None Remove="Assets\tray-tutorial.gif" />
     <None Remove="Nlog.config" />
     <None Remove="UserControls\ColorPickerButton.xaml" />
@@ -110,7 +111,6 @@
     <None Remove="Views\Pages\LoginView.xaml" />
     <None Remove="Views\Pages\OnlineWallpaperView.xaml" />
     <None Remove="Views\Pages\ClientAccountView.xaml" />
-    <None Remove="Views\Pages\PatreonSupportersView.xaml" />
     <None Remove="Views\Pages\ScreensaverLayoutView.xaml" />
     <None Remove="Views\Pages\SettingsGeneralView.xaml" />
     <None Remove="Views\Pages\SettingsPerformanceView.xaml" />
@@ -260,19 +260,19 @@
     <Page Update="Views\Pages\Settings\SettingsScreensaverView.xaml">
       <Generator>MSBuild:Compile</Generator>
     </Page>
-    <Content Update="Assets\patreon-page-preview.jpg">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
     <Page Update="UserControls\FolderDropdown.xaml">
       <Generator>MSBuild:Compile</Generator>
     </Page>
     <Page Update="UserControls\ColorPickerButton.xaml">
       <Generator>MSBuild:Compile</Generator>
     </Page>
-    <Page Update="Views\Pages\PatreonSupportersView.xaml">
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
     <Content Update="Assets\Icons\icons8-warn.svg">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Update="Assets\Icons\sponsor-chroma-art.svg">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Update="Assets\Icons\sponsor-llovej.svg">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Page Update="Views\Pages\AppUpdateView.xaml">

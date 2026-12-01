@@ -36,18 +36,6 @@
             </controls:SettingsCard>
 
             <controls:SettingsCard
-                x:Uid="Community"
-                Click="CommunityCard_Click"
-                IsClickEnabled="True">
-                <controls:SettingsCard.HeaderIcon>
-                    <FontIcon Glyph="&#xEC27;" />
-                </controls:SettingsCard.HeaderIcon>
-                <controls:SettingsCard.ActionIcon>
-                    <FontIcon Glyph="&#xE8A7;" />
-                </controls:SettingsCard.ActionIcon>
-            </controls:SettingsCard>
-
-            <controls:SettingsCard
                 x:Uid="SourceCode"
                 Click="SoureCodeCard_Click"
                 IsClickEnabled="True">
