@@ -11,17 +11,17 @@
 - [滚动控件](https://learn.microsoft.com/en-us/windows/apps/develop/ui/controls/scroll-controls)：禁止横向滚动，所有状态、用户名和错误文案在受约束宽度内自动换行；`FlyoutPresenter` 默认宽 320 DIP（范围 288–344 DIP）。
 - [排版](https://learn.microsoft.com/en-us/windows/apps/design/signature-experiences/typography)与[设计原则](windows-ui-guidelines.md)：身份名使用 `BodyStrongTextBlockStyle`（16px），状态以语义胶囊（`SystemFillColorSuccessBackgroundBrush` + 在线圆点 + 文字，不单靠颜色）区分，辅助文案使用 `CaptionTextBlockStyle`；浅色、深色与高对比度分别提供主题令牌。
 
-## 设计方向与主题令牌（`App.xaml`）
+## 设计方向与主题令牌（`Styles/Tokens.xaml`）
 
 设计北极星：**现代 Windows 11 × 面包集品牌资料卡片**。摆脱传统生硬白框菜单感，同时保持克制耐看：
 
-1. **暖橘品牌渐变头部**：头部背景使用语义令牌 `AccountHeaderBackgroundBrush`，在浅色/深色模式下呈现面包集暖橘柔光（`#B8550A` / `#D97828` 系列微渐变），高对比度模式下自动退回 `SystemColorWindowColor`。
-2. **品牌渐变首字母头像**：已登录态使用 `48×48` 圆形品牌渐变头像（`AccountAvatarBrush` + Unicode 安全的 `AccountInitial`），右下角嵌带底色描边的 14px 在线绿点环（`SolidBackgroundFillColorBaseBrush` + `SystemFillColorSuccessBrush`）；未登录/无用户名态使用柔和品牌底圆框（`AccountGuestAvatarBackgroundBrush`）配账号字形 `&#xE77B;`。
+1. **暖橘品牌渐变头部**：头部背景使用语义令牌 `BrandHeaderGradientBrush`，在浅色/深色模式下呈现面包集暖橘柔光（`#B8550A` / `#D97828` 系列微渐变），高对比度模式下自动退回 `SystemColorWindowColor`。
+2. **品牌渐变首字母头像**：已登录态使用 `48×48` 圆形品牌渐变头像（`BrandAvatarGradientBrush` + Unicode 安全的 `AccountInitial`），右下角嵌带底色描边的 12px 在线绿点环（`SolidBackgroundFillColorBaseBrush` + `SystemFillColorSuccessBrush`）；未登录/无用户名态使用柔和品牌底圆框（`BrandSubtleFillBrush`）配账号字形 `&#xE77B;` 和 `BrandForegroundBrush`。
 3. **语义状态胶囊**：已登录展示 `在线圆点 + 已登录` 绿色语义胶囊；游客/等待态展示 `SubtleFillColorSecondaryBrush` 中性状态胶囊。
-4. **图标磁贴操作行**：已登录操作采用 `46 DIP` 整行点击区，左侧 `32×32` 圆角底块图标（修改密码用 `AccountActionIconBackgroundBrush`，退出登录用 `SystemFillColorCriticalBackgroundBrush`），提升操作层次与辨识度。
+4. **图标磁贴操作行**：已登录操作采用 `46 DIP` 整行点击区，左侧 `32×32` 圆角底块图标（修改密码用 `SurfaceActionTileBackgroundBrush`，退出登录用 `SystemFillColorCriticalBackgroundBrush`），提升操作层次与辨识度。
 5. **无幽灵留白的状态切换**：所有内联 `InfoBar` 同时绑定 `IsOpen` 与 `Visibility`（`HasBannerStatus`），未产生错误/警告/成功横幅时不占用垂直空隙；等待浏览器登录时顶部显示轻量不确定进度条（`ProgressBar`）。
 
-> 局部颜色例外说明：`AccountHeaderBackgroundBrush`、`AccountAvatarBrush`、`AccountAvatarForegroundBrush`、`AccountGuestAvatarBackgroundBrush`、`AccountBrandForegroundBrush` 和 `AccountActionIconBackgroundBrush` 为面包集品牌识别与操作图标底块专用画刷，已在 `App.xaml` 的 `Default`（深色）、`Light`（浅色）和 `HighContrast`（高对比度）三套 `ThemeDictionaries` 完整覆盖。
+> 局部颜色令牌说明：`BrandHeaderGradientBrush`、`BrandAvatarGradientBrush`、`BrandAvatarForegroundBrush`、`BrandSubtleFillBrush`、`BrandForegroundBrush` 和 `SurfaceActionTileBackgroundBrush` 统一定义于 `Styles/Tokens.xaml`，已覆盖 `Default`（深色）、`Light`（浅色）和 `HighContrast`（高对比度）三套 `ThemeDictionaries`。
 
 ## 目标与边界
 
@@ -36,12 +36,12 @@
 | 元素 | 几何与间距 | 视觉处理 |
 | --- | --- | --- |
 | Flyout 外框 | `Width=320`（`MinWidth=288`，`MaxWidth=344`，`MaxHeight=560`），`Padding=0` | 继承 `DefaultFlyoutPresenterStyle` + `OverlayCornerRadius`，保留系统圆角与阴影 |
-| 身份头部区 | `Padding="18,18,16,16"`，列间距 `14` | `AccountHeaderBackgroundBrush` 品牌渐变底；全宽 1px `DividerStrokeColorDefaultBrush` 分隔线 |
-| 头像与在线环 | `48×48` 圆形（`CornerRadius=24`）；在线环 `14×14`（`Padding=2`） | 已登录用 `AccountAvatarBrush` + 20px 半粗首字母；游客用 `AccountGuestAvatarBackgroundBrush` + 图标 |
+| 身份头部区 | `Padding="18,18,16,16"`，列间距 `14` | `BrandHeaderGradientBrush` 品牌渐变底；全宽 1px `DividerStrokeColorDefaultBrush` 分隔线 |
+| 头像与在线环 | `48×48` 圆形（`CornerRadius=24`）；在线环 `12×12`（`Padding=2`） | 已登录用 `BrandAvatarGradientBrush` + 20px 半粗首字母；游客用 `BrandSubtleFillBrush` + 图标 |
 | 身份文字与状态胶囊 | 姓名 `16px` `BodyStrongTextBlockStyle`；胶囊 `Padding="8,2"`、`CornerRadius=10` | 已登录为 `SystemFillColorSuccessBackgroundBrush` + 6px 绿点 + `SystemFillColorSuccessBrush` 文字 |
 | 已登录操作行 | 容器 `Padding=10`、`Spacing=4`；行高至少 `46`、`Padding="10,6"` | 左侧 `32×32` 圆角底块（`CornerRadius=6`）+ 图标；`ControlCornerRadius` 圆角悬停表面 |
 | 游客 / 等待 / 改密正文 | `Padding="16,14,16,16"`、`Spacing=12~14`；主按钮 `MinHeight=40` | 等待态顶部 3px `ProgressBar`；所有状态横幅用内联 `InfoBar` 表达语义 |
-| 改密页头部与表单 | 头部 `Padding="8,10,16,10"`、`AccountHeaderBackgroundBrush`；返回键 `40×40` | 与主面板统一的品牌头部 + 全宽 1px 分隔线；密码不一致用图标 + `SystemFillColorCriticalBrush` |
+| 改密页头部与表单 | 头部 `Padding="8,10,16,10"`、`BrandHeaderGradientBrush`；返回键 `40×40` | 与主面板统一的品牌头部 + 全宽 1px 分隔线；密码不一致用图标 + `SystemFillColorCriticalBrush` |
 
 ## 线框与状态
 
@@ -49,7 +49,7 @@
 
 ```text
 ╭──────────────────────────────────╮
-│  ╭────╮                          │  ← AccountHeaderBackgroundBrush
+│  ╭────╮                          │  ← BrandHeaderGradientBrush
 │  │ 👤 │  壁纸账号                │
 │  ╰────╯  [ 未登录 ]              │
 ├──────────────────────────────────┤

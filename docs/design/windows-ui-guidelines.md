@@ -4,8 +4,30 @@
 
 ## 两条铁律
 
-1. **语义令牌，杜绝硬编码**：原生控件沿用 WinUI 默认主题样式即符合要求。显式设置普通 UI 的颜色、笔刷、圆角或字体样式时，引用语义相符的系统资源或已命名的项目资源；禁止十六进制颜色、固定颜色名及与主题无关的样式字面量。系统资源不足时，才在 `App.xaml` 按需定义项目资源；颜色和笔刷须覆盖浅色、深色、高对比度。壁纸遮罩、媒体预览、品牌素材等固定色，以及与内容尺寸绑定的布局几何值，须说明用途并验证相应界面效果；状态不能只靠颜色表达。
-2. **优先系统表面，克制边框套边框**：先用已有系统控件及其主题表面。布局、间距或排版已能分组时，不额外包自绘 `Border`。系统控件无法承载所需内容时，可用引用主题资源的自绘容器处理图片裁切、媒体遮罩或特殊交互，并说明目的；避免重复边框和装饰性分隔线。
+1. **语义令牌，杜绝硬编码**：原生控件沿用 WinUI 默认主题样式即符合要求。显式设置颜色、笔刷、圆角或字体样式时，引用 `Styles/Tokens.xaml`、`Styles/Buttons.xaml` 或语义相符的系统资源；禁止在 `Views/` 与 `UserControls/` 中手写十六进制颜色（`#RRGGBB` / `#AARRGGBB`）。新颜色令牌统一沉淀到 `Styles/Tokens.xaml` 并完整覆盖 `Default`（深色）、`Light`（浅色）与 `HighContrast`（高对比度）；状态不能只靠颜色表达。
+2. **优先系统表面，克制边框套边框**：先用已有系统控件及其主题表面，以及 `Styles/Buttons.xaml` 中的共享按钮样式。布局、间距或排版已能分组时，不额外包自绘 `Border`。系统控件无法承载所需内容时，可用引用主题资源的自绘容器处理图片裁切、媒体遮罩或特殊交互，并说明目的；避免重复边框和装饰性分隔线。
+
+## 设计系统速查（Route A：面包集暖橘统一主色）
+
+全应用采用 **Route A（面包集暖橘统一主强调色）**，单一事实源位于 [Tokens.xaml](file:///d:/breadj-wallpaper-windows/src/Lively/Lively.UI.WinUI/Styles/Tokens.xaml) 与 [Buttons.xaml](file:///d:/breadj-wallpaper-windows/src/Lively/Lively.UI.WinUI/Styles/Buttons.xaml)，由 [App.xaml](file:///d:/breadj-wallpaper-windows/src/Lively/Lively.UI.WinUI/App.xaml) 统一并入。
+
+- **全局强调色策略**：`Styles/Tokens.xaml` 统一覆写 `SystemAccentColor*` 色阶，并在 `Default`（深色：`#FFF0A35E` / `#FFD97828`）与 `Light`（浅色：`#FFB8550A` / `#FFA14807`）词典强化 `AccentFillColor*`、`AccentTextFillColor*` 与 `SystemFillColorAttentionBrush`；**`HighContrast` 保持原生 `SystemColor*` 高对比度规则不覆写**，成功/警告/危险等状态仍沿用系统语义色。
+- **语义令牌速查（`Styles/Tokens.xaml`）**：
+
+| 类别 | 常用资源 Key | 用途说明 |
+| --- | --- | --- |
+| 品牌画刷 | `BrandHeaderGradientBrush`、`BrandAvatarGradientBrush`、`BrandAvatarForegroundBrush`、`BrandForegroundBrush`、`BrandSubtleHoverForegroundBrush` | 资料卡片头图渐变、首字母头像、品牌前景色 |
+| 品牌按钮底色 | `BrandSolidFillBrush` / `PointerOver` / `Pressed` / `BrandSolidForegroundBrush`、`BrandSubtleFillBrush` / `PointerOver` / `Pressed` | 实心暖橘主动作与淡暖橘辅助/撤销动作 |
+| 表面与交互 | `SurfaceActionTileBackgroundBrush`、`SurfaceElevatedBrush`、`SurfaceElevatedBorderBrush`、`SurfaceSubtleHoverBrush` / `Pressed` / `Foreground` | 浮层/Toast 抬升白灰表面、图标磁贴与幽灵态 |
+| 媒体封面遮罩 | `MediaOverlayGradientBrush`、`MediaOverlayTitleBrush`、`MediaOverlaySubtitleBrush`、`MediaOverlayPill*`、`MediaOverlayGlassButton*`、`MediaOverlaySubtle*`、`MediaOverlayFavoriteActive*`、`MediaOverlayHoverHighlightBrush`、`MediaOverlayDimBrush`、`MediaOverlayProgressTrackBrush` | 壁纸封面图上的深色渐变、玻璃按钮、徽章与贴底进度轨 |
+| 圆角与间距 | `BreadJCornerRadiusSmall`（4）、`BreadJCornerRadiusMedium`（8）、`BreadJCornerRadiusLarge`（12）、`BreadJCornerRadiusCompactPill`（14）、`BreadJCornerRadiusPill`（20）、`BreadJPagePadding`、`BreadJCardSpacing` | 统一四档圆角与 4pt 网格常量 |
+
+- **共享按钮样式（`Styles/Buttons.xaml`）**：
+  - 常规页面：直接复用系统 `AccentButtonStyle`（自动呈暖橘主色）与默认 `Button` / `Subtle`。
+  - 悬浮胶囊 Toast（28 DIP 局部紧凑例外）：`BreadJToastPrimaryButtonStyle`、`BreadJToastUndoButtonStyle`、`BreadJToastCloseButtonStyle`。
+  - 媒体封面叠层：`BreadJMediaOverlayGlassButtonStyle`（36×36 深色毛玻璃圆钮）、`BreadJMediaOverlayIconButtonStyle`（40×40 透明圆钮）。
+  - 注意：应用上述样式的按钮**不要在内部 `FontIcon` 或 `TextBlock` 上硬编码 `Foreground`**，以便悬停、按压与高对比度态由样式模板统一驱动。
+- **存量对齐与静态门禁**：每次提交或验证 UI 改动前运行 `powershell -ExecutionPolicy Bypass -File scripts/check-ui-guidelines.ps1` 检查改动范围（含硬编码十六进制颜色、`<Style.Resources>`、异常圆角及中英文 `.resw` 键齐备性）；存量页面按 P0（基础令牌 + 账号/Toast/在线卡片）→ P1（`LibraryView` 画廊统一）→ P2（`MainWindow`/赞助/关于/设置页）分批收敛。
 
 ## 设计与验收
 
@@ -36,7 +58,7 @@
 
 ## WinUI 3 / Windows App SDK 1.7 工程避坑清单
 
-- **样式继承与资源存在性**：自定义 `FlyoutPresenter` 样式需使用 `BasedOn="{StaticResource DefaultFlyoutPresenterStyle}"` 以保留原生圆角与阴影；只引用系统 `generic.xaml` 或本仓库明确导出的样式资源，避免引用第三方 Toolkit 内部未导出样式（如 `DefaultSegmentedItemStyle`）。
+- **样式继承与资源存在性**：自定义 `FlyoutPresenter` 样式需使用 `BasedOn="{StaticResource DefaultFlyoutPresenterStyle}"` 以保留原生圆角与阴影；只引用系统 `generic.xaml`、`Styles/Tokens.xaml`、`Styles/Buttons.xaml` 或本仓库明确导出的样式资源，避免引用第三方 Toolkit 内部未导出样式（如 `DefaultSegmentedItemStyle`）。新页面或控件统一复用 `Styles/Buttons.xaml`，避免在页面内反复编写 `<Button.Resources>`，且**不要在 WinUI 3 中使用 `<Style.Resources>`**。
 - **API 兼容性**：避免使用仅存在于 UWP、在 Windows App SDK 1.7 `Microsoft.WinUI.dll` 中已移除的控件属性（如 `MediaTransportControls.IsCastButtonVisible` / `IsFullWindowButtonVisible`）。
 - **悬浮 `InfoBar` 阴影与动画**：将 `Shadow` 与 `Translation` 放在外层宿主 `Grid` 上而非直接写在 `InfoBar` 上（规避 XBF 编译器 `WMC0612`）；入场 `TranslationAnimation` 需保留 Z 深度（如 `From="0,12,32" To="0,0,32"`）以维持 `ThemeShadow`；对 `NavigationCacheMode="Enabled"` 的页面在 `ThemeShadow.Receivers.Add(...)` 前做去重判断。
 - **`InfoBar` 状态与交互细节**：位于 `StackPanel` 内的内联 `InfoBar` 需同步绑定 `IsOpen` 与 `Visibility`，避免折叠时产生幽灵间距；可关闭 `InfoBar` 需在 `CloseButtonClick` 中同步清空 ViewModel 状态；重复触发相同提示文案时通过递增版本号属性重置自动隐藏计时器；`InfoBar.ActionButton` 仅承载单个 `ButtonBase` 控件。

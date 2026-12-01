@@ -70,8 +70,8 @@
         </animations:Implicit.HideAnimations>
 
         <Border
-            Background="{ThemeResource ActionToastSurfaceBrush}"
-            CornerRadius="20"
+            Background="{ThemeResource SurfaceElevatedBrush}"
+            CornerRadius="{StaticResource BreadJCornerRadiusPill}"
             IsHitTestVisible="False"
             Shadow="{StaticResource ToastShadow}"
             Translation="0,0,28" />
@@ -79,10 +79,10 @@
         <Border
             MinHeight="40"
             Padding="12,5,6,5"
-            Background="{ThemeResource ActionToastSurfaceBrush}"
-            BorderBrush="{ThemeResource ActionToastBorderBrush}"
+            Background="{ThemeResource SurfaceElevatedBrush}"
+            BorderBrush="{ThemeResource SurfaceElevatedBorderBrush}"
             BorderThickness="1"
-            CornerRadius="20">
+            CornerRadius="{StaticResource BreadJCornerRadiusPill}">
             <Grid ColumnSpacing="8">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
@@ -135,45 +135,9 @@
                         Visibility="Collapsed">
                         <Button
                             x:Name="UndoActionButton"
-                            Height="28"
-                            MinHeight="28"
-                            Padding="10,0"
-                            Background="{ThemeResource ActionToastUndoBackgroundBrush}"
-                            BorderThickness="0"
                             Command="{x:Bind ActionCommand, Mode=OneWay}"
-                            CornerRadius="14"
-                            Foreground="{ThemeResource AccountBrandForegroundBrush}"
+                            Style="{StaticResource BreadJToastUndoButtonStyle}"
                             Visibility="Collapsed">
-                            <Button.Resources>
-                                <ResourceDictionary>
-                                    <ResourceDictionary.ThemeDictionaries>
-                                        <ResourceDictionary x:Key="Default">
-                                            <StaticResource x:Key="ButtonBackground" ResourceKey="ActionToastUndoBackgroundBrush" />
-                                            <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="ActionToastUndoPointerOverBrush" />
-                                            <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="ActionToastUndoPressedBrush" />
-                                            <StaticResource x:Key="ButtonForeground" ResourceKey="AccountBrandForegroundBrush" />
-                                            <StaticResource x:Key="ButtonForegroundPointerOver" ResourceKey="AccountBrandSubtleHoverForegroundBrush" />
-                                            <StaticResource x:Key="ButtonForegroundPressed" ResourceKey="AccountBrandSubtleHoverForegroundBrush" />
-                                        </ResourceDictionary>
-                                        <ResourceDictionary x:Key="Light">
-                                            <StaticResource x:Key="ButtonBackground" ResourceKey="ActionToastUndoBackgroundBrush" />
-                                            <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="ActionToastUndoPointerOverBrush" />
-                                            <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="ActionToastUndoPressedBrush" />
-                                            <StaticResource x:Key="ButtonForeground" ResourceKey="AccountBrandForegroundBrush" />
-                                            <StaticResource x:Key="ButtonForegroundPointerOver" ResourceKey="AccountBrandSubtleHoverForegroundBrush" />
-                                            <StaticResource x:Key="ButtonForegroundPressed" ResourceKey="AccountBrandSubtleHoverForegroundBrush" />
-                                        </ResourceDictionary>
-                                        <ResourceDictionary x:Key="HighContrast">
-                                            <StaticResource x:Key="ButtonBackground" ResourceKey="ActionToastUndoBackgroundBrush" />
-                                            <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="ActionToastUndoPointerOverBrush" />
-                                            <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="ActionToastUndoPressedBrush" />
-                                            <StaticResource x:Key="ButtonForeground" ResourceKey="AccountBrandForegroundBrush" />
-                                            <StaticResource x:Key="ButtonForegroundPointerOver" ResourceKey="AccountBrandSubtleHoverForegroundBrush" />
-                                            <StaticResource x:Key="ButtonForegroundPressed" ResourceKey="AccountBrandSubtleHoverForegroundBrush" />
-                                        </ResourceDictionary>
-                                    </ResourceDictionary.ThemeDictionaries>
-                                </ResourceDictionary>
-                            </Button.Resources>
                             <StackPanel
                                 VerticalAlignment="Center"
                                 Orientation="Horizontal"
@@ -187,45 +151,9 @@
                         </Button>
                         <Button
                             x:Name="PrimaryActionButton"
-                            Height="28"
-                            MinHeight="28"
-                            Padding="10,0"
-                            Background="{ThemeResource ActionToastPrimaryBackgroundBrush}"
-                            BorderThickness="0"
                             Command="{x:Bind ActionCommand, Mode=OneWay}"
-                            CornerRadius="14"
-                            Foreground="{ThemeResource ActionToastPrimaryForegroundBrush}"
+                            Style="{StaticResource BreadJToastPrimaryButtonStyle}"
                             Visibility="Collapsed">
-                            <Button.Resources>
-                                <ResourceDictionary>
-                                    <ResourceDictionary.ThemeDictionaries>
-                                        <ResourceDictionary x:Key="Default">
-                                            <StaticResource x:Key="ButtonBackground" ResourceKey="ActionToastPrimaryBackgroundBrush" />
-                                            <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="ActionToastPrimaryPointerOverBrush" />
-                                            <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="ActionToastPrimaryPressedBrush" />
-                                            <StaticResource x:Key="ButtonForeground" ResourceKey="ActionToastPrimaryForegroundBrush" />
-                                            <StaticResource x:Key="ButtonForegroundPointerOver" ResourceKey="ActionToastPrimaryForegroundBrush" />
-                                            <StaticResource x:Key="ButtonForegroundPressed" ResourceKey="ActionToastPrimaryForegroundBrush" />
-                                        </ResourceDictionary>
-                                        <ResourceDictionary x:Key="Light">
-                                            <StaticResource x:Key="ButtonBackground" ResourceKey="ActionToastPrimaryBackgroundBrush" />
-                                            <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="ActionToastPrimaryPointerOverBrush" />
-                                            <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="ActionToastPrimaryPressedBrush" />
-                                            <StaticResource x:Key="ButtonForeground" ResourceKey="ActionToastPrimaryForegroundBrush" />
-                                            <StaticResource x:Key="ButtonForegroundPointerOver" ResourceKey="ActionToastPrimaryForegroundBrush" />
-                                            <StaticResource x:Key="ButtonForegroundPressed" ResourceKey="ActionToastPrimaryForegroundBrush" />
-                                        </ResourceDictionary>
-                                        <ResourceDictionary x:Key="HighContrast">
-                                            <StaticResource x:Key="ButtonBackground" ResourceKey="ActionToastPrimaryBackgroundBrush" />
-                                            <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="ActionToastPrimaryPointerOverBrush" />
-                                            <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="ActionToastPrimaryPressedBrush" />
-                                            <StaticResource x:Key="ButtonForeground" ResourceKey="ActionToastPrimaryForegroundBrush" />
-                                            <StaticResource x:Key="ButtonForegroundPointerOver" ResourceKey="ActionToastPrimaryForegroundBrush" />
-                                            <StaticResource x:Key="ButtonForegroundPressed" ResourceKey="ActionToastPrimaryForegroundBrush" />
-                                        </ResourceDictionary>
-                                    </ResourceDictionary.ThemeDictionaries>
-                                </ResourceDictionary>
-                            </Button.Resources>
                             <StackPanel
                                 VerticalAlignment="Center"
                                 Orientation="Horizontal"
@@ -248,47 +176,9 @@
                     <Button
                         x:Name="CloseButton"
                         x:Uid="ActionToastCloseButton"
-                        Width="28"
-                        Height="28"
-                        MinWidth="28"
-                        MinHeight="28"
-                        Padding="0"
                         VerticalAlignment="Center"
-                        Background="Transparent"
-                        BorderThickness="0"
                         Click="CloseButton_Click"
-                        CornerRadius="14"
-                        Foreground="{ThemeResource TextFillColorSecondaryBrush}">
-                        <Button.Resources>
-                            <ResourceDictionary>
-                                <ResourceDictionary.ThemeDictionaries>
-                                    <ResourceDictionary x:Key="Default">
-                                        <SolidColorBrush x:Key="ButtonBackground" Color="Transparent" />
-                                        <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="SubtleFillColorSecondaryBrush" />
-                                        <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="SubtleFillColorTertiaryBrush" />
-                                        <StaticResource x:Key="ButtonForeground" ResourceKey="TextFillColorSecondaryBrush" />
-                                        <StaticResource x:Key="ButtonForegroundPointerOver" ResourceKey="TextFillColorPrimaryBrush" />
-                                        <StaticResource x:Key="ButtonForegroundPressed" ResourceKey="TextFillColorPrimaryBrush" />
-                                    </ResourceDictionary>
-                                    <ResourceDictionary x:Key="Light">
-                                        <SolidColorBrush x:Key="ButtonBackground" Color="Transparent" />
-                                        <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="SubtleFillColorSecondaryBrush" />
-                                        <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="SubtleFillColorTertiaryBrush" />
-                                        <StaticResource x:Key="ButtonForeground" ResourceKey="TextFillColorSecondaryBrush" />
-                                        <StaticResource x:Key="ButtonForegroundPointerOver" ResourceKey="TextFillColorPrimaryBrush" />
-                                        <StaticResource x:Key="ButtonForegroundPressed" ResourceKey="TextFillColorPrimaryBrush" />
-                                    </ResourceDictionary>
-                                    <ResourceDictionary x:Key="HighContrast">
-                                        <SolidColorBrush x:Key="ButtonBackground" Color="Transparent" />
-                                        <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="SystemColorHighlightColorBrush" />
-                                        <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="SystemColorHighlightColorBrush" />
-                                        <StaticResource x:Key="ButtonForeground" ResourceKey="SystemColorWindowTextColorBrush" />
-                                        <StaticResource x:Key="ButtonForegroundPointerOver" ResourceKey="SystemColorHighlightTextColorBrush" />
-                                        <StaticResource x:Key="ButtonForegroundPressed" ResourceKey="SystemColorHighlightTextColorBrush" />
-                                    </ResourceDictionary>
-                                </ResourceDictionary.ThemeDictionaries>
-                            </ResourceDictionary>
-                        </Button.Resources>
+                        Style="{StaticResource BreadJToastCloseButtonStyle}">
                         <FontIcon FontSize="10" Glyph="&#xE711;" />
                     </Button>
                 </StackPanel>

@@ -12,28 +12,6 @@
     mc:Ignorable="d">
     <UserControl.Resources>
         <converters:BooleanToVisibilityConverter x:Key="VisibilityConverter" />
-        <Style x:Key="CardFavoriteButtonStyle" TargetType="Button">
-            <Setter Property="Width" Value="36" />
-            <Setter Property="Height" Value="36" />
-            <Setter Property="Padding" Value="0" />
-            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-            <Setter Property="VerticalContentAlignment" Value="Stretch" />
-            <Setter Property="CornerRadius" Value="18" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Background" Value="{ThemeResource OnlineCardOverlayButtonBackgroundBrush}" />
-            <Setter Property="BorderBrush" Value="{ThemeResource OnlineCardOverlayButtonBorderBrush}" />
-            <Setter Property="Foreground" Value="{ThemeResource OnlineCardPillForegroundBrush}" />
-        </Style>
-        <Style x:Key="CardOverlayActionButtonStyle" TargetType="Button">
-            <Setter Property="Width" Value="40" />
-            <Setter Property="Height" Value="40" />
-            <Setter Property="Padding" Value="0" />
-            <Setter Property="CornerRadius" Value="20" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderBrush" Value="Transparent" />
-            <Setter Property="Foreground" Value="{ThemeResource OnlineCardOverlayTitleBrush}" />
-        </Style>
     </UserControl.Resources>
     <Grid
         x:Name="CardRoot"
@@ -176,14 +154,14 @@
         <Rectangle
             Grid.RowSpan="2"
             Grid.ColumnSpan="2"
-            Fill="{ThemeResource OnlineCardOverlayGradientBrush}"
+            Fill="{ThemeResource MediaOverlayGradientBrush}"
             IsHitTestVisible="False" />
 
         <Border
             x:Name="HoverOverlay"
             Grid.RowSpan="2"
             Grid.ColumnSpan="2"
-            Background="#18FFFFFF"
+            Background="{ThemeResource MediaOverlayHoverHighlightBrush}"
             CornerRadius="{ThemeResource OverlayCornerRadius}"
             IsHitTestVisible="False"
             Opacity="0">
@@ -195,7 +173,7 @@
         <Border
             Grid.RowSpan="2"
             Grid.ColumnSpan="2"
-            Background="#52000000"
+            Background="{ThemeResource MediaOverlayDimBrush}"
             CornerRadius="{ThemeResource OverlayCornerRadius}"
             IsHitTestVisible="False"
             Opacity="{Binding DownloadOverlayOpacity}">
@@ -215,16 +193,16 @@
             <Border
                 Padding="7,3"
                 HorizontalAlignment="Left"
-                Background="{ThemeResource OnlineCardPillBackgroundBrush}"
+                Background="{ThemeResource MediaOverlayPillBackgroundBrush}"
                 CornerRadius="{ThemeResource ControlCornerRadius}"
                 Visibility="{Binding ShowVideoBadge, Converter={StaticResource VisibilityConverter}}">
                 <StackPanel Orientation="Horizontal" Spacing="4">
                     <FontIcon
                         FontSize="10"
-                        Foreground="{ThemeResource OnlineCardPillForegroundBrush}"
+                        Foreground="{ThemeResource MediaOverlayPillForegroundBrush}"
                         Glyph="&#xE768;" />
                     <TextBlock
-                        Foreground="{ThemeResource OnlineCardPillForegroundBrush}"
+                        Foreground="{ThemeResource MediaOverlayPillForegroundBrush}"
                         Style="{ThemeResource CaptionTextBlockStyle}"
                         Text="{Binding TypeName}" />
                 </StackPanel>
@@ -249,17 +227,17 @@
             <Border
                 Padding="7,3"
                 HorizontalAlignment="Left"
-                Background="{ThemeResource OnlineCardPillBackgroundBrush}"
+                Background="{ThemeResource MediaOverlayPillBackgroundBrush}"
                 CornerRadius="{ThemeResource ControlCornerRadius}"
                 Visibility="{Binding ShowDownloadedBadge, Converter={StaticResource VisibilityConverter}}">
                 <StackPanel Orientation="Horizontal" Spacing="4">
                     <FontIcon
                         FontSize="10"
-                        Foreground="{ThemeResource OnlineCardPillForegroundBrush}"
+                        Foreground="{ThemeResource MediaOverlayPillForegroundBrush}"
                         Glyph="&#xE73E;" />
                     <TextBlock
                         x:Uid="OnlineWallpaperDownloadedBadge"
-                        Foreground="{ThemeResource OnlineCardPillForegroundBrush}"
+                        Foreground="{ThemeResource MediaOverlayPillForegroundBrush}"
                         Style="{ThemeResource CaptionTextBlockStyle}" />
                 </StackPanel>
             </Border>
@@ -274,52 +252,13 @@
             AutomationProperties.Name="{Binding FavoriteButtonText}"
             Click="FavoriteButton_Click"
             IsEnabled="{Binding CanChangeFavorite}"
-            Style="{StaticResource CardFavoriteButtonStyle}"
+            Style="{StaticResource BreadJMediaOverlayGlassButtonStyle}"
             Tag="{Binding}"
             ToolTipService.ToolTip="{Binding FavoriteButtonText}">
-            <Button.Resources>
-                <ResourceDictionary>
-                    <ResourceDictionary.ThemeDictionaries>
-                        <ResourceDictionary x:Key="Default">
-                            <StaticResource x:Key="ButtonBackground" ResourceKey="OnlineCardOverlayButtonBackgroundBrush" />
-                            <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="OnlineCardOverlayButtonPointerOverBrush" />
-                            <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="OnlineCardOverlayButtonPressedBrush" />
-                            <StaticResource x:Key="ButtonBorderBrush" ResourceKey="OnlineCardOverlayButtonBorderBrush" />
-                            <StaticResource x:Key="ButtonBorderBrushPointerOver" ResourceKey="OnlineCardOverlayButtonPointerOverBorderBrush" />
-                            <StaticResource x:Key="ButtonBorderBrushPressed" ResourceKey="OnlineCardOverlayButtonPointerOverBorderBrush" />
-                            <StaticResource x:Key="ButtonForeground" ResourceKey="OnlineCardPillForegroundBrush" />
-                            <StaticResource x:Key="ButtonForegroundPointerOver" ResourceKey="OnlineCardPillForegroundBrush" />
-                            <StaticResource x:Key="ButtonForegroundPressed" ResourceKey="OnlineCardPillForegroundBrush" />
-                        </ResourceDictionary>
-                        <ResourceDictionary x:Key="Light">
-                            <StaticResource x:Key="ButtonBackground" ResourceKey="OnlineCardOverlayButtonBackgroundBrush" />
-                            <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="OnlineCardOverlayButtonPointerOverBrush" />
-                            <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="OnlineCardOverlayButtonPressedBrush" />
-                            <StaticResource x:Key="ButtonBorderBrush" ResourceKey="OnlineCardOverlayButtonBorderBrush" />
-                            <StaticResource x:Key="ButtonBorderBrushPointerOver" ResourceKey="OnlineCardOverlayButtonPointerOverBorderBrush" />
-                            <StaticResource x:Key="ButtonBorderBrushPressed" ResourceKey="OnlineCardOverlayButtonPointerOverBorderBrush" />
-                            <StaticResource x:Key="ButtonForeground" ResourceKey="OnlineCardPillForegroundBrush" />
-                            <StaticResource x:Key="ButtonForegroundPointerOver" ResourceKey="OnlineCardPillForegroundBrush" />
-                            <StaticResource x:Key="ButtonForegroundPressed" ResourceKey="OnlineCardPillForegroundBrush" />
-                        </ResourceDictionary>
-                        <ResourceDictionary x:Key="HighContrast">
-                            <StaticResource x:Key="ButtonBackground" ResourceKey="OnlineCardOverlayButtonBackgroundBrush" />
-                            <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="OnlineCardOverlayButtonPointerOverBrush" />
-                            <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="OnlineCardOverlayButtonPressedBrush" />
-                            <StaticResource x:Key="ButtonBorderBrush" ResourceKey="OnlineCardOverlayButtonBorderBrush" />
-                            <StaticResource x:Key="ButtonBorderBrushPointerOver" ResourceKey="OnlineCardOverlayButtonPointerOverBorderBrush" />
-                            <StaticResource x:Key="ButtonBorderBrushPressed" ResourceKey="OnlineCardOverlayButtonPointerOverBorderBrush" />
-                            <StaticResource x:Key="ButtonForeground" ResourceKey="OnlineCardPillForegroundBrush" />
-                            <StaticResource x:Key="ButtonForegroundPointerOver" ResourceKey="OnlineCardPillForegroundBrush" />
-                            <StaticResource x:Key="ButtonForegroundPressed" ResourceKey="OnlineCardPillForegroundBrush" />
-                        </ResourceDictionary>
-                    </ResourceDictionary.ThemeDictionaries>
-                </ResourceDictionary>
-            </Button.Resources>
             <Grid>
                 <Border
-                    Background="{ThemeResource OnlineCardFavoriteActiveBackgroundBrush}"
-                    BorderBrush="{ThemeResource OnlineCardFavoriteActiveBorderBrush}"
+                    Background="{ThemeResource MediaOverlayFavoriteActiveBackgroundBrush}"
+                    BorderBrush="{ThemeResource MediaOverlayFavoriteActiveBorderBrush}"
                     BorderThickness="1"
                     CornerRadius="18"
                     Visibility="{Binding IsFavorite, Converter={StaticResource VisibilityConverter}}" />
@@ -332,7 +271,7 @@
                         HorizontalAlignment="Center"
                         VerticalAlignment="Center"
                         FontSize="15"
-                        Foreground="{ThemeResource OnlineCardPillForegroundBrush}"
+                        Foreground="{ThemeResource MediaOverlayPillForegroundBrush}"
                         Glyph="&#xEB51;"
                         Visibility="{Binding IsFavorite, Converter={StaticResource VisibilityConverter}, ConverterParameter=Reverse}" />
                     <FontIcon
@@ -340,7 +279,7 @@
                         HorizontalAlignment="Center"
                         VerticalAlignment="Center"
                         FontSize="15"
-                        Foreground="{ThemeResource OnlineCardFavoriteActiveBrush}"
+                        Foreground="{ThemeResource MediaOverlayFavoriteActiveBrush}"
                         Glyph="&#xEB52;"
                         Visibility="{Binding IsFavorite, Converter={StaticResource VisibilityConverter}}" />
                 </Grid>
@@ -356,20 +295,20 @@
             Orientation="Vertical"
             Spacing="2">
             <TextBlock
-                Foreground="{ThemeResource OnlineCardOverlayTitleBrush}"
+                Foreground="{ThemeResource MediaOverlayTitleBrush}"
                 MaxLines="1"
                 Style="{ThemeResource BodyStrongTextBlockStyle}"
                 Text="{Binding Title}"
                 TextTrimming="CharacterEllipsis" />
             <TextBlock
-                Foreground="{ThemeResource OnlineCardOverlaySubtitleBrush}"
+                Foreground="{ThemeResource MediaOverlaySubtitleBrush}"
                 MaxLines="1"
                 Style="{ThemeResource CaptionTextBlockStyle}"
                 Text="{Binding Description}"
                 TextTrimming="CharacterEllipsis"
                 Visibility="{Binding ShowDescriptionLine, Converter={StaticResource VisibilityConverter}}" />
             <TextBlock
-                Foreground="{ThemeResource OnlineCardOverlayTitleBrush}"
+                Foreground="{ThemeResource MediaOverlayTitleBrush}"
                 Opacity="0.92"
                 MaxLines="1"
                 Style="{ThemeResource CaptionTextBlockStyle}"
@@ -379,40 +318,13 @@
         </StackPanel>
 
         <Grid Grid.Row="1" Grid.Column="1">
-            <Grid.Resources>
-                <ResourceDictionary>
-                    <ResourceDictionary.ThemeDictionaries>
-                        <ResourceDictionary x:Key="Default">
-                            <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="OnlineCardSubtleOverlayHoverBrush" />
-                            <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="OnlineCardSubtleOverlayPressedBrush" />
-                            <StaticResource x:Key="ButtonForeground" ResourceKey="OnlineCardOverlayTitleBrush" />
-                            <StaticResource x:Key="ButtonForegroundPointerOver" ResourceKey="OnlineCardOverlayTitleBrush" />
-                            <StaticResource x:Key="ButtonForegroundPressed" ResourceKey="OnlineCardOverlayTitleBrush" />
-                        </ResourceDictionary>
-                        <ResourceDictionary x:Key="Light">
-                            <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="OnlineCardSubtleOverlayHoverBrush" />
-                            <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="OnlineCardSubtleOverlayPressedBrush" />
-                            <StaticResource x:Key="ButtonForeground" ResourceKey="OnlineCardOverlayTitleBrush" />
-                            <StaticResource x:Key="ButtonForegroundPointerOver" ResourceKey="OnlineCardOverlayTitleBrush" />
-                            <StaticResource x:Key="ButtonForegroundPressed" ResourceKey="OnlineCardOverlayTitleBrush" />
-                        </ResourceDictionary>
-                        <ResourceDictionary x:Key="HighContrast">
-                            <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="OnlineCardSubtleOverlayHoverBrush" />
-                            <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="OnlineCardSubtleOverlayPressedBrush" />
-                            <StaticResource x:Key="ButtonForeground" ResourceKey="OnlineCardOverlayTitleBrush" />
-                            <StaticResource x:Key="ButtonForegroundPointerOver" ResourceKey="OnlineCardOverlayTitleBrush" />
-                            <StaticResource x:Key="ButtonForegroundPressed" ResourceKey="OnlineCardOverlayTitleBrush" />
-                        </ResourceDictionary>
-                    </ResourceDictionary.ThemeDictionaries>
-                </ResourceDictionary>
-            </Grid.Resources>
             <Button
                 x:Uid="OnlineWallpaperMoreActions"
                 Margin="0,0,4,4"
                 HorizontalAlignment="Right"
                 VerticalAlignment="Bottom"
                 Click="MoreActionsButton_Click"
-                Style="{StaticResource CardOverlayActionButtonStyle}"
+                Style="{StaticResource BreadJMediaOverlayIconButtonStyle}"
                 Visibility="{Binding IsDownloading, Converter={StaticResource VisibilityConverter}, ConverterParameter=Reverse}">
                 <FontIcon FontSize="16" Glyph="&#xE10C;" />
             </Button>
@@ -422,7 +334,7 @@
                 VerticalAlignment="Bottom"
                 AutomationProperties.Name="{Binding CancelDownloadButtonText}"
                 Click="CancelDownloadButton_Click"
-                Style="{StaticResource CardOverlayActionButtonStyle}"
+                Style="{StaticResource BreadJMediaOverlayIconButtonStyle}"
                 Tag="{Binding}"
                 ToolTipService.ToolTip="{Binding CancelDownloadButtonText}"
                 Visibility="{Binding IsDownloading, Converter={StaticResource VisibilityConverter}}">
@@ -436,7 +348,7 @@
             Height="3"
             MinHeight="3"
             VerticalAlignment="Bottom"
-            Background="#40FFFFFF"
+            Background="{ThemeResource MediaOverlayProgressTrackBrush}"
             Foreground="{ThemeResource AccentFillColorDefaultBrush}"
             IsHitTestVisible="False"
             IsIndeterminate="{Binding IsDownloadProgressIndeterminate}"

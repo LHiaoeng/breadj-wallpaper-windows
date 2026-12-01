@@ -18,7 +18,7 @@
         <StackPanel x:Name="AccountPanel" Spacing="0">
             <Grid
                 Padding="18,18,16,16"
-                Background="{ThemeResource AccountHeaderBackgroundBrush}"
+                Background="{ThemeResource BrandHeaderGradientBrush}"
                 ColumnSpacing="14">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
@@ -32,7 +32,7 @@
                     <Border
                         Width="48"
                         Height="48"
-                        Background="{ThemeResource AccountAvatarBrush}"
+                        Background="{ThemeResource BrandAvatarGradientBrush}"
                         CornerRadius="24"
                         Visibility="{Binding HasAccountInitial, Converter={StaticResource VisibilityConverter}}">
                         <TextBlock
@@ -40,30 +40,30 @@
                             VerticalAlignment="Center"
                             FontSize="20"
                             FontWeight="SemiBold"
-                            Foreground="{ThemeResource AccountAvatarForegroundBrush}"
+                            Foreground="{ThemeResource BrandAvatarForegroundBrush}"
                             Text="{Binding AccountInitial}" />
                     </Border>
                     <Border
                         Width="48"
                         Height="48"
-                        Background="{ThemeResource AccountGuestAvatarBackgroundBrush}"
+                        Background="{ThemeResource BrandSubtleFillBrush}"
                         CornerRadius="24"
                         Visibility="{Binding HasAccountInitial, Converter={StaticResource VisibilityConverter}, ConverterParameter=Reverse}">
                         <FontIcon
                             HorizontalAlignment="Center"
                             VerticalAlignment="Center"
                             FontSize="20"
-                            Foreground="{ThemeResource AccountBrandForegroundBrush}"
+                            Foreground="{ThemeResource BrandForegroundBrush}"
                             Glyph="&#xE77B;" />
                     </Border>
                     <Border
-                        Width="14"
-                        Height="14"
+                        Width="12"
+                        Height="12"
                         Padding="2"
                         HorizontalAlignment="Right"
                         VerticalAlignment="Bottom"
                         Background="{ThemeResource SolidBackgroundFillColorBaseBrush}"
-                        CornerRadius="7"
+                        CornerRadius="6"
                         Visibility="{Binding IsSignedIn, Converter={StaticResource VisibilityConverter}}">
                         <Ellipse Fill="{ThemeResource SystemFillColorSuccessBrush}" />
                     </Border>
@@ -241,7 +241,7 @@
                             <Border
                                 Width="32"
                                 Height="32"
-                                Background="{ThemeResource AccountActionIconBackgroundBrush}"
+                                Background="{ThemeResource SurfaceActionTileBackgroundBrush}"
                                 CornerRadius="6">
                                 <FontIcon
                                     HorizontalAlignment="Center"
@@ -304,7 +304,7 @@
         <StackPanel x:Name="PasswordPanel" Spacing="0" Visibility="Collapsed">
             <Grid
                 Padding="8,10,16,10"
-                Background="{ThemeResource AccountHeaderBackgroundBrush}"
+                Background="{ThemeResource BrandHeaderGradientBrush}"
                 ColumnSpacing="4">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="40" />
