@@ -322,7 +322,7 @@
                                     Background="{ThemeResource ControlFillColorDefault}"
                                     BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
                                     BorderThickness="1"
-                                    CornerRadius="5"
+                                    CornerRadius="{ThemeResource ControlCornerRadius}"
                                     ItemsSource="{Binding AudioDevices, Mode=OneWay}"
                                     SelectedItem="{Binding SelectedAudioDevice, Mode=TwoWay}"
                                     SelectionMode="Single">
@@ -361,7 +361,7 @@
                                         Background="{ThemeResource ControlFillColorDefault}"
                                         BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
                                         BorderThickness="1"
-                                        CornerRadius="5"
+                                        CornerRadius="{ThemeResource ControlCornerRadius}"
                                         ItemsSource="{Binding AppMusicExclusionRules}"
                                         SelectedItem="{Binding SelectedAppMusicExclusionRuleItem, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                         SelectionMode="Single">

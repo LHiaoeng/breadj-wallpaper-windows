@@ -17,7 +17,7 @@
                 MaxHeight="400"
                 Padding="0,5,0,0"
                 Background="{ThemeResource SystemAltLowColor}"
-                CornerRadius="5"
+                CornerRadius="{ThemeResource OverlayCornerRadius}"
                 ItemsSource="{Binding ApplicationsFiltered}"
                 SelectedItem="{Binding SelectedItem, Mode=TwoWay}">
                 <ListView.ItemTemplate>

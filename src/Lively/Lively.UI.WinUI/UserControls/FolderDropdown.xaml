@@ -40,7 +40,7 @@
                         Background="{ThemeResource SystemAltLowColor}"
                         BorderBrush="{ThemeResource SystemChromeHighColor}"
                         BorderThickness="1"
-                        CornerRadius="5"
+                        CornerRadius="{ThemeResource ControlCornerRadius}"
                         Visibility="{x:Bind SelectedFile, Mode=OneWay, Converter={StaticResource NullVisibilityConverter}}">
                         <Image Source="{x:Bind SelectedFile.ImagePath, Mode=OneWay}" Stretch="UniformToFill" />
                     </Border>
@@ -91,7 +91,7 @@
                                         Background="{ThemeResource SystemAltLowColor}"
                                         BorderBrush="{ThemeResource SystemChromeHighColor}"
                                         BorderThickness="1"
-                                        CornerRadius="5">
+                                        CornerRadius="{ThemeResource ControlCornerRadius}">
                                         <Image Source="{Binding ImagePath, Mode=OneWay}" Stretch="UniformToFill" />
                                     </Border>
                                     <!--  File title  -->
@@ -107,20 +107,8 @@
                                         Grid.Column="2"
                                         Margin="0,-5,0,-5"
                                         VerticalAlignment="Stretch"
-                                        Background="#258B0000"
-                                        Click="Delete_Button_Click">
-                                        <Button.Resources>
-                                            <ResourceDictionary>
-                                                <ResourceDictionary.ThemeDictionaries>
-                                                    <ResourceDictionary x:Key="Dark">
-                                                        <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#55ff0000" />
-                                                    </ResourceDictionary>
-                                                    <ResourceDictionary x:Key="Light">
-                                                        <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#55ff0000" />
-                                                    </ResourceDictionary>
-                                                </ResourceDictionary.ThemeDictionaries>
-                                            </ResourceDictionary>
-                                        </Button.Resources>
+                                        Click="Delete_Button_Click"
+                                        Style="{StaticResource BreadJDestructiveSubtleButtonStyle}">
                                         <FontIcon FontSize="14" Glyph="&#xE74D;" />
                                     </Button>
                                 </Grid>

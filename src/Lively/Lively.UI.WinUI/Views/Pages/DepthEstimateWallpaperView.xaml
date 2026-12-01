@@ -30,7 +30,7 @@
             Height="350"
             BorderBrush="{ThemeResource SystemAltHighColor}"
             BorderThickness="20"
-            CornerRadius="5">
+            CornerRadius="{ThemeResource OverlayCornerRadius}">
             <Grid
                 Width="700"
                 Height="550"
@@ -42,7 +42,7 @@
                 <Image Source="{Binding BackgroundImage}" Stretch="UniformToFill" />
             </Grid>
         </Border>
-        <Border Background="{ThemeResource AcrylicBrushCustom}" CornerRadius="5" />
+        <Border Background="{ThemeResource AcrylicBrushCustom}" CornerRadius="{ThemeResource OverlayCornerRadius}" />
         <!--  Shadow background  -->
         <Grid x:Name="BackgroundGrid" />
         <Grid Visibility="{Binding IsModelExists, Converter={StaticResource VisibilityConverter}, Mode=OneWay}">
@@ -62,7 +62,7 @@
                 <!--<ui:Effects.Shadow>
                     <media:AttachedCardShadow Offset="4" Color="{ThemeResource SystemAltMediumColor}" />
                 </ui:Effects.Shadow>-->
-                <Border CornerRadius="5">
+                <Border CornerRadius="{ThemeResource OverlayCornerRadius}">
                     <Image
                         x:Name="imgPreview"
                         Height="250"
@@ -107,7 +107,7 @@
         <!--  Model download  -->
         <Border
             Background="{ThemeResource SystemAltMediumColor}"
-            CornerRadius="5"
+            CornerRadius="{ThemeResource OverlayCornerRadius}"
             Visibility="{Binding IsModelExists, Converter={StaticResource VisibilityConverter}, Mode=OneWay, ConverterParameter=Reverse}" />
         <StackPanel
             Padding="25,25,0,25"

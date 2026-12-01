@@ -21,7 +21,7 @@
                     MinWidth="31"
                     MinHeight="31"
                     Margin="1"
-                    CornerRadius="5">
+                    CornerRadius="{ThemeResource ControlCornerRadius}">
                     <Border.Background>
                         <SolidColorBrush Color="{x:Bind SelectedColor, Mode=OneWay, Converter={StaticResource HexColorConverter}}" />
                     </Border.Background>

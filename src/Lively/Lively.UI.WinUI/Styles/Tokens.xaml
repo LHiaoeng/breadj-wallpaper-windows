@@ -100,6 +100,17 @@
             <SolidColorBrush x:Key="MediaOverlayDimBrush" Color="#52000000" />
             <SolidColorBrush x:Key="MediaOverlayProgressTrackBrush" Color="#40FFFFFF" />
             <SolidColorBrush x:Key="MediaStageBackgroundBrush" Color="#FF000000" />
+
+            <!--  Destructive semantic brushes  -->
+            <SolidColorBrush x:Key="DestructiveSolidFillBrush" Color="#FFC42B1C" />
+            <SolidColorBrush x:Key="DestructiveSolidFillPointerOverBrush" Color="#FFD93B2B" />
+            <SolidColorBrush x:Key="DestructiveSolidFillPressedBrush" Color="#FFA82316" />
+            <SolidColorBrush x:Key="DestructiveSolidForegroundBrush" Color="#FFFFFFFF" />
+            <SolidColorBrush x:Key="DestructiveSubtleFillBrush" Color="#26C42B1C" />
+            <SolidColorBrush x:Key="DestructiveSubtleFillPointerOverBrush" Color="#40D93B2B" />
+            <SolidColorBrush x:Key="DestructiveSubtleFillPressedBrush" Color="#59C42B1C" />
+            <SolidColorBrush x:Key="DestructiveForegroundBrush" Color="#FFFF99A4" />
+            <SolidColorBrush x:Key="DestructiveHoverForegroundBrush" Color="#FFFFB3BB" />
         </ResourceDictionary>
 
         <ResourceDictionary x:Key="HighContrast">
@@ -154,6 +165,17 @@
             <SolidColorBrush x:Key="MediaOverlayDimBrush" Color="{ThemeResource SystemColorWindowColor}" />
             <SolidColorBrush x:Key="MediaOverlayProgressTrackBrush" Color="{ThemeResource SystemColorGrayTextColor}" />
             <SolidColorBrush x:Key="MediaStageBackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
+
+            <!--  Destructive semantic brushes  -->
+            <SolidColorBrush x:Key="DestructiveSolidFillBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="DestructiveSolidFillPointerOverBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="DestructiveSolidFillPressedBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="DestructiveSolidForegroundBrush" Color="{ThemeResource SystemColorHighlightTextColor}" />
+            <SolidColorBrush x:Key="DestructiveSubtleFillBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="DestructiveSubtleFillPointerOverBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="DestructiveSubtleFillPressedBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="DestructiveForegroundBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="DestructiveHoverForegroundBrush" Color="{ThemeResource SystemColorHighlightTextColor}" />
         </ResourceDictionary>
 
         <ResourceDictionary x:Key="Light">
@@ -233,6 +255,17 @@
             <SolidColorBrush x:Key="MediaOverlayDimBrush" Color="#52000000" />
             <SolidColorBrush x:Key="MediaOverlayProgressTrackBrush" Color="#40FFFFFF" />
             <SolidColorBrush x:Key="MediaStageBackgroundBrush" Color="#FF000000" />
+
+            <!--  Destructive semantic brushes  -->
+            <SolidColorBrush x:Key="DestructiveSolidFillBrush" Color="#FFC42B1C" />
+            <SolidColorBrush x:Key="DestructiveSolidFillPointerOverBrush" Color="#FFA82316" />
+            <SolidColorBrush x:Key="DestructiveSolidFillPressedBrush" Color="#FF8F1C11" />
+            <SolidColorBrush x:Key="DestructiveSolidForegroundBrush" Color="#FFFFFFFF" />
+            <SolidColorBrush x:Key="DestructiveSubtleFillBrush" Color="#1AC42B1C" />
+            <SolidColorBrush x:Key="DestructiveSubtleFillPointerOverBrush" Color="#2EC42B1C" />
+            <SolidColorBrush x:Key="DestructiveSubtleFillPressedBrush" Color="#40C42B1C" />
+            <SolidColorBrush x:Key="DestructiveForegroundBrush" Color="#FFC42B1C" />
+            <SolidColorBrush x:Key="DestructiveHoverForegroundBrush" Color="#FFA82316" />
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 </ResourceDictionary>

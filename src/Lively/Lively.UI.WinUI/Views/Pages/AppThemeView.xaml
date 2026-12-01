@@ -23,7 +23,7 @@
                 MaxHeight="400"
                 Padding="0,5,0,0"
                 Background="{ThemeResource SystemAltLowColor}"
-                CornerRadius="5"
+                CornerRadius="{ThemeResource OverlayCornerRadius}"
                 ItemsSource="{Binding Themes}"
                 SelectedItem="{Binding SelectedItem, Mode=TwoWay}">
                 <ListView.ItemTemplate>
@@ -42,7 +42,7 @@
                             <Border
                                 Grid.Column="0"
                                 Margin="0,6,0,6"
-                                CornerRadius="5">
+                                CornerRadius="{ThemeResource OverlayCornerRadius}">
                                 <Image Source="{Binding Preview}" Stretch="UniformToFill" />
                             </Border>
                             <StackPanel Grid.Column="1" Padding="10,5,5,5">

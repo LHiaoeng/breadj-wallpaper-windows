@@ -44,7 +44,7 @@
         Background="{ThemeResource SystemAltLowColor}"
         BorderBrush="{ThemeResource TextControlBorderBrush}"
         BorderThickness="1"
-        CornerRadius="5">
+        CornerRadius="{ThemeResource ControlCornerRadius}">
         <TreeView
             Height="400"
             MinWidth="375"

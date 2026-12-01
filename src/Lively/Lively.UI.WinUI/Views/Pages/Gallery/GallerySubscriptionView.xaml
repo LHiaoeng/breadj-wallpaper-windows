@@ -34,7 +34,7 @@
                         Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                         BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                         BorderThickness="1"
-                        CornerRadius="5">
+                        CornerRadius="{ThemeResource OverlayCornerRadius}">
 
                         <Grid.ColumnDefinitions>
                             <!--  picture  -->
@@ -47,7 +47,7 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
 
-                        <Border CornerRadius="5">
+                        <Border CornerRadius="{ThemeResource OverlayCornerRadius}">
                             <Image
                                 Grid.Column="0"
                                 Margin="5"
@@ -90,21 +90,9 @@
                                 Margin="0,0,5,0"
                                 Command="{Binding DataContext.DeleteCommand, ElementName=rootPage}"
                                 CommandParameter="{Binding}"
-                                Foreground="#DD0000"
+                                Style="{StaticResource BreadJDestructiveSubtleButtonStyle}"
                                 Visibility="{Binding IsInstalled, Converter={StaticResource VisibilityConverter}, Mode=OneWay}">
                                 <FontIcon FontSize="15" Glyph="&#xE74D;" />
-                                <Button.Resources>
-                                    <ResourceDictionary>
-                                        <ResourceDictionary.ThemeDictionaries>
-                                            <ResourceDictionary x:Key="Dark">
-                                                <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="Red" />
-                                            </ResourceDictionary>
-                                            <ResourceDictionary x:Key="Light">
-                                                <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="Red" />
-                                            </ResourceDictionary>
-                                        </ResourceDictionary.ThemeDictionaries>
-                                    </ResourceDictionary>
-                                </Button.Resources>
                             </Button>
                             <!--  Not installed  -->
                             <Grid Margin="0,0,5,0" Visibility="{Binding IsInstalled, Converter={StaticResource VisibilityConverter}, Mode=OneWay, ConverterParameter=Reverse}">

@@ -81,21 +81,8 @@
                     Width="175"
                     Height="35"
                     Margin="0,25,0,0"
-                    Background="#AADD0000"
-                    Command="{Binding DeleteAccountCommand}">
-                    <Button.Resources>
-                        <ResourceDictionary>
-                            <ResourceDictionary.ThemeDictionaries>
-                                <ResourceDictionary x:Key="Dark">
-                                    <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#CCDD0000" />
-                                </ResourceDictionary>
-                                <ResourceDictionary x:Key="Light">
-                                    <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#CCDD0000" />
-                                </ResourceDictionary>
-                            </ResourceDictionary.ThemeDictionaries>
-                        </ResourceDictionary>
-                    </Button.Resources>
-                </Button>
+                    Command="{Binding DeleteAccountCommand}"
+                    Style="{StaticResource BreadJDestructiveButtonStyle}" />
             </StackPanel>
         </StackPanel>
     </Grid>

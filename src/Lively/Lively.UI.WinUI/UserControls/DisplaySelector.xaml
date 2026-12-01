@@ -30,7 +30,7 @@
                         Width="{Binding NormalizedBounds.Width, Mode=OneWay}"
                         Height="{Binding NormalizedBounds.Height, Mode=OneWay}"
                         Background="{ThemeResource SystemChromeLowColor}"
-                        CornerRadius="5"
+                        CornerRadius="{ThemeResource ControlCornerRadius}"
                         PointerEntered="Grid_PointerEntered"
                         PointerExited="Grid_PointerExited"
                         PointerPressed="Grid_PointerPressed">
@@ -68,7 +68,7 @@
                                     <Run Text="{Binding Screen.Bounds.Height}" />
                                     <Run Text=")" />
                                 </TextBlock>
-                                <Line Stroke="#50ffffff" X2="400" />
+                                <Line Stroke="{ThemeResource DividerStrokeColorDefaultBrush}" X2="400" />
                                 <TextBlock Text="{Binding Screen.DeviceId}" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                         </ToolTipService.ToolTip>
@@ -88,7 +88,7 @@
                         <Rectangle>
                             <Rectangle.Fill>
                                 <LinearGradientBrush StartPoint="0,1" EndPoint="0,0">
-                                    <GradientStop Offset="0" Color="#00000000" />
+                                    <GradientStop Offset="0" Color="Transparent" />
                                     <GradientStop Offset="1" Color="{ThemeResource SystemAltMediumColor}" />
                                 </LinearGradientBrush>
                             </Rectangle.Fill>
@@ -97,18 +97,18 @@
                         <Border
                             BorderBrush="{ThemeResource SystemBaseMediumColor}"
                             BorderThickness="1"
-                            CornerRadius="5"
+                            CornerRadius="{ThemeResource ControlCornerRadius}"
                             Opacity="0.5" />
                         <!--  Selection  -->
                         <Grid Visibility="{Binding IsSelected, Mode=OneWay, Converter={StaticResource VisibilityConverter}}">
                             <Border
                                 BorderBrush="{ThemeResource SystemAccentColor}"
                                 BorderThickness="1"
-                                CornerRadius="5" />
+                                CornerRadius="{ThemeResource ControlCornerRadius}" />
                             <Rectangle Opacity="0.75">
                                 <Rectangle.Fill>
                                     <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                        <GradientStop Offset="0" Color="#00000000" />
+                                        <GradientStop Offset="0" Color="Transparent" />
                                         <GradientStop Offset="1" Color="{ThemeResource SystemAccentColor}" />
                                     </LinearGradientBrush>
                                 </Rectangle.Fill>
