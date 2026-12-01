@@ -7,20 +7,55 @@
     Height="762"
     MinWidth="640"
     MinHeight="360">
-    <Grid Background="#000000">
+    <Grid Background="#000000" RequestedTheme="Dark">
         <Image
             x:Name="StillImage"
-            ImageOpened="StillImage_ImageOpened"
             ImageFailed="StillImage_ImageFailed"
+            ImageOpened="StillImage_ImageOpened"
             Stretch="Uniform"
             Visibility="Collapsed" />
         <Grid x:Name="VideoStage" Visibility="Collapsed">
             <Image x:Name="VideoPoster" Stretch="Uniform" />
             <MediaPlayerElement
                 x:Name="VideoPreview"
-                AreTransportControlsEnabled="False"
+                AreTransportControlsEnabled="True"
                 AutoPlay="False"
-                Background="Transparent" />
+                Background="Transparent"
+                Visibility="Collapsed">
+                <MediaPlayerElement.TransportControls>
+                    <MediaTransportControls
+                        IsCompact="True"
+                        IsPlaybackRateButtonVisible="False"
+                        IsZoomButtonVisible="False" />
+                </MediaPlayerElement.TransportControls>
+            </MediaPlayerElement>
+            <Button
+                x:Name="PlayVideoButton"
+                MinWidth="148"
+                MinHeight="48"
+                Padding="24,12"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Background="#CC141414"
+                BorderBrush="#59FFFFFF"
+                BorderThickness="1"
+                Click="PlayVideoButton_Click"
+                CornerRadius="24"
+                Foreground="#FFFFFFFF"
+                Visibility="Collapsed">
+                <Button.Resources>
+                    <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#E6242424" />
+                    <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#F20F0F0F" />
+                    <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#FFFFFFFF" />
+                    <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#E6FFFFFF" />
+                    <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="#8CFFFFFF" />
+                    <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="#66FFFFFF" />
+                </Button.Resources>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon FontSize="14" Glyph="&#xE768;" />
+                    <TextBlock x:Name="PlayVideoText" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
         </Grid>
         <StackPanel
             x:Name="LoadingPanel"
@@ -35,24 +70,37 @@
                 HorizontalAlignment="Center"
                 IsActive="True" />
             <TextBlock
-                x:Uid="OnlineWallpaperPreviewLoading"
-                Foreground="White"
-                HorizontalAlignment="Center" />
+                x:Name="LoadingText"
+                HorizontalAlignment="Center"
+                Foreground="{ThemeResource TextFillColorPrimaryBrush}" />
         </StackPanel>
         <StackPanel
             x:Name="ErrorPanel"
+            MaxWidth="420"
+            Margin="24"
             HorizontalAlignment="Center"
             VerticalAlignment="Center"
             Spacing="12"
             Visibility="Collapsed">
+            <FontIcon
+                HorizontalAlignment="Center"
+                FontSize="32"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                Glyph="&#xE7BA;" />
             <TextBlock
                 x:Name="ErrorText"
                 HorizontalAlignment="Center"
+                Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                TextAlignment="Center"
                 TextWrapping="WrapWholeWords" />
             <Button
                 x:Name="RetryButton"
+                MinWidth="120"
+                MinHeight="40"
+                HorizontalAlignment="Center"
                 AutomationProperties.AutomationId="RetryPreviewButton"
-                Click="RetryButton_Click" />
+                Click="RetryButton_Click"
+                Style="{StaticResource AccentButtonStyle}" />
         </StackPanel>
     </Grid>
 </winex:WindowEx>

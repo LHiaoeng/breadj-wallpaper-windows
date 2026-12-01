@@ -42,7 +42,7 @@ namespace Lively.UI.WinUI.Views.Pages
             viewModel.ConfirmPassword = string.Empty;
             NewPasswordBox.Password = string.Empty;
             ConfirmPasswordBox.Password = string.Empty;
-            PasswordMismatchText.Visibility = Visibility.Collapsed;
+            PasswordMismatchBanner.Visibility = Visibility.Collapsed;
             UpdatePresentation();
         }
 
@@ -52,7 +52,7 @@ namespace Lively.UI.WinUI.Views.Pages
                 return;
 
             ClearSensitiveInputs();
-            viewModel.StatusText = string.Empty;
+            viewModel.ClearStatus();
             isPasswordPanelOpen = true;
             UpdatePresentation();
             NewPasswordBox.Focus(FocusState.Programmatic);
@@ -64,7 +64,7 @@ namespace Lively.UI.WinUI.Views.Pages
                 return;
 
             ClearSensitiveInputs();
-            viewModel.StatusText = string.Empty;
+            viewModel.ClearStatus();
             ChangePasswordButton.Focus(FocusState.Programmatic);
         }
 
@@ -73,11 +73,11 @@ namespace Lively.UI.WinUI.Views.Pages
             if (viewModel.IsBusy)
                 return;
 
-            PasswordMismatchText.Visibility = Visibility.Collapsed;
+            PasswordMismatchBanner.Visibility = Visibility.Collapsed;
             if (string.IsNullOrWhiteSpace(NewPasswordBox.Password)
                 || !string.Equals(NewPasswordBox.Password, ConfirmPasswordBox.Password, StringComparison.Ordinal))
             {
-                PasswordMismatchText.Visibility = Visibility.Visible;
+                PasswordMismatchBanner.Visibility = Visibility.Visible;
                 ConfirmPasswordBox.Focus(FocusState.Programmatic);
                 return;
             }
@@ -90,13 +90,13 @@ namespace Lively.UI.WinUI.Views.Pages
         private void NewPasswordBox_PasswordChanged(object sender, RoutedEventArgs e)
         {
             viewModel.NewPassword = NewPasswordBox.Password;
-            PasswordMismatchText.Visibility = Visibility.Collapsed;
+            PasswordMismatchBanner.Visibility = Visibility.Collapsed;
         }
 
         private void ConfirmPasswordBox_PasswordChanged(object sender, RoutedEventArgs e)
         {
             viewModel.ConfirmPassword = ConfirmPasswordBox.Password;
-            PasswordMismatchText.Visibility = Visibility.Collapsed;
+            PasswordMismatchBanner.Visibility = Visibility.Collapsed;
         }
 
         private void ViewModel_PasswordChangeCompleted(object sender, EventArgs e)

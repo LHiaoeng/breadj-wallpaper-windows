@@ -1376,10 +1376,12 @@ Grid 网格：利用网格算法更精准地确定暂停时机</value>
   <data name="ClientAccountConfirmPasswordLabel/Text" xml:space="preserve"><value>确认新密码</value></data>
   <data name="ClientAccountPasswordChangeTitle/Text" xml:space="preserve"><value>修改密码</value></data>
   <data name="ClientAccountBackButton/AutomationProperties.Name" xml:space="preserve"><value>返回账号</value></data>
+  <data name="ClientAccountBackButton/ToolTipService.ToolTip" xml:space="preserve"><value>返回账号</value></data>
   <data name="ClientAccountChangePasswordMenu/Text" xml:space="preserve"><value>修改密码</value></data>
   <data name="ClientAccountChangePassword/Content" xml:space="preserve"><value>修改密码</value></data>
   <data name="ClientAccountUpdatePassword/Content" xml:space="preserve"><value>更新密码</value></data>
   <data name="ClientAccountSignOut/Content" xml:space="preserve"><value>退出登录</value></data>
+  <data name="ClientAccountSignOutMenu/Text" xml:space="preserve"><value>退出登录</value></data>
   <data name="OnlineWallpaperTitle/Text" xml:space="preserve"><value>在线壁纸</value></data>
   <data name="OnlineWallpaperSearch/PlaceholderText" xml:space="preserve"><value>搜索标题</value></data>
   <data name="OnlineWallpaperSearchButton/Content" xml:space="preserve"><value>搜索</value></data>
@@ -1412,6 +1414,7 @@ Grid 网格：利用网格算法更精准地确定暂停时机</value>
   <data name="OnlineWallpaperLoadMore/Content" xml:space="preserve"><value>加载更多</value></data>
   <data name="OnlineWallpaperBack/Content" xml:space="preserve"><value>返回</value></data>
   <data name="OnlineWallpaperPlay/Content" xml:space="preserve"><value>播放预览</value></data>
+  <data name="OnlineWallpaperActiveBadge/Text" xml:space="preserve"><value>使用中</value></data>
   <data name="OnlineWallpaperDownloadedBadge/Text" xml:space="preserve"><value>已下载</value></data>
   <data name="OnlineWallpaperDownload/Content" xml:space="preserve"><value>下载到本地</value></data>
   <data name="OnlineWallpaperDownloadAndSet/Content" xml:space="preserve"><value>下载并设置桌面</value></data>
@@ -1419,17 +1422,22 @@ Grid 网格：利用网格算法更精准地确定暂停时机</value>
   <data name="OnlineWallpaperRedownload/Content" xml:space="preserve"><value>重新下载</value></data>
   <data name="OnlineWallpaperCancelDownload/Content" xml:space="preserve"><value>取消下载</value></data>
   <data name="OnlineWallpaperDownloading" xml:space="preserve"><value>下载中（{0}/{1}）…</value></data>
+  <data name="OnlineWallpaperPreparingDownload" xml:space="preserve"><value>准备下载…</value></data>
+  <data name="OnlineWallpaperDownloadingSimple" xml:space="preserve"><value>正在下载…</value></data>
+  <data name="OnlineWallpaperDownloadingProgressKnown" xml:space="preserve"><value>正在下载 · {0:0}% ({1:0.#}/{2:0.#} MB)</value></data>
+  <data name="OnlineWallpaperDownloadingProgressUnknown" xml:space="preserve"><value>正在下载 · {0:0.#} MB</value></data>
   <data name="OnlineWallpaperDownloadProgressKnown" xml:space="preserve"><value>{0:0.##} / {1:0.##} MB</value></data>
   <data name="OnlineWallpaperDownloadProgressUnknown" xml:space="preserve"><value>{0:0.##} MB</value></data>
   <data name="OnlineWallpaperImporting" xml:space="preserve"><value>校验并导入中…</value></data>
+  <data name="OnlineWallpaperImportingSimple" xml:space="preserve"><value>正在导入图库…</value></data>
   <data name="OnlineWallpaperAlreadyDownloaded" xml:space="preserve"><value>已下载</value></data>
   <data name="OnlineWallpaperDownloaded" xml:space="preserve"><value>下载完成</value></data>
   <data name="OnlineWallpaperDownloadCancelled" xml:space="preserve"><value>下载已取消，可重试。</value></data>
   <data name="OnlineWallpaperCancelling" xml:space="preserve"><value>正在取消下载…</value></data>
   <data name="OnlineWallpaperDownloadFailed" xml:space="preserve"><value>下载或导入失败，可重试。</value></data>
-  <data name="OnlineWallpaperSetSucceeded" xml:space="preserve"><value>已设置桌面。</value></data>
-  <data name="OnlineWallpaperSetCancelled" xml:space="preserve"><value>未更改桌面。</value></data>
-  <data name="OnlineWallpaperSetFailed" xml:space="preserve"><value>设置桌面失败。</value></data>
+  <data name="OnlineWallpaperSetSucceeded" xml:space="preserve"><value>已设置桌面</value></data>
+  <data name="OnlineWallpaperSetCancelled" xml:space="preserve"><value>未更改桌面</value></data>
+  <data name="OnlineWallpaperSetFailed" xml:space="preserve"><value>设置桌面失败</value></data>
   <data name="OnlineWallpaperRedownloadConfirmation" xml:space="preserve"><value>重新下载会替换当前本地副本。仅在新媒体验证并导入成功后替换；失败时保留旧副本。是否继续？</value></data>
   <data name="OnlineWallpaperReplaceInUse" xml:space="preserve"><value>此壁纸正在桌面播放，请先切换壁纸后重新下载。</value></data>
   <data name="OnlineWallpaperNoPreview/Text" xml:space="preserve"><value>预览暂不可用</value></data>
@@ -1488,8 +1496,8 @@ Grid 网格：利用网格算法更精准地确定暂停时机</value>
   <data name="FavoritesRefreshFailed" xml:space="preserve"><value>刷新失败，继续显示上次结果。{0}</value></data>
   <data name="OnlineWallpaperAddFavorite" xml:space="preserve"><value>收藏</value></data>
   <data name="OnlineWallpaperRemoveFavorite" xml:space="preserve"><value>取消收藏</value></data>
-  <data name="OnlineWallpaperFavoriteAdded" xml:space="preserve"><value>已收藏。</value></data>
-  <data name="OnlineWallpaperFavoriteRemoved" xml:space="preserve"><value>已取消收藏。</value></data>
+  <data name="OnlineWallpaperFavoriteAdded" xml:space="preserve"><value>已收藏</value></data>
+  <data name="OnlineWallpaperFavoriteRemoved" xml:space="preserve"><value>已取消收藏</value></data>
   <data name="OnlineWallpaperFavoriteFailed" xml:space="preserve"><value>收藏操作失败。{0}</value></data>
   <data name="OnlineWallpaperFavoriteUnavailable" xml:space="preserve"><value>壁纸已不可用，没有加入收藏。</value></data>
   <data name="ClientAccountFlyout/Label" xml:space="preserve"><value>账号</value></data>
@@ -1501,15 +1509,18 @@ Grid 网格：利用网格算法更精准地确定暂停时机</value>
   <data name="OnlineWallpaperDownloadMenu/Text" xml:space="preserve"><value>下载到本地</value></data>
   <data name="OnlineWallpaperSetDownloadedMenu/Text" xml:space="preserve"><value>设置桌面</value></data>
   <data name="OnlineWallpaperMoreActions/AutomationProperties.Name" xml:space="preserve"><value>更多操作</value></data>
+  <data name="OnlineWallpaperMoreActions/ToolTipService.ToolTip" xml:space="preserve"><value>更多操作</value></data>
   <data name="OnlineWallpaperAbout/Text" xml:space="preserve"><value>关于此壁纸</value></data>
   <data name="OnlineWallpaperShowOnDisk/Text" xml:space="preserve"><value>显示本地文件</value></data>
   <data name="OnlineWallpaperRetryLoading/Content" xml:space="preserve"><value>重试</value></data>
   <data name="OnlineWallpaperRetryPreview/Content" xml:space="preserve"><value>重试</value></data>
   <data name="OnlineWallpaperSetFailedDetails" xml:space="preserve"><value>设置壁纸失败。{0}</value></data>
   <data name="FavoritesUndo/Content" xml:space="preserve"><value>撤销</value></data>
+  <data name="ActionToastCloseButton/AutomationProperties.Name" xml:space="preserve"><value>关闭提示</value></data>
+  <data name="ActionToastCloseButton/ToolTipService.ToolTip" xml:space="preserve"><value>关闭提示</value></data>
   <data name="FavoritesRetry/Content" xml:space="preserve"><value>重试</value></data>
-  <data name="FavoritesRemovedUndo" xml:space="preserve"><value>已取消收藏。</value></data>
-  <data name="FavoritesRemovalUndone" xml:space="preserve"><value>已恢复收藏。</value></data>
+  <data name="FavoritesRemovedUndo" xml:space="preserve"><value>已取消收藏</value></data>
+  <data name="FavoritesRemovalUndone" xml:space="preserve"><value>已恢复收藏</value></data>
   <data name="FavoritesUnavailableRemoveConfirmation" xml:space="preserve"><value>此壁纸已不可用。确定从收藏中移除吗？</value></data>
   <data name="ApplicationName" xml:space="preserve"><value>面包集壁纸</value></data>
   <data name="MainWindow/Title" xml:space="preserve"><value>面包集壁纸</value></data>

@@ -830,18 +830,162 @@ namespace Lively.UI.Shared.Services
 
             private static async Task RespondAsync(HttpListenerResponse response, bool accepted)
             {
-                var title = accepted ? "授权已完成" : "登录未完成";
-                var message = accepted
-                    ? "可以关闭此标签页并返回 Lively。"
-                    : "请关闭此标签页并返回 Lively 重试。";
-                var body = $"<!doctype html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>{title} - Lively</title></head><body><main><h1>{title}</h1><p>{message}</p></main></body></html>";
+                var body = BuildCallbackHtml(accepted);
                 var bytes = Encoding.UTF8.GetBytes(body);
                 response.StatusCode = accepted ? 200 : 400;
                 response.ContentType = "text/html; charset=utf-8";
                 response.ContentLength64 = bytes.Length;
                 response.Headers[HttpResponseHeader.CacheControl] = "no-store";
+                response.Headers["X-Content-Type-Options"] = "nosniff";
+                response.Headers["Referrer-Policy"] = "no-referrer";
                 await response.OutputStream.WriteAsync(bytes, 0, bytes.Length);
                 response.Close();
+            }
+
+            private static string BuildCallbackHtml(bool accepted)
+            {
+                var title = accepted ? "授权已完成" : "登录未完成";
+                var message = accepted
+                    ? "已完成账号授权，你可以关闭此标签页并返回面包集壁纸。"
+                    : "本次授权未能完成，请关闭此标签页并返回面包集壁纸重试。";
+                var statusClass = accepted ? "is-success" : "is-error";
+                var statusIcon = accepted
+                    ? @"<svg width=""26"" height=""26"" viewBox=""0 0 24 24"" fill=""none"" stroke=""currentColor"" stroke-width=""2.4"" stroke-linecap=""round"" stroke-linejoin=""round"" aria-hidden=""true""><polyline points=""20 6 9 17 4 12""/></svg>"
+                    : @"<svg width=""26"" height=""26"" viewBox=""0 0 24 24"" fill=""none"" stroke=""currentColor"" stroke-width=""2.4"" stroke-linecap=""round"" stroke-linejoin=""round"" aria-hidden=""true""><circle cx=""12"" cy=""12"" r=""9""/><line x1=""12"" y1=""8"" x2=""12"" y2=""12""/><line x1=""12"" y1=""16"" x2=""12.01"" y2=""16""/></svg>";
+
+                const string template = @"<!doctype html>
+<html lang=""zh-CN"">
+<head>
+  <meta charset=""utf-8"">
+  <meta name=""viewport"" content=""width=device-width, initial-scale=1"">
+  <title>{{TITLE}} - 面包集壁纸</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      display: flex;
+      min-height: 100vh;
+      padding: 24px 16px;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: -apple-system, BlinkMacSystemFont, ""Segoe UI"", ""Microsoft YaHei UI"", ""PingFang SC"", sans-serif;
+      color: #1f1f1f;
+      background: radial-gradient(circle at 50% 0%, #fff7ee 0%, #f7f7f9 52%, #f1f3f6 100%);
+      -webkit-font-smoothing: antialiased;
+    }
+    .card {
+      width: min(416px, 100%);
+      padding: 36px 32px 32px;
+      text-align: center;
+      background: #ffffff;
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      border-radius: 14px;
+      box-shadow: 0 12px 36px rgba(15, 23, 42, 0.06), 0 2px 6px rgba(15, 23, 42, 0.03);
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+    .brand-name {
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: #1f1f1f;
+    }
+    .badge {
+      display: inline-flex;
+      width: 56px;
+      height: 56px;
+      margin-bottom: 18px;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+    }
+    .badge.is-success {
+      color: #16a34a;
+      background: #ecfdf5;
+      border: 1px solid rgba(22, 163, 74, 0.16);
+    }
+    .badge.is-error {
+      color: #dc2626;
+      background: #fef2f2;
+      border: 1px solid rgba(220, 38, 38, 0.16);
+    }
+    h1 {
+      margin: 0 0 10px;
+      font-size: 22px;
+      font-weight: 600;
+      line-height: 1.35;
+      color: #1f1f1f;
+    }
+    .message {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.65;
+      color: #595959;
+    }
+    .footer {
+      margin-top: 20px;
+      font-size: 12px;
+      line-height: 1.5;
+      color: #8c8c8c;
+      text-align: center;
+    }
+    @media (prefers-color-scheme: dark) {
+      body {
+        color: #f5f5f5;
+        background: radial-gradient(circle at 50% 0%, #241b14 0%, #141518 52%, #101114 100%);
+      }
+      .card {
+        background: #1f2126;
+        border-color: rgba(255, 255, 255, 0.1);
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+      }
+      .brand-name, h1 { color: #f5f5f5; }
+      .message { color: #b8bcc4; }
+      .footer { color: #8b9099; }
+      .badge.is-success {
+        color: #4ade80;
+        background: rgba(74, 222, 128, 0.14);
+        border-color: rgba(74, 222, 128, 0.28);
+      }
+      .badge.is-error {
+        color: #f87171;
+        background: rgba(248, 113, 113, 0.14);
+        border-color: rgba(248, 113, 113, 0.28);
+      }
+    }
+    @media (max-width: 480px) {
+      .card {
+        padding: 28px 20px 24px;
+        border-radius: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class=""card"">
+    <div class=""brand"">
+      <svg xmlns=""http://www.w3.org/2000/svg"" width=""40"" height=""40"" viewBox=""0 0 512 512"" role=""img"" aria-label=""面包集 BreadJ""><defs><linearGradient id=""front"" x1=""0"" y1=""0"" x2=""1"" y2=""1""><stop stop-color=""#E99545""/><stop offset=""1"" stop-color=""#E68127""/></linearGradient><linearGradient id=""middle"" x1=""0"" y1=""0"" x2=""1"" y2=""1""><stop stop-color=""#C96A1B""/><stop offset=""1"" stop-color=""#B8550A""/></linearGradient><linearGradient id=""back"" x1=""0"" y1=""0"" x2=""1"" y2=""1""><stop stop-color=""#9C4710""/><stop offset=""1"" stop-color=""#8A3B0B""/></linearGradient><mask id=""front-gap"" maskUnits=""userSpaceOnUse"" x=""0"" y=""0"" width=""512"" height=""512""><rect width=""512"" height=""512"" fill=""white""/><path d=""M81 211 C56 190 53 157 67 132 C83 104 111 94 143 100 L320 134 C352 140 375 160 379 187 C384 210 375 230 357 243 L333 402 C329 429 311 442 284 438 L95 416 C67 413 50 396 55 368 Z"" fill=""black"" stroke=""black"" stroke-width=""14"" stroke-linejoin=""round""/></mask><mask id=""rear-gap"" maskUnits=""userSpaceOnUse"" x=""0"" y=""0"" width=""512"" height=""512""><rect width=""512"" height=""512"" fill=""white""/><path d=""M149 88 L322 40 C344 34 360 45 364 68 L421 340 C425 363 413 379 391 385 L340 402 L364 248 C385 228 393 204 388 180 C383 149 360 128 326 121 Z"" fill=""black"" stroke=""black"" stroke-width=""14"" stroke-linejoin=""round""/><path d=""M81 211 C56 190 53 157 67 132 C83 104 111 94 143 100 L320 134 C352 140 375 160 379 187 C384 210 375 230 357 243 L333 402 C329 429 311 442 284 438 L95 416 C67 413 50 396 55 368 Z"" fill=""black"" stroke=""black"" stroke-width=""14"" stroke-linejoin=""round""/></mask></defs><path d=""M376 119 L431 140 C449 148 456 164 452 184 L426 319 C423 335 414 340 400 337 L390 334 L406 306 L391 177 Z"" fill=""url(#back)"" mask=""url(#rear-gap)""/><path d=""M149 88 L322 40 C344 34 360 45 364 68 L421 340 C425 363 413 379 391 385 L340 402 L364 248 C385 228 393 204 388 180 C383 149 360 128 326 121 Z"" fill=""url(#middle)"" mask=""url(#front-gap)""/><path d=""M81 211 C56 190 53 157 67 132 C83 104 111 94 143 100 L320 134 C352 140 375 160 379 187 C384 210 375 230 357 243 L333 402 C329 429 311 442 284 438 L95 416 C67 413 50 396 55 368 Z M245 218 Q245 207 257 207 L272 207 Q285 207 283 220 L272 306 C268 339 248 356 217 353 L194 350 Q181 348 183 336 L185 323 Q187 313 199 315 L217 317 C232 319 240 311 242 296 L250 235 Q252 225 245 218 Z"" fill=""url(#front)"" fill-rule=""evenodd""/></svg>
+      <span class=""brand-name"">面包集壁纸</span>
+    </div>
+    <div class=""badge {{STATUS_CLASS}}"">{{STATUS_ICON}}</div>
+    <h1>{{TITLE}}</h1>
+    <p class=""message"">{{MESSAGE}}</p>
+  </main>
+  <footer class=""footer"">面包集壁纸 · 桌面端安全回调</footer>
+</body>
+</html>";
+
+                return template
+                    .Replace("{{TITLE}}", title)
+                    .Replace("{{MESSAGE}}", message)
+                    .Replace("{{STATUS_CLASS}}", statusClass)
+                    .Replace("{{STATUS_ICON}}", statusIcon);
             }
 
             public void Dispose()

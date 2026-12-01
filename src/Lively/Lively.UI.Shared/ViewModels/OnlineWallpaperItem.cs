@@ -27,7 +27,6 @@ namespace Lively.UI.Shared.ViewModels
         internal long FavoriteStatusRevision { get; set; }
         public long Id { get; }
         internal WallpaperCatalogRecord CatalogRecord { get; private set; }
-
         public string Title { get; private set; }
         public int? Type { get; private set; }
         public string TypeName { get; private set; }
@@ -52,11 +51,14 @@ namespace Lively.UI.Shared.ViewModels
         public bool IsCoverMissing => PosterImage == null && !IsUnavailable;
         public bool IsImage => Type == 1;
         public bool IsVideo => Type == 2;
+        public bool ShowVideoBadge => IsVideo && !IsUnavailable;
         public bool CanPreview => !IsUnavailable && (IsDownloaded || (IsImage || IsVideo) && HasMediaCandidates);
         public bool CanDownload => !IsUnavailable && !IsDownloading && !IsDownloaded &&
             (IsImage || IsVideo) && HasMediaCandidates;
         public bool CanSetWallpaper => !IsUnavailable && IsDownloaded;
         public bool CanShowOnDisk => !IsUnavailable && IsDownloaded;
+        public bool ShowActiveBadge => IsActiveWallpaper && !IsDownloading && !IsUnavailable;
+        public bool ShowDownloadedBadge => IsDownloaded && !IsActiveWallpaper && !IsDownloading && !IsUnavailable;
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(FavoriteButtonText))]
@@ -64,8 +66,16 @@ namespace Lively.UI.Shared.ViewModels
         private bool isFavorite;
 
         [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(ShowActiveBadge))]
+        [NotifyPropertyChangedFor(nameof(ShowDownloadedBadge))]
+        private bool isActiveWallpaper;
+
+        [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(CanChangeFavorite))]
         [NotifyPropertyChangedFor(nameof(IsCoverMissing))]
+        [NotifyPropertyChangedFor(nameof(ShowVideoBadge))]
+        [NotifyPropertyChangedFor(nameof(ShowActiveBadge))]
+        [NotifyPropertyChangedFor(nameof(ShowDownloadedBadge))]
         [NotifyPropertyChangedFor(nameof(CanPreview))]
         [NotifyPropertyChangedFor(nameof(CanDownload))]
         [NotifyPropertyChangedFor(nameof(CanSetWallpaper))]
@@ -78,6 +88,8 @@ namespace Lively.UI.Shared.ViewModels
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(IsDownloaded))]
+        [NotifyPropertyChangedFor(nameof(ShowActiveBadge))]
+        [NotifyPropertyChangedFor(nameof(ShowDownloadedBadge))]
         [NotifyPropertyChangedFor(nameof(CanPreview))]
         [NotifyPropertyChangedFor(nameof(CanDownload))]
         [NotifyPropertyChangedFor(nameof(CanSetWallpaper))]
@@ -86,7 +98,12 @@ namespace Lively.UI.Shared.ViewModels
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(HasDownloadProgress))]
+        [NotifyPropertyChangedFor(nameof(IsDownloadProgressIndeterminate))]
         [NotifyPropertyChangedFor(nameof(ShowDownloadCancelButton))]
+        [NotifyPropertyChangedFor(nameof(ShowActiveBadge))]
+        [NotifyPropertyChangedFor(nameof(ShowDownloadedBadge))]
+        [NotifyPropertyChangedFor(nameof(ShowDescriptionLine))]
+        [NotifyPropertyChangedFor(nameof(DownloadOverlayOpacity))]
         [NotifyPropertyChangedFor(nameof(CanDownload))]
         private bool isDownloading;
 
@@ -98,6 +115,7 @@ namespace Lively.UI.Shared.ViewModels
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(HasDownloadProgress))]
+        [NotifyPropertyChangedFor(nameof(IsDownloadProgressIndeterminate))]
         private double downloadingProgress;
 
         [ObservableProperty]
@@ -107,7 +125,10 @@ namespace Lively.UI.Shared.ViewModels
         [NotifyPropertyChangedFor(nameof(HasStatusText))]
         private string downloadStatusText;
 
+        public bool ShowDescriptionLine => HasDescription && !IsDownloading;
         public bool HasDownloadProgress => IsDownloading && DownloadingProgress > 0;
+        public bool IsDownloadProgressIndeterminate => IsDownloading && DownloadingProgress <= 0;
+        public double DownloadOverlayOpacity => IsDownloading ? 1.0 : 0.0;
         public bool HasStatusText => !string.IsNullOrEmpty(DownloadStatusText);
         public bool ShowDownloadCancelButton => IsDownloading;
         public string DownloadActionButtonText => resources.GetString(IsDownloaded ? "OnlineWallpaperDownloadedBadge/Text" : "OnlineWallpaperDownload/Content");
@@ -123,9 +144,11 @@ namespace Lively.UI.Shared.ViewModels
                 IsDownloading = false;
                 IsDownloadSuccess = false;
                 DownloadingProgress = 0;
+                DownloadingProgressText = null;
             }
             else
             {
+                IsActiveWallpaper = false;
                 DownloadStatusText = null;
                 ResetDownloadProgress();
             }
@@ -146,7 +169,7 @@ namespace Lively.UI.Shared.ViewModels
         public bool TryNextPoster()
         {
             posterIndex++;
-            PosterImage = posterIndex < posterCandidates.Count ? new BitmapImage(posterCandidates[posterIndex]) : null;
+            PosterImage = posterIndex < posterCandidates.Count ? CreatePosterImage(posterCandidates[posterIndex]) : null;
             return PosterImage != null;
         }
 
@@ -188,7 +211,7 @@ namespace Lively.UI.Shared.ViewModels
                 ? GetHttpUris(record.UrlBackup, record.Url, record.PosterBackup, record.Poster)
                 : GetHttpUris(record.PosterBackup, record.Poster));
             posterIndex = 0;
-            PosterImage = posterCandidates.Count > 0 ? new BitmapImage(posterCandidates[0]) : null;
+            PosterImage = posterCandidates.Count > 0 ? CreatePosterImage(posterCandidates[0]) : null;
 
             OnPropertyChanged(nameof(Title));
             OnPropertyChanged(nameof(Type));
@@ -201,6 +224,7 @@ namespace Lively.UI.Shared.ViewModels
             OnPropertyChanged(nameof(TitleLink));
             OnPropertyChanged(nameof(CopyrightLink));
             OnPropertyChanged(nameof(HasDescription));
+            OnPropertyChanged(nameof(ShowDescriptionLine));
             OnPropertyChanged(nameof(HasType));
             OnPropertyChanged(nameof(HasSource));
             OnPropertyChanged(nameof(HasCopyright));
@@ -214,6 +238,9 @@ namespace Lively.UI.Shared.ViewModels
             OnPropertyChanged(nameof(IsDownloaded));
             OnPropertyChanged(nameof(IsImage));
             OnPropertyChanged(nameof(IsVideo));
+            OnPropertyChanged(nameof(ShowVideoBadge));
+            OnPropertyChanged(nameof(ShowActiveBadge));
+            OnPropertyChanged(nameof(ShowDownloadedBadge));
             OnPropertyChanged(nameof(IsCoverMissing));
             OnPropertyChanged(nameof(CanChangeFavorite));
             OnPropertyChanged(nameof(FavoriteButtonText));
@@ -250,6 +277,15 @@ namespace Lively.UI.Shared.ViewModels
             null => null,
             _ => resources.GetString("OnlineWallpaperSourceUnknown")
         };
+
+        private static BitmapImage CreatePosterImage(Uri uri)
+        {
+            return new BitmapImage(uri)
+            {
+                DecodePixelWidth = 680,
+                DecodePixelType = DecodePixelType.Physical
+            };
+        }
 
         private static List<Uri> GetHttpUris(params string[] values)
         {

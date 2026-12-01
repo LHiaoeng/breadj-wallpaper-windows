@@ -3,8 +3,8 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using System;
-using Windows.Media.Core;
-using Windows.Media.Playback;
+using System.Numerics;
+using System.Threading.Tasks;
 
 namespace Lively.UI.WinUI.UserControls
 {
@@ -27,9 +27,7 @@ namespace Lively.UI.WinUI.UserControls
 
     public sealed partial class OnlineWallpaperCard : UserControl
     {
-        private MediaPlayer cardVideoPlayer;
-        private OnlineWallpaperItem cardVideoItem;
-        private int candidateIndex;
+        private long favoriteAnimationGeneration;
 
         public OnlineWallpaperCard()
         {
@@ -38,86 +36,36 @@ namespace Lively.UI.WinUI.UserControls
 
         public event EventHandler<OnlineWallpaperCardActionEventArgs> ActionRequested;
 
-        private void Card_DataContextChanged(FrameworkElement sender, DataContextChangedEventArgs e)
+        private void Card_DataContextChanged(FrameworkElement sender, DataContextChangedEventArgs e) => ResetHoverVisual();
+
+        private void Card_Unloaded(object sender, RoutedEventArgs e) => ResetHoverVisual();
+
+        private void CardRoot_PointerEntered(object sender, PointerRoutedEventArgs e) => SetHoverVisual(true);
+
+        private void CardRoot_PointerExited(object sender, PointerRoutedEventArgs e) => SetHoverVisual(false);
+
+        private void ResetHoverVisual()
         {
-            StopCardVideo();
-            if (IsLoaded)
-                StartCardVideo();
+            SetHoverVisual(false);
+            favoriteAnimationGeneration++;
+            FavoriteIconHost.Scale = Vector3.One;
         }
 
-        private void Card_Loaded(object sender, RoutedEventArgs e) => StartCardVideo();
-
-        private void Card_Unloaded(object sender, RoutedEventArgs e) => StopCardVideo();
-
-        private void StartCardVideo()
+        private void SetHoverVisual(bool isHovered)
         {
-            if (cardVideoPlayer != null ||
-                DataContext is not OnlineWallpaperItem { IsVideo: true, IsUnavailable: false, HasMediaCandidates: true } item)
-                return;
-
-            cardVideoItem = item;
-            candidateIndex = 0;
-            cardVideoPlayer = new MediaPlayer { AutoPlay = false, IsMuted = true, IsLoopingEnabled = true };
-            cardVideoPlayer.MediaOpened += CardVideo_MediaOpened;
-            cardVideoPlayer.MediaFailed += CardVideo_MediaFailed;
-            CardVideo.SetMediaPlayer(cardVideoPlayer);
-            PlayCardVideoCandidate();
+            HoverOverlay.Opacity = isHovered ? 1 : 0;
+            HoverBorder.Opacity = isHovered ? 1 : 0;
         }
 
-        private void StopCardVideo()
+        private async void FavoriteButton_Click(object sender, RoutedEventArgs e)
         {
-            if (cardVideoPlayer == null)
-                return;
-
-            cardVideoPlayer.MediaOpened -= CardVideo_MediaOpened;
-            cardVideoPlayer.MediaFailed -= CardVideo_MediaFailed;
-            cardVideoPlayer.Pause();
-            cardVideoPlayer.Source = null;
-            cardVideoPlayer.Dispose();
-            cardVideoPlayer = null;
-            cardVideoItem = null;
-            CardVideo.SetMediaPlayer(null);
-            CardVideo.Visibility = Visibility.Collapsed;
-            CardCover.Visibility = Visibility.Visible;
+            var generation = ++favoriteAnimationGeneration;
+            FavoriteIconHost.Scale = new Vector3(1.22f, 1.22f, 1f);
+            RaiseAction(OnlineWallpaperCardAction.Favorite);
+            await Task.Delay(110);
+            if (generation == favoriteAnimationGeneration && IsLoaded)
+                FavoriteIconHost.Scale = Vector3.One;
         }
-
-        private void CardVideo_MediaOpened(MediaPlayer sender, object args)
-        {
-            DispatcherQueue.TryEnqueue(() =>
-            {
-                if (!ReferenceEquals(sender, cardVideoPlayer))
-                    return;
-                CardCover.Visibility = Visibility.Collapsed;
-                CardVideo.Visibility = Visibility.Visible;
-            });
-        }
-
-        private void CardVideo_MediaFailed(MediaPlayer sender, MediaPlayerFailedEventArgs args)
-        {
-            DispatcherQueue.TryEnqueue(() =>
-            {
-                if (!ReferenceEquals(sender, cardVideoPlayer))
-                    return;
-
-                CardCover.Visibility = Visibility.Visible;
-                CardVideo.Visibility = Visibility.Collapsed;
-                if (cardVideoItem != null && ++candidateIndex < cardVideoItem.MediaCandidates.Count)
-                    PlayCardVideoCandidate();
-                else
-                {
-                    sender.Pause();
-                    sender.Source = null;
-                }
-            });
-        }
-
-        private void PlayCardVideoCandidate()
-        {
-            cardVideoPlayer.Source = MediaSource.CreateFromUri(cardVideoItem.MediaCandidates[candidateIndex]);
-            cardVideoPlayer.Play();
-        }
-
-        private void FavoriteButton_Click(object sender, RoutedEventArgs e) => RaiseAction(OnlineWallpaperCardAction.Favorite);
 
         private void FavoriteMenuItem_Click(object sender, RoutedEventArgs e) => RaiseAction(OnlineWallpaperCardAction.Favorite);
 

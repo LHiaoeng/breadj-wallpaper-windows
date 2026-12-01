@@ -1372,10 +1372,12 @@ If still not working, close &amp; start Lively again/restart windows.
   <data name="ClientAccountConfirmPasswordLabel/Text" xml:space="preserve"><value>Confirm new password</value></data>
   <data name="ClientAccountPasswordChangeTitle/Text" xml:space="preserve"><value>Change password</value></data>
   <data name="ClientAccountBackButton/AutomationProperties.Name" xml:space="preserve"><value>Back to account</value></data>
+  <data name="ClientAccountBackButton/ToolTipService.ToolTip" xml:space="preserve"><value>Back to account</value></data>
   <data name="ClientAccountChangePasswordMenu/Text" xml:space="preserve"><value>Change password</value></data>
   <data name="ClientAccountChangePassword/Content" xml:space="preserve"><value>Change password</value></data>
   <data name="ClientAccountUpdatePassword/Content" xml:space="preserve"><value>Update password</value></data>
   <data name="ClientAccountSignOut/Content" xml:space="preserve"><value>Sign out</value></data>
+  <data name="ClientAccountSignOutMenu/Text" xml:space="preserve"><value>Sign out</value></data>
   <data name="OnlineWallpaperTitle/Text" xml:space="preserve"><value>Online wallpapers</value></data>
   <data name="OnlineWallpaperSearch/PlaceholderText" xml:space="preserve"><value>Search titles</value></data>
   <data name="OnlineWallpaperSearchButton/Content" xml:space="preserve"><value>Search</value></data>
@@ -1408,6 +1410,7 @@ If still not working, close &amp; start Lively again/restart windows.
   <data name="OnlineWallpaperLoadMore/Content" xml:space="preserve"><value>Load more</value></data>
   <data name="OnlineWallpaperBack/Content" xml:space="preserve"><value>Back</value></data>
   <data name="OnlineWallpaperPlay/Content" xml:space="preserve"><value>Play preview</value></data>
+  <data name="OnlineWallpaperActiveBadge/Text" xml:space="preserve"><value>Active</value></data>
   <data name="OnlineWallpaperDownloadedBadge/Text" xml:space="preserve"><value>Downloaded</value></data>
   <data name="OnlineWallpaperDownload/Content" xml:space="preserve"><value>Download</value></data>
   <data name="OnlineWallpaperDownloadAndSet/Content" xml:space="preserve"><value>Download and set</value></data>
@@ -1415,17 +1418,22 @@ If still not working, close &amp; start Lively again/restart windows.
   <data name="OnlineWallpaperRedownload/Content" xml:space="preserve"><value>Redownload</value></data>
   <data name="OnlineWallpaperCancelDownload/Content" xml:space="preserve"><value>Cancel download</value></data>
   <data name="OnlineWallpaperDownloading" xml:space="preserve"><value>Downloading ({0}/{1})…</value></data>
+  <data name="OnlineWallpaperPreparingDownload" xml:space="preserve"><value>Preparing download…</value></data>
+  <data name="OnlineWallpaperDownloadingSimple" xml:space="preserve"><value>Downloading…</value></data>
+  <data name="OnlineWallpaperDownloadingProgressKnown" xml:space="preserve"><value>Downloading · {0:0}% ({1:0.#}/{2:0.#} MB)</value></data>
+  <data name="OnlineWallpaperDownloadingProgressUnknown" xml:space="preserve"><value>Downloading · {0:0.#} MB</value></data>
   <data name="OnlineWallpaperDownloadProgressKnown" xml:space="preserve"><value>{0:0.##} / {1:0.##} MB</value></data>
   <data name="OnlineWallpaperDownloadProgressUnknown" xml:space="preserve"><value>{0:0.##} MB</value></data>
   <data name="OnlineWallpaperImporting" xml:space="preserve"><value>Verifying and importing…</value></data>
+  <data name="OnlineWallpaperImportingSimple" xml:space="preserve"><value>Importing to library…</value></data>
   <data name="OnlineWallpaperAlreadyDownloaded" xml:space="preserve"><value>Already downloaded</value></data>
   <data name="OnlineWallpaperDownloaded" xml:space="preserve"><value>Download complete</value></data>
   <data name="OnlineWallpaperDownloadCancelled" xml:space="preserve"><value>Download cancelled. You can retry.</value></data>
   <data name="OnlineWallpaperCancelling" xml:space="preserve"><value>Cancelling download…</value></data>
   <data name="OnlineWallpaperDownloadFailed" xml:space="preserve"><value>Download or import failed. You can retry.</value></data>
-  <data name="OnlineWallpaperSetSucceeded" xml:space="preserve"><value>Wallpaper set.</value></data>
-  <data name="OnlineWallpaperSetCancelled" xml:space="preserve"><value>Wallpaper was not changed.</value></data>
-  <data name="OnlineWallpaperSetFailed" xml:space="preserve"><value>Could not set the wallpaper.</value></data>
+  <data name="OnlineWallpaperSetSucceeded" xml:space="preserve"><value>Wallpaper set</value></data>
+  <data name="OnlineWallpaperSetCancelled" xml:space="preserve"><value>Wallpaper not changed</value></data>
+  <data name="OnlineWallpaperSetFailed" xml:space="preserve"><value>Could not set wallpaper</value></data>
   <data name="OnlineWallpaperRedownloadConfirmation" xml:space="preserve"><value>Redownloading will replace the local copy only after the new media is validated and imported. The existing copy is kept if it fails. Continue?</value></data>
   <data name="OnlineWallpaperReplaceInUse" xml:space="preserve"><value>This wallpaper is currently active. Switch to another wallpaper before redownloading it.</value></data>
   <data name="OnlineWallpaperNoPreview/Text" xml:space="preserve"><value>Preview unavailable</value></data>
@@ -1484,8 +1492,8 @@ If still not working, close &amp; start Lively again/restart windows.
   <data name="FavoritesRefreshFailed" xml:space="preserve"><value>Refresh failed. Showing previous favorites. {0}</value></data>
   <data name="OnlineWallpaperAddFavorite" xml:space="preserve"><value>Add to favorites</value></data>
   <data name="OnlineWallpaperRemoveFavorite" xml:space="preserve"><value>Remove favorite</value></data>
-  <data name="OnlineWallpaperFavoriteAdded" xml:space="preserve"><value>Added to favorites.</value></data>
-  <data name="OnlineWallpaperFavoriteRemoved" xml:space="preserve"><value>Removed from favorites.</value></data>
+  <data name="OnlineWallpaperFavoriteAdded" xml:space="preserve"><value>Added to favorites</value></data>
+  <data name="OnlineWallpaperFavoriteRemoved" xml:space="preserve"><value>Removed from favorites</value></data>
   <data name="OnlineWallpaperFavoriteFailed" xml:space="preserve"><value>Favorite operation failed. {0}</value></data>
   <data name="OnlineWallpaperFavoriteUnavailable" xml:space="preserve"><value>This wallpaper is no longer available and was not favorited.</value></data>
   <data name="ClientAccountFlyout/Label" xml:space="preserve"><value>Account</value></data>
@@ -1497,15 +1505,18 @@ If still not working, close &amp; start Lively again/restart windows.
   <data name="OnlineWallpaperDownloadMenu/Text" xml:space="preserve"><value>Download</value></data>
   <data name="OnlineWallpaperSetDownloadedMenu/Text" xml:space="preserve"><value>Set wallpaper</value></data>
   <data name="OnlineWallpaperMoreActions/AutomationProperties.Name" xml:space="preserve"><value>More actions</value></data>
+  <data name="OnlineWallpaperMoreActions/ToolTipService.ToolTip" xml:space="preserve"><value>More actions</value></data>
   <data name="OnlineWallpaperAbout/Text" xml:space="preserve"><value>About this wallpaper</value></data>
   <data name="OnlineWallpaperShowOnDisk/Text" xml:space="preserve"><value>Show local file</value></data>
   <data name="OnlineWallpaperRetryLoading/Content" xml:space="preserve"><value>Retry</value></data>
   <data name="OnlineWallpaperRetryPreview/Content" xml:space="preserve"><value>Retry</value></data>
   <data name="OnlineWallpaperSetFailedDetails" xml:space="preserve"><value>Could not set the wallpaper. {0}</value></data>
   <data name="FavoritesUndo/Content" xml:space="preserve"><value>Undo</value></data>
+  <data name="ActionToastCloseButton/AutomationProperties.Name" xml:space="preserve"><value>Dismiss</value></data>
+  <data name="ActionToastCloseButton/ToolTipService.ToolTip" xml:space="preserve"><value>Dismiss</value></data>
   <data name="FavoritesRetry/Content" xml:space="preserve"><value>Retry</value></data>
-  <data name="FavoritesRemovedUndo" xml:space="preserve"><value>Favorite removed.</value></data>
-  <data name="FavoritesRemovalUndone" xml:space="preserve"><value>Favorite restored.</value></data>
+  <data name="FavoritesRemovedUndo" xml:space="preserve"><value>Favorite removed</value></data>
+  <data name="FavoritesRemovalUndone" xml:space="preserve"><value>Favorite restored</value></data>
   <data name="FavoritesUnavailableRemoveConfirmation" xml:space="preserve"><value>This wallpaper is no longer available. Remove it from your favorites?</value></data>
   <data name="ApplicationName" xml:space="preserve"><value>BreadJ Wallpaper</value></data>
   <data name="MainWindow/Title" xml:space="preserve"><value>BreadJ Wallpaper</value></data>

@@ -35,7 +35,9 @@ namespace Lively.UI.Shared.ViewModels
         private readonly IDesktopCoreClient desktopCore;
         private readonly IUserSettingsClient userSettings;
         private readonly IDisplayManagerClient displayManager;
+        private readonly IDispatcherService dispatcher;
         private readonly HashSet<long> loadedIds = new();
+        private readonly HashSet<(long Generation, long WallpaperId)> favoriteWrites = new();
         private readonly Dictionary<long, CancellationTokenSource> downloadRequests = new();
         private CancellationTokenSource listRequest;
         private string submittedTitle = string.Empty;
@@ -43,7 +45,6 @@ namespace Lively.UI.Shared.ViewModels
         private int? sourceFilter;
         private int currentPage;
         private long listRequestId;
-        private readonly HashSet<(long Generation, long WallpaperId)> favoriteWrites = new();
         private readonly HashSet<long> pendingFavoriteRemovals = new();
         private CancellationTokenSource favoriteStatusRequest;
         private static readonly TimeSpan FavoriteStatusRefreshInterval = TimeSpan.FromMinutes(1);
@@ -52,11 +53,12 @@ namespace Lively.UI.Shared.ViewModels
         private string observedUsername;
         private bool isPageActive;
         private bool retryRefresh;
+        private bool suppressCollectionNotifications;
 
         public OnlineWallpaperViewModel(WallpaperCatalogService catalogService, ClientAccountService accountService,
             ClientAccountViewModel accountViewModel, IMainNavigator navigator, IResourceService resources, IDownloadService downloader,
             IDialogService dialogService, LibraryViewModel libraryViewModel, IDesktopCoreClient desktopCore,
-            IUserSettingsClient userSettings, IDisplayManagerClient displayManager)
+            IUserSettingsClient userSettings, IDisplayManagerClient displayManager, IDispatcherService dispatcher)
         {
             this.catalogService = catalogService;
             this.accountService = accountService;
@@ -69,6 +71,7 @@ namespace Lively.UI.Shared.ViewModels
             this.desktopCore = desktopCore;
             this.userSettings = userSettings;
             this.displayManager = displayManager;
+            this.dispatcher = dispatcher;
             StatusText = resources.GetString("OnlineWallpaperLoading");
             observedSessionGeneration = accountService.SessionGeneration;
             observedUsername = accountService.Username;
@@ -76,13 +79,26 @@ namespace Lively.UI.Shared.ViewModels
             accountService.FavoriteChanged += AccountService_FavoriteChanged;
             accountViewModel.PendingFavoriteCompleted += AccountViewModel_PendingFavoriteCompleted;
             libraryViewModel.OnlineWallpaperDeleted += LibraryViewModel_OnlineWallpaperDeleted;
+            desktopCore.WallpaperChanged += DesktopCore_WallpaperChanged;
             Wallpapers.CollectionChanged += (_, _) =>
             {
-                OnPropertyChanged(nameof(HasPageStatus));
-                OnPropertyChanged(nameof(PageStatusMessage));
-                OnPropertyChanged(nameof(EndOfListMessage));
-                OnPropertyChanged(nameof(EmptyStateMessage));
+                if (!suppressCollectionNotifications)
+                    NotifyCollectionDerivedProperties();
             };
+        }
+
+        public event Action<string, string, OnlineWallpaperItem> ActionNoticeRaised;
+
+        private void NotifyCollectionDerivedProperties()
+        {
+            OnPropertyChanged(nameof(HasPageErrorBanner));
+            OnPropertyChanged(nameof(PageErrorMessage));
+            OnPropertyChanged(nameof(ShowLoadMoreLoading));
+            OnPropertyChanged(nameof(EndOfListMessage));
+            OnPropertyChanged(nameof(EmptyStateMessage));
+            OnPropertyChanged(nameof(ShowEmptyState));
+            OnPropertyChanged(nameof(ShowEmptyClearFilters));
+            OnPropertyChanged(nameof(ShowInitialLoading));
         }
 
         public ObservableCollection<OnlineWallpaperItem> Wallpapers { get; } = new();
@@ -91,65 +107,121 @@ namespace Lively.UI.Shared.ViewModels
         private string searchText;
 
         [ObservableProperty]
-        [NotifyPropertyChangedFor(nameof(HasPageStatus))]
+        [NotifyPropertyChangedFor(nameof(HasPageErrorBanner))]
+        [NotifyPropertyChangedFor(nameof(PageErrorMessage))]
+        [NotifyPropertyChangedFor(nameof(ShowLoadMoreLoading))]
         [NotifyPropertyChangedFor(nameof(CanLoadMore))]
         [NotifyPropertyChangedFor(nameof(CanRetry))]
-        [NotifyPropertyChangedFor(nameof(PageStatusMessage))]
         [NotifyPropertyChangedFor(nameof(EndOfListMessage))]
         [NotifyPropertyChangedFor(nameof(EmptyStateMessage))]
+        [NotifyPropertyChangedFor(nameof(ShowEmptyState))]
+        [NotifyPropertyChangedFor(nameof(ShowEmptyClearFilters))]
+        [NotifyPropertyChangedFor(nameof(ShowInitialLoading))]
         private bool isLoading;
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(CanLoadMore))]
         [NotifyPropertyChangedFor(nameof(EndOfListMessage))]
         [NotifyPropertyChangedFor(nameof(EmptyStateMessage))]
+        [NotifyPropertyChangedFor(nameof(ShowEmptyState))]
+        [NotifyPropertyChangedFor(nameof(ShowEmptyClearFilters))]
         private bool hasMore;
 
         [ObservableProperty]
-        [NotifyPropertyChangedFor(nameof(HasPageStatus))]
-        [NotifyPropertyChangedFor(nameof(PageStatusMessage))]
+        [NotifyPropertyChangedFor(nameof(HasPageErrorBanner))]
+        [NotifyPropertyChangedFor(nameof(PageErrorMessage))]
         [NotifyPropertyChangedFor(nameof(EndOfListMessage))]
         [NotifyPropertyChangedFor(nameof(EmptyStateMessage))]
+        [NotifyPropertyChangedFor(nameof(ShowEmptyState))]
+        [NotifyPropertyChangedFor(nameof(ShowEmptyClearFilters))]
         private string statusText;
 
         [ObservableProperty]
-        [NotifyPropertyChangedFor(nameof(HasPageStatus))]
+        [NotifyPropertyChangedFor(nameof(HasPageErrorBanner))]
+        [NotifyPropertyChangedFor(nameof(PageErrorMessage))]
         [NotifyPropertyChangedFor(nameof(CanLoadMore))]
         [NotifyPropertyChangedFor(nameof(CanRetry))]
         [NotifyPropertyChangedFor(nameof(EndOfListMessage))]
         [NotifyPropertyChangedFor(nameof(EmptyStateMessage))]
+        [NotifyPropertyChangedFor(nameof(ShowEmptyState))]
+        [NotifyPropertyChangedFor(nameof(ShowEmptyClearFilters))]
         private bool hasLoadError;
 
         [ObservableProperty]
-        [NotifyPropertyChangedFor(nameof(HasPageStatus))]
-        [NotifyPropertyChangedFor(nameof(PageStatusMessage))]
-        private string favoriteStatusText;
+        [NotifyPropertyChangedFor(nameof(HasActionNotice))]
+        private string actionNoticeText;
+
+        [ObservableProperty]
+        private string actionNoticeSeverity = "Informational";
+
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasActionNoticeAction))]
+        private OnlineWallpaperItem actionNoticeSetWallpaperItem;
+
+        [ObservableProperty]
+        private long actionNoticeVersion;
 
         public bool CanLoadMore => HasMore && !IsLoading && !HasLoadError;
         public bool CanRetry => HasLoadError && !IsLoading;
-        public bool HasPageStatus => IsLoading || HasLoadError ||
-            (!IsNoMoreStatus && !IsEmptyStatus && !string.IsNullOrWhiteSpace(StatusText)) ||
-            !string.IsNullOrWhiteSpace(FavoriteStatusText);
-        public string PageStatusMessage => IsLoading ? resources.GetString("OnlineWallpaperLoading") :
-            !string.IsNullOrWhiteSpace(FavoriteStatusText) ? FavoriteStatusText :
-            IsNoMoreStatus
-                ? (Wallpapers.Count == 0 ? resources.GetString(HasActiveFilters ? "OnlineWallpaperEmpty" : "OnlineWallpaperEmptyUnfiltered") : string.Empty)
-                : StatusText;
+        public bool ShowInitialLoading => IsLoading && Wallpapers.Count == 0;
+        public bool ShowLoadMoreLoading => IsLoading && Wallpapers.Count > 0;
+        public bool HasPageErrorBanner => HasLoadError && !string.IsNullOrWhiteSpace(StatusText);
+        public string PageErrorMessage => HasLoadError ? StatusText : null;
+        public string LoadingMessage => resources.GetString("OnlineWallpaperLoading");
+        public bool HasActionNotice => !string.IsNullOrWhiteSpace(ActionNoticeText);
+        public bool HasActionNoticeAction => ActionNoticeSetWallpaperItem != null && ActionNoticeSetWallpaperItem.CanSetWallpaper;
+        public string ActionNoticeActionText => resources.GetString("OnlineWallpaperSetDownloaded/Content");
         public string EndOfListMessage => IsEndOfList ? resources.GetString("OnlineWallpaperNoMore") : null;
         public string EmptyStateMessage => IsLoading || HasLoadError ? null :
             IsNoMoreStatus && Wallpapers.Count == 0 ? resources.GetString(HasActiveFilters ? "OnlineWallpaperEmpty" : "OnlineWallpaperEmptyUnfiltered") :
             IsEmptyStatus ? StatusText : null;
+        public bool ShowEmptyState => !string.IsNullOrWhiteSpace(EmptyStateMessage);
+        public bool ShowEmptyClearFilters => ShowEmptyState && HasActiveFilters;
         public bool HasActiveFilters => !string.IsNullOrWhiteSpace(submittedTitle) || typeFilter.HasValue || sourceFilter.HasValue;
         private bool IsNoMoreStatus => StatusText == resources.GetString("OnlineWallpaperNoMore");
         private bool IsEndOfList => !IsLoading && !HasLoadError && !HasMore && Wallpapers.Count > 0 && IsNoMoreStatus;
         private bool IsEmptyStatus => StatusText == resources.GetString("OnlineWallpaperEmpty") ||
             StatusText == resources.GetString("OnlineWallpaperEmptyUnfiltered");
 
+        private void ShowActionNotice(string message, string severity = "Informational", OnlineWallpaperItem setWallpaperItem = null)
+        {
+            if (string.IsNullOrWhiteSpace(message))
+                return;
+
+            ActionNoticeRaised?.Invoke(message, severity, setWallpaperItem);
+            if (!isPageActive)
+                return;
+
+            ActionNoticeSetWallpaperItem = setWallpaperItem;
+            ActionNoticeSeverity = severity;
+            ActionNoticeText = message;
+            ActionNoticeVersion++;
+        }
+
+        public void ClearActionNotice()
+        {
+            ActionNoticeSetWallpaperItem = null;
+            ActionNoticeText = string.Empty;
+            ActionNoticeSeverity = "Informational";
+        }
+
+        [RelayCommand]
+        private async Task ApplyActionNoticeWallpaper()
+        {
+            var item = ActionNoticeSetWallpaperItem;
+            ClearActionNotice();
+            if (item != null)
+                await SetDownloadedWallpaperAsync(item);
+        }
+
         public void OnNavigatedTo()
         {
             isPageActive = true;
             if (Wallpapers.Count > 0)
+            {
+                SyncActiveWallpaperStates(Wallpapers, desktopCore);
                 _ = CheckUnknownFavoriteStatusesAsync();
+            }
         }
 
         public async Task LoadInitialAsync()
@@ -158,7 +230,7 @@ namespace Lively.UI.Shared.ViewModels
                 return;
             if (currentPage == 0 && Wallpapers.Count == 0 && !IsLoading)
             {
-                await accountService.ConfirmActiveUseAsync(CancellationToken.None);
+                _ = accountService.ConfirmActiveUseAsync(CancellationToken.None);
                 await LoadPageAsync(true);
             }
             else if (!IsLoading && Wallpapers.Count > 0)
@@ -169,58 +241,65 @@ namespace Lively.UI.Shared.ViewModels
 
         public async Task RefreshAsync()
         {
-            await accountService.ConfirmActiveUseAsync(CancellationToken.None);
+            _ = accountService.ConfirmActiveUseAsync(CancellationToken.None);
             await LoadPageAsync(true);
         }
 
         public async Task SubmitSearchAsync(string title)
         {
-            await accountService.ConfirmActiveUseAsync(CancellationToken.None);
+            _ = accountService.ConfirmActiveUseAsync(CancellationToken.None);
             var value = (title ?? string.Empty).Trim();
             if (string.Equals(value, submittedTitle, StringComparison.Ordinal))
                 return;
             submittedTitle = value;
             SearchText = value;
-            OnPropertyChanged(nameof(HasActiveFilters));
+            NotifyFilterStateChanged();
             await ResetQueryAsync();
         }
 
         public async Task SetTypeFilterAsync(int? type)
         {
-            await accountService.ConfirmActiveUseAsync(CancellationToken.None);
+            _ = accountService.ConfirmActiveUseAsync(CancellationToken.None);
             if (typeFilter == type)
                 return;
             typeFilter = type;
-            OnPropertyChanged(nameof(HasActiveFilters));
+            NotifyFilterStateChanged();
             await ResetQueryAsync();
         }
 
         public async Task SetSourceFilterAsync(int? source)
         {
-            await accountService.ConfirmActiveUseAsync(CancellationToken.None);
+            _ = accountService.ConfirmActiveUseAsync(CancellationToken.None);
             if (sourceFilter == source)
                 return;
             sourceFilter = source;
-            OnPropertyChanged(nameof(HasActiveFilters));
+            NotifyFilterStateChanged();
             await ResetQueryAsync();
         }
 
         public async Task ClearFiltersAsync()
         {
-            await accountService.ConfirmActiveUseAsync(CancellationToken.None);
+            _ = accountService.ConfirmActiveUseAsync(CancellationToken.None);
             submittedTitle = string.Empty;
             typeFilter = null;
             sourceFilter = null;
             SearchText = string.Empty;
-            OnPropertyChanged(nameof(HasActiveFilters));
+            NotifyFilterStateChanged();
             await ResetQueryAsync();
+        }
+
+        private void NotifyFilterStateChanged()
+        {
+            OnPropertyChanged(nameof(HasActiveFilters));
+            OnPropertyChanged(nameof(ShowEmptyState));
+            OnPropertyChanged(nameof(ShowEmptyClearFilters));
         }
 
         public async Task LoadMoreAsync()
         {
             if (!isPageActive || !CanLoadMore)
                 return;
-            await accountService.ConfirmActiveUseAsync(CancellationToken.None);
+            _ = accountService.ConfirmActiveUseAsync(CancellationToken.None);
             await LoadPageAsync(false);
         }
 
@@ -228,7 +307,7 @@ namespace Lively.UI.Shared.ViewModels
         {
             if (!CanRetry)
                 return;
-            await accountService.ConfirmActiveUseAsync(CancellationToken.None);
+            _ = accountService.ConfirmActiveUseAsync(CancellationToken.None);
             await LoadPageAsync(retryRefresh);
         }
 
@@ -253,20 +332,24 @@ namespace Lively.UI.Shared.ViewModels
                     : await dialogService.ShowDisplayChooseDialogAsync();
             if (monitor == null)
             {
-                item.DownloadStatusText = resources.GetString("OnlineWallpaperSetCancelled");
+                item.DownloadStatusText = null;
+                ShowActionNotice(resources.GetString("OnlineWallpaperSetCancelled"), "Informational");
                 return;
             }
 
             try
             {
                 await desktopCore.SetWallpaper(item.DownloadedWallpaper, monitor);
-                item.DownloadStatusText = resources.GetString("OnlineWallpaperSetSucceeded");
+                SyncActiveWallpaperStates(Wallpapers, desktopCore);
+                item.DownloadStatusText = null;
+                ShowActionNotice(resources.GetString("OnlineWallpaperSetSucceeded"), "Success");
             }
             catch (Exception ex)
             {
                 Logger.Error(ex);
-                item.DownloadStatusText = string.Format(CultureInfo.CurrentCulture,
-                    resources.GetString("OnlineWallpaperSetFailedDetails"), GetErrorMessage(ex));
+                item.DownloadStatusText = null;
+                ShowActionNotice(string.Format(CultureInfo.CurrentCulture,
+                    resources.GetString("OnlineWallpaperSetFailedDetails"), GetErrorMessage(ex)), "Error");
             }
         }
 
@@ -296,13 +379,14 @@ namespace Lively.UI.Shared.ViewModels
                     return;
 
                 item.IsFavorite = shouldAdd;
-                FavoriteStatusText = resources.GetString(shouldAdd ? "OnlineWallpaperFavoriteAdded" : "OnlineWallpaperFavoriteRemoved");
+                ShowActionNotice(resources.GetString(shouldAdd ? "OnlineWallpaperFavoriteAdded" : "OnlineWallpaperFavoriteRemoved"),
+                    shouldAdd ? "Success" : "Informational");
             }
             catch (Exception ex)
             {
                 if (generation == accountService.SessionGeneration)
-                    FavoriteStatusText = string.Format(CultureInfo.CurrentCulture,
-                        resources.GetString("OnlineWallpaperFavoriteFailed"), GetErrorMessage(ex));
+                    ShowActionNotice(string.Format(CultureInfo.CurrentCulture,
+                        resources.GetString("OnlineWallpaperFavoriteFailed"), GetErrorMessage(ex)), "Error");
             }
             finally
             {
@@ -364,8 +448,8 @@ namespace Lively.UI.Shared.ViewModels
             catch (Exception ex)
             {
                 if (isPageActive && generation == accountService.SessionGeneration)
-                    FavoriteStatusText = string.Format(CultureInfo.CurrentCulture,
-                        resources.GetString("OnlineWallpaperFavoriteFailed"), GetErrorMessage(ex));
+                    ShowActionNotice(string.Format(CultureInfo.CurrentCulture,
+                        resources.GetString("OnlineWallpaperFavoriteFailed"), GetErrorMessage(ex)), "Error");
             }
             finally
             {
@@ -387,6 +471,7 @@ namespace Lively.UI.Shared.ViewModels
             if (item == null || !downloadRequests.TryGetValue(item.Id, out var cts))
                 return;
             cts.Cancel();
+            item.ResetDownloadProgress();
             item.DownloadStatusText = resources.GetString("OnlineWallpaperCancelling");
         }
 
@@ -410,8 +495,8 @@ namespace Lively.UI.Shared.ViewModels
             string downloadedFile = null;
             item.IsDownloading = true;
             item.IsDownloadSuccess = false;
-            item.DownloadStatusText = null;
             item.ResetDownloadProgress();
+            item.DownloadStatusText = resources.GetString("OnlineWallpaperPreparingDownload");
             try
             {
                 await accountService.ConfirmActiveUseAsync(token);
@@ -420,7 +505,8 @@ namespace Lively.UI.Shared.ViewModels
                 if (record == null)
                 {
                     item.MarkUnavailable();
-                    item.DownloadStatusText = resources.GetString("OnlineWallpaperUnavailable");
+                    item.DownloadStatusText = null;
+                    ShowActionNotice(resources.GetString("OnlineWallpaperUnavailable"), "Warning");
                     return;
                 }
                 if (record.Id != item.Id)
@@ -430,7 +516,8 @@ namespace Lively.UI.Shared.ViewModels
                 item.SetDownloadedWallpaper(await libraryViewModel.FindOnlineWallpaperAsync(item.Id, token));
                 if (item.IsDownloaded)
                 {
-                    item.DownloadStatusText = resources.GetString("OnlineWallpaperAlreadyDownloaded");
+                    item.DownloadStatusText = null;
+                    ShowActionNotice(resources.GetString("OnlineWallpaperAlreadyDownloaded"), "Informational");
                     return;
                 }
                 var candidates = item.MediaCandidates.Take(2).ToList();
@@ -444,18 +531,40 @@ namespace Lively.UI.Shared.ViewModels
                     token.ThrowIfCancellationRequested();
                     downloadedFile = Path.Combine(Constants.CommonPaths.TempDir, Path.GetRandomFileName());
                     string importedMediaFile = null;
+                    var isImporting = false;
+                    long lastProgressTick = 0;
                     try
                     {
-                        item.DownloadStatusText = string.Format(CultureInfo.CurrentCulture,
-                            resources.GetString("OnlineWallpaperDownloading"), i + 1, candidates.Count);
+                        item.ResetDownloadProgress();
+                        item.DownloadStatusText = resources.GetString("OnlineWallpaperDownloadingSimple");
                         string responseContentType = null;
                         await downloader.DownloadFile(candidates[i], downloadedFile, new Progress<(double downloaded, double total)>(progress =>
                         {
-                            item.SetDownloadProgress(
-                                progress.total > 0 ? Math.Clamp(progress.downloaded * 100 / progress.total, 0, 100) : 0,
-                                progress.total < 0 ?
-                                    string.Format(CultureInfo.CurrentCulture, resources.GetString("OnlineWallpaperDownloadProgressUnknown"), progress.downloaded) :
-                                    string.Format(CultureInfo.CurrentCulture, resources.GetString("OnlineWallpaperDownloadProgressKnown"), progress.downloaded, progress.total));
+                            if (token.IsCancellationRequested || isImporting || !item.IsDownloading)
+                                return;
+
+                            var now = Environment.TickCount64;
+                            if (progress.total > 0 && progress.downloaded < progress.total && now - lastProgressTick < 80)
+                                return;
+                            lastProgressTick = now;
+
+                            if (progress.total > 0)
+                            {
+                                var pct = Math.Clamp(progress.downloaded * 100 / progress.total, 0, 100);
+                                item.SetDownloadProgress(pct, null);
+                                item.DownloadStatusText = string.Format(CultureInfo.CurrentCulture,
+                                    resources.GetString("OnlineWallpaperDownloadingProgressKnown"),
+                                    pct,
+                                    progress.downloaded,
+                                    progress.total);
+                            }
+                            else if (progress.downloaded > 0)
+                            {
+                                item.SetDownloadProgress(0, null);
+                                item.DownloadStatusText = string.Format(CultureInfo.CurrentCulture,
+                                    resources.GetString("OnlineWallpaperDownloadingProgressUnknown"),
+                                    progress.downloaded);
+                            }
                         }), token, value => responseContentType = value);
                         token.ThrowIfCancellationRequested();
 
@@ -464,8 +573,9 @@ namespace Lively.UI.Shared.ViewModels
                         File.Move(downloadedFile, importedMediaFile);
                         downloadedFile = importedMediaFile;
 
-                        item.DownloadStatusText = resources.GetString("OnlineWallpaperImporting");
+                        isImporting = true;
                         item.ResetDownloadProgress();
+                        item.DownloadStatusText = resources.GetString("OnlineWallpaperImportingSimple");
                         imported = await libraryViewModel.ImportOnlineWallpaperAsync(downloadedFile, record, item.Title, token);
                         break;
                     }
@@ -493,29 +603,33 @@ namespace Lively.UI.Shared.ViewModels
                     throw lastError ?? new InvalidDataException("The downloaded media could not be imported.");
 
                 item.SetDownloadedWallpaper(imported);
+                SyncActiveWallpaperStates(Wallpapers, desktopCore);
                 item.IsDownloadSuccess = true;
                 item.DownloadingProgressText = null;
-                item.DownloadStatusText = resources.GetString("OnlineWallpaperDownloaded");
+                item.DownloadStatusText = null;
+                ShowActionNotice(resources.GetString("OnlineWallpaperDownloaded"), "Success", item);
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested)
             {
-                item.DownloadStatusText = resources.GetString("OnlineWallpaperDownloadCancelled");
+                item.DownloadStatusText = null;
+                ShowActionNotice(resources.GetString("OnlineWallpaperDownloadCancelled"), "Informational");
             }
             catch (OnlineWallpaperInUseException)
             {
-                item.DownloadStatusText = resources.GetString("OnlineWallpaperReplaceInUse");
-                await dialogService.ShowDialogAsync(item.DownloadStatusText, resources.GetString("TextError"), resources.GetString("TextOK"));
+                item.DownloadStatusText = null;
+                ShowActionNotice(resources.GetString("OnlineWallpaperReplaceInUse"), "Warning");
             }
             catch (Exception ex)
             {
                 Logger.Error(ex);
-                item.DownloadStatusText = resources.GetString("OnlineWallpaperDownloadFailed");
-                await dialogService.ShowDialogAsync(item.DownloadStatusText, resources.GetString("TextError"), resources.GetString("TextOK"));
+                item.DownloadStatusText = null;
+                ShowActionNotice(resources.GetString("OnlineWallpaperDownloadFailed"), "Error");
             }
             finally
             {
                 TryDelete(downloadedFile);
                 item.IsDownloading = false;
+                item.ResetDownloadProgress();
                 if (downloadRequests.TryGetValue(item.Id, out var current) && ReferenceEquals(current, cts))
                     downloadRequests.Remove(item.Id);
                 cts.Dispose();
@@ -631,6 +745,7 @@ namespace Lively.UI.Shared.ViewModels
                 var received = new List<OnlineWallpaperItem>(rawCount);
                 var previousFavorites = new HashSet<long>(Wallpapers.Where(item => item.IsFavorite).Select(item => item.Id));
                 var receivedIds = refresh ? new HashSet<long>() : new HashSet<long>(loadedIds);
+                var isSignedIn = accountService.IsSignedIn;
                 foreach (var record in result.Records)
                 {
                     if (record == null || !record.Id.HasValue || record.Id.Value <= 0)
@@ -640,9 +755,10 @@ namespace Lively.UI.Shared.ViewModels
                     }
                     if (receivedIds.Add(record.Id.Value))
                     {
-                        var item = new OnlineWallpaperItem(record.Id.Value, record, resources);
-                        item.IsFavorite = previousFavorites.Contains(item.Id);
-                        item.SetDownloadedWallpaper(await libraryViewModel.FindOnlineWallpaperAsync(item.Id, token));
+                        var item = new OnlineWallpaperItem(record.Id.Value, record, resources)
+                        {
+                            IsFavorite = isSignedIn && previousFavorites.Contains(record.Id.Value)
+                        };
                         received.Add(item);
                     }
                 }
@@ -655,25 +771,25 @@ namespace Lively.UI.Shared.ViewModels
                     return;
                 }
 
-                if (refresh)
+                suppressCollectionNotifications = true;
+                try
                 {
-                    Wallpapers.Clear();
-                    loadedIds.Clear();
+                    if (refresh)
+                    {
+                        Wallpapers.Clear();
+                        loadedIds.Clear();
+                    }
                     foreach (var record in received)
                     {
                         loadedIds.Add(record.Id);
                         Wallpapers.Add(record);
                     }
                 }
-                else
+                finally
                 {
-                    foreach (var record in received)
-                    {
-                        loadedIds.Add(record.Id);
-                        Wallpapers.Add(record);
-                    }
+                    suppressCollectionNotifications = false;
+                    NotifyCollectionDerivedProperties();
                 }
-                _ = CheckUnknownFavoriteStatusesAsync();
 
                 currentPage = page;
                 HasMore = rawCount > 0 && (long)page * PageSize < result.Total.Value;
@@ -681,6 +797,13 @@ namespace Lively.UI.Shared.ViewModels
                 StatusText = Wallpapers.Count == 0
                     ? resources.GetString(HasActiveFilters ? "OnlineWallpaperEmpty" : "OnlineWallpaperEmptyUnfiltered") :
                     HasMore ? string.Empty : resources.GetString("OnlineWallpaperNoMore");
+
+                if (received.Count > 0)
+                {
+                    _ = PopulateDownloadedWallpapersAsync(received, requestId, token);
+                    if (isSignedIn)
+                        _ = CheckUnknownFavoriteStatusesAsync();
+                }
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested)
             {
@@ -702,10 +825,39 @@ namespace Lively.UI.Shared.ViewModels
             }
         }
 
+        private async Task PopulateDownloadedWallpapersAsync(
+            IReadOnlyList<OnlineWallpaperItem> items,
+            long requestId,
+            CancellationToken token)
+        {
+            try
+            {
+                var ids = items.Select(item => item.Id).ToArray();
+                var downloaded = await libraryViewModel.FindOnlineWallpapersAsync(ids, token);
+                if (token.IsCancellationRequested || requestId != listRequestId)
+                    return;
+
+                foreach (var item in items)
+                {
+                    if (downloaded.TryGetValue(item.Id, out var model) && !item.IsDownloading)
+                        item.SetDownloadedWallpaper(model);
+                }
+                SyncActiveWallpaperStates(items, desktopCore);
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested)
+            {
+            }
+            catch (Exception ex)
+            {
+                Logger.Warn($"Could not resolve downloaded wallpaper statuses: {ex.Message}");
+            }
+        }
+
         public void OnNavigatedFrom()
         {
             isPageActive = false;
             favoriteStatusRequest?.Cancel();
+            ClearActionNotice();
             foreach (var cts in downloadRequests.Values)
                 cts.Cancel();
             downloadRequests.Clear();
@@ -731,9 +883,29 @@ namespace Lively.UI.Shared.ViewModels
                 item.IsFavorite = false;
                 item.FavoriteStatusKnown = false;
             }
-            FavoriteStatusText = string.Empty;
+            ClearActionNotice();
             if (isPageActive && accountService.IsSignedIn)
                 _ = CheckUnknownFavoriteStatusesAsync();
+        }
+
+        private void DesktopCore_WallpaperChanged(object sender, EventArgs e)
+        {
+            dispatcher.TryEnqueue(() => SyncActiveWallpaperStates(Wallpapers, desktopCore));
+        }
+
+        internal static void SyncActiveWallpaperStates(IEnumerable<OnlineWallpaperItem> items, IDesktopCoreClient desktopCore)
+        {
+            var activePaths = new HashSet<string>(
+                desktopCore.Wallpapers
+                    .Select(w => w?.LivelyInfoFolderPath)
+                    .Where(path => !string.IsNullOrWhiteSpace(path)),
+                StringComparer.OrdinalIgnoreCase);
+
+            foreach (var item in items)
+            {
+                var path = item.DownloadedWallpaper?.LivelyInfoFolderPath;
+                item.IsActiveWallpaper = !string.IsNullOrWhiteSpace(path) && activePaths.Contains(path);
+            }
         }
 
         private void LibraryViewModel_OnlineWallpaperDeleted(object sender, long remoteId)
@@ -751,9 +923,11 @@ namespace Lively.UI.Shared.ViewModels
             if (item == null)
                 return;
             SetLocalFavoriteState(wallpaperId, isFavorite);
-            FavoriteStatusText = isFavorite
-                ? resources.GetString("OnlineWallpaperFavoriteAdded")
-                : resources.GetString("OnlineWallpaperFavoriteUnavailable");
+            ShowActionNotice(
+                isFavorite
+                    ? resources.GetString("OnlineWallpaperFavoriteAdded")
+                    : resources.GetString("OnlineWallpaperFavoriteUnavailable"),
+                isFavorite ? "Success" : "Warning");
         }
 
         private void AccountService_FavoriteChanged(long generation, long wallpaperId, WallpaperCatalogRecord wallpaper)

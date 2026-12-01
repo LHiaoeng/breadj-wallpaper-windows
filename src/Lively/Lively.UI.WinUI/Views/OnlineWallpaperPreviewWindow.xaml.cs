@@ -30,22 +30,21 @@ namespace Lively.UI.WinUI.Views
             Title = item.Title;
             AutomationProperties.SetName(StillImage, item.Title);
             AutomationProperties.SetName(VideoPoster, item.Title);
+            PlayVideoText.Text = resources.GetString("OnlineWallpaperPlay/Content");
+            AutomationProperties.SetName(PlayVideoButton, PlayVideoText.Text);
+            LoadingText.Text = resources.GetString("OnlineWallpaperPreviewLoading");
             ErrorText.Text = resources.GetString("OnlineWallpaperPreviewFailed");
             RetryButton.Content = resources.GetString("OnlineWallpaperRetryPreview/Content");
             mediaCandidates = item.MediaCandidates.ToArray();
             isVideo = item.IsVideo;
 
-            if (isVideo)
+            if (isVideo && mediaCandidates.Count > 0)
             {
                 VideoStage.Visibility = Visibility.Visible;
                 VideoPoster.Source = item.PosterImage;
-                videoPlayer = new MediaPlayer { AutoPlay = false, IsMuted = false };
-                videoPlayer.MediaOpened += VideoPlayer_MediaOpened;
-                videoPlayer.MediaFailed += VideoPlayer_MediaFailed;
-                VideoPreview.SetMediaPlayer(videoPlayer);
-                TryPlayVideo();
+                PlayVideoButton.Visibility = Visibility.Visible;
             }
-            else if (mediaCandidates.Count > 0)
+            else if (!isVideo && mediaCandidates.Count > 0)
             {
                 StillImage.Visibility = Visibility.Visible;
                 ShowImageCandidate();
@@ -58,6 +57,16 @@ namespace Lively.UI.WinUI.Views
             Closed += OnlineWallpaperPreviewWindow_Closed;
         }
 
+        private void PlayVideoButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (isClosed)
+                return;
+            PlayVideoButton.Visibility = Visibility.Collapsed;
+            VideoPreview.Visibility = Visibility.Visible;
+            EnsureVideoPlayer();
+            TryPlayVideo();
+        }
+
         private void RetryButton_Click(object sender, RoutedEventArgs e)
         {
             if (isClosed)
@@ -67,6 +76,10 @@ namespace Lively.UI.WinUI.Views
             if (isVideo)
             {
                 VideoStage.Visibility = Visibility.Visible;
+                VideoPoster.Visibility = Visibility.Visible;
+                PlayVideoButton.Visibility = Visibility.Collapsed;
+                VideoPreview.Visibility = Visibility.Visible;
+                EnsureVideoPlayer();
                 TryPlayVideo();
             }
             else
@@ -74,6 +87,16 @@ namespace Lively.UI.WinUI.Views
                 StillImage.Visibility = Visibility.Visible;
                 ShowImageCandidate();
             }
+        }
+
+        private void EnsureVideoPlayer()
+        {
+            if (videoPlayer != null)
+                return;
+            videoPlayer = new MediaPlayer { AutoPlay = false, IsMuted = false, IsLoopingEnabled = true };
+            videoPlayer.MediaOpened += VideoPlayer_MediaOpened;
+            videoPlayer.MediaFailed += VideoPlayer_MediaFailed;
+            VideoPreview.SetMediaPlayer(videoPlayer);
         }
 
         private void StillImage_ImageFailed(object sender, ExceptionRoutedEventArgs e)
@@ -86,7 +109,16 @@ namespace Lively.UI.WinUI.Views
 
         private void StillImage_ImageOpened(object sender, RoutedEventArgs e) => StopLoading();
 
-        private void VideoPlayer_MediaOpened(MediaPlayer sender, object args) => DispatcherQueue.TryEnqueue(StopLoading);
+        private void VideoPlayer_MediaOpened(MediaPlayer sender, object args)
+        {
+            DispatcherQueue.TryEnqueue(() =>
+            {
+                if (isClosed)
+                    return;
+                StopLoading();
+                VideoPoster.Visibility = Visibility.Collapsed;
+            });
+        }
 
         private void VideoPlayer_MediaFailed(MediaPlayer sender, MediaPlayerFailedEventArgs args)
         {
@@ -131,6 +163,8 @@ namespace Lively.UI.WinUI.Views
             if (isClosed)
                 return;
             StopLoading();
+            PlayVideoButton.Visibility = Visibility.Collapsed;
+            VideoPreview.Visibility = Visibility.Collapsed;
             ErrorPanel.Visibility = Visibility.Visible;
         }
 

@@ -1,18 +1,18 @@
 using CommunityToolkit.WinUI;
+using CommunityToolkit.WinUI.Controls;
 using Lively.Common.Services;
 using Lively.Grpc.Client;
 using Lively.UI.Shared.ViewModels;
 using Lively.UI.WinUI.Helpers;
+using Lively.UI.WinUI.UserControls;
 using Lively.UI.WinUI.Views;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Navigation;
 using System;
 using System.ComponentModel;
 using System.Threading.Tasks;
-using Lively.UI.WinUI.UserControls;
 
 namespace Lively.UI.WinUI.Views.Pages
 {
@@ -21,11 +21,10 @@ namespace Lively.UI.WinUI.Views.Pages
         private readonly OnlineWallpaperViewModel viewModel;
         private readonly IDesktopCoreClient desktopCore;
         private readonly IResourceService resources;
-        private readonly DispatcherTimer favoriteStatusTimer = new() { Interval = TimeSpan.FromSeconds(3) };
+        private readonly DispatcherTimer actionNoticeTimer = new() { Interval = TimeSpan.FromSeconds(3.5) };
         private ScrollViewer wallpaperScrollViewer;
         private MainWindow mainWindow;
         private OnlineWallpaperPreviewWindow previewWindow;
-        private bool? isCompactToolbar;
         private bool isUpdatingTypeFilter;
         private bool isUpdatingSourceFilter;
         private bool hasSearchDraft;
@@ -33,13 +32,19 @@ namespace Lively.UI.WinUI.Views.Pages
         public OnlineWallpaperView()
         {
             InitializeComponent();
-            TypeFilter.SelectedItem = AllTypesFilter;
             viewModel = App.Services.GetRequiredService<OnlineWallpaperViewModel>();
             desktopCore = App.Services.GetRequiredService<IDesktopCoreClient>();
             resources = App.Services.GetRequiredService<IResourceService>();
+            isUpdatingTypeFilter = true;
+            isUpdatingSourceFilter = true;
+            SourceFilter.ItemsSource = OnlineWallpaperLayoutHelper.CreateSourceFilterOptions(resources);
+            SourceFilter.SelectedIndex = 0;
+            TypeFilter.SelectedIndex = 0;
+            isUpdatingTypeFilter = false;
+            isUpdatingSourceFilter = false;
             DataContext = viewModel;
             viewModel.PropertyChanged += ViewModel_PropertyChanged;
-            favoriteStatusTimer.Tick += FavoriteStatusTimer_Tick;
+            actionNoticeTimer.Tick += ActionNoticeTimer_Tick;
             hasSearchDraft = !string.IsNullOrEmpty(viewModel.SearchText);
             Loaded += OnlineWallpaperView_Loaded;
         }
@@ -47,14 +52,14 @@ namespace Lively.UI.WinUI.Views.Pages
         protected override void OnNavigatedTo(NavigationEventArgs e)
         {
             viewModel.OnNavigatedTo();
-            if (!string.IsNullOrWhiteSpace(viewModel.FavoriteStatusText))
-                favoriteStatusTimer.Start();
+            if (viewModel.HasActionNotice)
+                RestartActionNoticeTimer();
             base.OnNavigatedTo(e);
         }
 
         protected override void OnNavigatedFrom(NavigationEventArgs e)
         {
-            favoriteStatusTimer.Stop();
+            actionNoticeTimer.Stop();
             viewModel.OnNavigatedFrom();
             if (wallpaperScrollViewer != null)
                 wallpaperScrollViewer.ViewChanged -= WallpaperScrollViewer_ViewChanged;
@@ -67,30 +72,66 @@ namespace Lively.UI.WinUI.Views.Pages
 
         private void ViewModel_PropertyChanged(object sender, PropertyChangedEventArgs e)
         {
-            if (e.PropertyName != nameof(viewModel.FavoriteStatusText))
+            if (e.PropertyName == nameof(viewModel.ActionNoticeVersion))
+            {
+                if (viewModel.HasActionNotice)
+                    RestartActionNoticeTimer();
                 return;
+            }
 
-            favoriteStatusTimer.Stop();
-            if (!string.IsNullOrWhiteSpace(viewModel.FavoriteStatusText))
-                favoriteStatusTimer.Start();
+            if (e.PropertyName == nameof(viewModel.HasActionNotice) && !viewModel.HasActionNotice)
+                actionNoticeTimer.Stop();
         }
 
-        private void FavoriteStatusTimer_Tick(object sender, object e)
+        private void RestartActionNoticeTimer()
         {
-            favoriteStatusTimer.Stop();
-            viewModel.FavoriteStatusText = string.Empty;
+            actionNoticeTimer.Stop();
+            if (ActionNoticeBar.IsPointerOverToast)
+                return;
+            var durationSeconds = viewModel.ActionNoticeSeverity is "Error" or "Warning" ? 6.0 :
+                viewModel.HasActionNoticeAction ? 5.0 : 3.5;
+            actionNoticeTimer.Interval = TimeSpan.FromSeconds(durationSeconds);
+            actionNoticeTimer.Start();
         }
 
-        private async void OnlineWallpaperView_Loaded(object sender, RoutedEventArgs e)
+        private void ActionNoticeBar_PointerPauseChanged(object sender, EventArgs e)
         {
+            if (ActionNoticeBar.IsPointerOverToast)
+                actionNoticeTimer.Stop();
+            else if (viewModel.HasActionNotice)
+                RestartActionNoticeTimer();
+        }
+
+        private void ActionNoticeTimer_Tick(object sender, object e)
+        {
+            actionNoticeTimer.Stop();
+            viewModel.ClearActionNotice();
+        }
+
+        private void ActionNoticeBar_CloseRequested(object sender, EventArgs e)
+        {
+            actionNoticeTimer.Stop();
+            viewModel.ClearActionNotice();
+        }
+
+        private void OnlineWallpaperView_Loaded(object sender, RoutedEventArgs e)
+        {
+            ActionNoticeBar.AttachShadowReceiver(WallpaperGrid);
             mainWindow = App.Services.GetRequiredService<MainWindow>();
             mainWindow.Activated -= MainWindow_Activated;
             mainWindow.Activated += MainWindow_Activated;
             wallpaperScrollViewer = WallpaperGrid.FindDescendant<ScrollViewer>();
             if (wallpaperScrollViewer != null)
+            {
+                wallpaperScrollViewer.ViewChanged -= WallpaperScrollViewer_ViewChanged;
                 wallpaperScrollViewer.ViewChanged += WallpaperScrollViewer_ViewChanged;
-            await viewModel.LoadInitialAsync();
-            TryLoadMoreIfNeeded();
+            }
+            OnlineWallpaperLayoutHelper.UpdateAdaptiveGridItemSize(WallpaperGrid);
+            DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, async () =>
+            {
+                await viewModel.LoadInitialAsync();
+                TryLoadMoreIfNeeded();
+            });
         }
 
         private void MainWindow_Activated(object sender, WindowActivatedEventArgs args)
@@ -121,9 +162,9 @@ namespace Lively.UI.WinUI.Views.Pages
             ResetScrollPosition();
         }
 
-        private async void TypeFilter_SelectionChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs e)
+        private async void TypeFilter_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            if (viewModel == null || isUpdatingTypeFilter || TypeFilter.SelectedItem is not SelectorBarItem item)
+            if (viewModel == null || isUpdatingTypeFilter || TypeFilter.SelectedItem is not SegmentedItem item)
                 return;
             var value = item.Tag?.ToString();
             var type = value == "1" ? 1 : value == "2" ? 2 : (int?)null;
@@ -133,11 +174,9 @@ namespace Lively.UI.WinUI.Views.Pages
 
         private async void SourceFilter_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            if (viewModel == null || isUpdatingSourceFilter || SourceFilter.SelectedItem is not ComboBoxItem item)
+            if (viewModel == null || isUpdatingSourceFilter || SourceFilter.SelectedItem is not OnlineWallpaperSourceOption option)
                 return;
-            var value = item.Tag?.ToString();
-            var source = int.TryParse(value, out var sourceValue) ? sourceValue : (int?)null;
-            await viewModel.SetSourceFilterAsync(source);
+            await viewModel.SetSourceFilterAsync(option.SourceValue);
             ResetScrollPosition();
         }
 
@@ -151,9 +190,10 @@ namespace Lively.UI.WinUI.Views.Pages
         private async void ClearFiltersButton_Click(object sender, RoutedEventArgs e)
         {
             await viewModel.ClearFiltersAsync();
+            hasSearchDraft = false;
             isUpdatingTypeFilter = true;
             isUpdatingSourceFilter = true;
-            TypeFilter.SelectedItem = AllTypesFilter;
+            TypeFilter.SelectedIndex = 0;
             SourceFilter.SelectedIndex = 0;
             isUpdatingTypeFilter = false;
             isUpdatingSourceFilter = false;
@@ -215,53 +255,16 @@ namespace Lively.UI.WinUI.Views.Pages
             previewWindow.Activate();
         }
 
-        private void WallpaperGrid_SizeChanged(object sender, SizeChangedEventArgs e)
+        private void WallpaperGrid_Loaded(object sender, RoutedEventArgs e)
         {
+            OnlineWallpaperLayoutHelper.UpdateAdaptiveGridItemSize(WallpaperGrid);
             TryLoadMoreIfNeeded();
         }
 
-        private void Toolbar_SizeChanged(object sender, SizeChangedEventArgs e)
+        private void WallpaperGrid_SizeChanged(object sender, SizeChangedEventArgs e)
         {
-            UpdateToolbarLayout();
-        }
-
-        private void UpdateToolbarLayout()
-        {
-            if (Toolbar.ActualWidth <= 0)
-                return;
-            var compact = Toolbar.ActualWidth < 850;
-            if (isCompactToolbar == compact)
-                return;
-
-            isCompactToolbar = compact;
-            Toolbar.RowDefinitions.Clear();
-            Toolbar.ColumnDefinitions.Clear();
-            Toolbar.RowSpacing = compact ? 8 : 0;
-            if (compact)
-            {
-                Toolbar.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-                Toolbar.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-                Toolbar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                Toolbar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                Grid.SetRow(SearchField, 0);
-                Grid.SetColumn(SearchField, 0);
-                Grid.SetColumnSpan(SearchField, 2);
-                Grid.SetRow(ToolbarActions, 1);
-                Grid.SetColumn(ToolbarActions, 0);
-                Grid.SetColumnSpan(ToolbarActions, 2);
-            }
-            else
-            {
-                Toolbar.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-                Toolbar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                Toolbar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-                Grid.SetRow(SearchField, 0);
-                Grid.SetColumn(SearchField, 0);
-                Grid.SetColumnSpan(SearchField, 1);
-                Grid.SetRow(ToolbarActions, 0);
-                Grid.SetColumn(ToolbarActions, 1);
-                Grid.SetColumnSpan(ToolbarActions, 1);
-            }
+            OnlineWallpaperLayoutHelper.UpdateAdaptiveGridItemSize(WallpaperGrid);
+            TryLoadMoreIfNeeded();
         }
 
         private void WallpaperScrollViewer_ViewChanged(object sender, ScrollViewerViewChangedEventArgs e)
@@ -281,6 +284,5 @@ namespace Lively.UI.WinUI.Views.Pages
         {
             wallpaperScrollViewer?.ChangeView(null, 0, null);
         }
-
     }
 }

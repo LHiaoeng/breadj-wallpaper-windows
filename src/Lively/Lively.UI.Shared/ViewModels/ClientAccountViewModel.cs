@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using Lively.Common.Services;
 using Lively.UI.Shared.Services;
 using System;
+using System.Globalization;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -29,13 +30,19 @@ namespace Lively.UI.Shared.ViewModels
             IsSignedIn = accountService.IsSignedIn;
             Username = accountService.Username;
             PasswordChangeRequired = accountService.PasswordChangeRequired;
-            StatusText = IsSignedIn ? string.Empty : resources.GetString("ClientAccountGuest");
+            SetStatus(IsSignedIn ? string.Empty : resources.GetString("ClientAccountGuest"));
             accountService.StateChanged += AccountService_StateChanged;
         }
 
         public string AccountIdentity => IsSignedIn && !string.IsNullOrWhiteSpace(Username)
             ? Username
             : resources.GetString("ClientAccountIdentityTitle");
+
+        public bool HasAccountInitial => IsSignedIn && !string.IsNullOrWhiteSpace(Username);
+
+        public string AccountInitial => HasAccountInitial
+            ? StringInfo.GetNextTextElement(Username.Trim()).ToUpper(CultureInfo.CurrentCulture)
+            : string.Empty;
 
         public string AccountStateText
         {
@@ -57,7 +64,27 @@ namespace Lively.UI.Shared.ViewModels
         private string username;
 
         [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasBannerStatus))]
+        [NotifyPropertyChangedFor(nameof(HasPlainStatus))]
         private string statusText;
+
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasBannerStatus))]
+        [NotifyPropertyChangedFor(nameof(HasPlainStatus))]
+        private string statusSeverity = "None";
+
+        public bool HasBannerStatus => !string.IsNullOrWhiteSpace(StatusText) &&
+            !string.Equals(StatusSeverity, "None", StringComparison.Ordinal);
+
+        public bool HasPlainStatus => !string.IsNullOrWhiteSpace(StatusText) && !HasBannerStatus;
+
+        public void ClearStatus() => SetStatus(string.Empty, "None");
+
+        private void SetStatus(string text, string severity = "None")
+        {
+            StatusSeverity = severity;
+            StatusText = text;
+        }
 
         [ObservableProperty]
         private string newPassword;
@@ -89,12 +116,16 @@ namespace Lively.UI.Shared.ViewModels
         partial void OnUsernameChanged(string value)
         {
             OnPropertyChanged(nameof(AccountIdentity));
+            OnPropertyChanged(nameof(HasAccountInitial));
+            OnPropertyChanged(nameof(AccountInitial));
             OnPropertyChanged(nameof(AccountStateText));
         }
 
         partial void OnIsSignedInChanged(bool value)
         {
             OnPropertyChanged(nameof(AccountIdentity));
+            OnPropertyChanged(nameof(HasAccountInitial));
+            OnPropertyChanged(nameof(AccountInitial));
             OnPropertyChanged(nameof(AccountStateText));
         }
 
@@ -111,7 +142,7 @@ namespace Lively.UI.Shared.ViewModels
             IsBusy = true;
             IsSignInRetryAvailable = false;
             IsWaitingForBrowser = true;
-            StatusText = resources.GetString("ClientAccountOpeningBrowser");
+            SetStatus(resources.GetString("ClientAccountOpeningBrowser"));
             try
             {
                 await SignInCoreAsync(loginCancellation.Token);
@@ -119,13 +150,13 @@ namespace Lively.UI.Shared.ViewModels
             catch (OperationCanceledException)
             {
                 ClearPendingFavorite();
-                StatusText = resources.GetString("ClientAccountSignInCancelled");
+                SetStatus(resources.GetString("ClientAccountSignInCancelled"), "Warning");
                 IsSignInRetryAvailable = true;
             }
             catch (Exception)
             {
                 ClearPendingFavorite();
-                StatusText = resources.GetString("ClientAccountSignInFailed");
+                SetStatus(resources.GetString("ClientAccountSignInFailed"), "Error");
                 SyncState();
                 IsSignInRetryAvailable = true;
             }
@@ -152,21 +183,21 @@ namespace Lively.UI.Shared.ViewModels
                 return;
             if (string.IsNullOrWhiteSpace(NewPassword) || !string.Equals(NewPassword, ConfirmPassword, StringComparison.Ordinal))
             {
-                StatusText = resources.GetString("ClientAccountPasswordsDoNotMatch");
+                SetStatus(resources.GetString("ClientAccountPasswordsDoNotMatch"), "Error");
                 return;
             }
 
             var passwordChanged = false;
             IsBusy = true;
             loginCancellation = new CancellationTokenSource();
-            StatusText = resources.GetString("ClientAccountChangingPassword");
+            SetStatus(resources.GetString("ClientAccountChangingPassword"));
             try
             {
                 await accountService.ChangePasswordAsync(NewPassword, loginCancellation.Token);
                 passwordChanged = true;
                 ClearPasswordFields();
                 SyncState();
-                StatusText = resources.GetString("ClientAccountPasswordChangedReauthorize");
+                SetStatus(resources.GetString("ClientAccountPasswordChangedReauthorize"), "Warning");
                 IsSignInRetryAvailable = false;
                 IsWaitingForBrowser = true;
                 PasswordChangeCompleted?.Invoke(this, EventArgs.Empty);
@@ -175,16 +206,16 @@ namespace Lively.UI.Shared.ViewModels
             catch (OperationCanceledException)
             {
                 ClearPendingFavorite();
-                StatusText = resources.GetString("ClientAccountSignInCancelled");
+                SetStatus(resources.GetString("ClientAccountSignInCancelled"), "Warning");
                 SyncState();
                 IsSignInRetryAvailable = passwordChanged;
             }
             catch (Exception)
             {
                 ClearPendingFavorite();
-                StatusText = resources.GetString(passwordChanged
+                SetStatus(resources.GetString(passwordChanged
                     ? "ClientAccountSignInFailed"
-                    : "ClientAccountPasswordChangeFailed");
+                    : "ClientAccountPasswordChangeFailed"), "Error");
                 SyncState();
                 IsSignInRetryAvailable = passwordChanged;
             }
@@ -203,19 +234,20 @@ namespace Lively.UI.Shared.ViewModels
             if (IsBusy)
                 return;
             IsBusy = true;
-            StatusText = resources.GetString("ClientAccountSigningOut");
+            SetStatus(resources.GetString("ClientAccountSigningOut"));
             try
             {
                 var result = await accountService.SignOutAsync(CancellationToken.None);
                 ClearPendingFavorite();
                 SyncState();
-                StatusText = result switch
+                var (statusMessage, severity) = result switch
                 {
-                    ClientAccountSignOutResult.Completed => resources.GetString("ClientAccountSignedOut"),
-                    ClientAccountSignOutResult.RevokeUnconfirmed => resources.GetString("ClientAccountRevokeUnconfirmed"),
-                    ClientAccountSignOutResult.LocalCredentialCleanupFailed => resources.GetString("ClientAccountLocalClearFailed"),
-                    _ => resources.GetString("ClientAccountLocalAndRevokeUnconfirmed")
+                    ClientAccountSignOutResult.Completed => (resources.GetString("ClientAccountSignedOut"), "Success"),
+                    ClientAccountSignOutResult.RevokeUnconfirmed => (resources.GetString("ClientAccountRevokeUnconfirmed"), "Warning"),
+                    ClientAccountSignOutResult.LocalCredentialCleanupFailed => (resources.GetString("ClientAccountLocalClearFailed"), "Error"),
+                    _ => (resources.GetString("ClientAccountLocalAndRevokeUnconfirmed"), "Error")
                 };
+                SetStatus(statusMessage, severity);
             }
             finally
             {
@@ -249,15 +281,17 @@ namespace Lively.UI.Shared.ViewModels
                 await accountService.RestoreAsync(CancellationToken.None);
                 SyncState();
                 var sessionExpired = hadStoredSession && !IsSignedIn;
-                StatusText = sessionExpired
-                    ? resources.GetString("ClientAccountSessionExpired")
-                    : IsSignedIn ? string.Empty : resources.GetString("ClientAccountGuest");
+                SetStatus(
+                    sessionExpired
+                        ? resources.GetString("ClientAccountSessionExpired")
+                        : IsSignedIn ? string.Empty : resources.GetString("ClientAccountGuest"),
+                    sessionExpired ? "Warning" : "None");
                 IsSignInRetryAvailable = sessionExpired;
             }
             catch (Exception)
             {
                 SyncState();
-                StatusText = resources.GetString("ClientAccountSignInFailed");
+                SetStatus(resources.GetString("ClientAccountSignInFailed"), "Error");
                 IsSignInRetryAvailable = !IsSignedIn;
             }
             finally
@@ -273,7 +307,7 @@ namespace Lively.UI.Shared.ViewModels
             SyncState();
             IsSignInRetryAvailable = false;
             IsWaitingForBrowser = false;
-            StatusText = string.Empty;
+            ClearStatus();
             await ResumePendingFavoriteAsync(cancellationToken);
         }
 
@@ -292,7 +326,7 @@ namespace Lively.UI.Shared.ViewModels
                     return;
                 if (wallpaper == null)
                 {
-                    StatusText = resources.GetString("OnlineWallpaperFavoriteUnavailable");
+                    SetStatus(resources.GetString("OnlineWallpaperFavoriteUnavailable"), "Warning");
                     PendingFavoriteCompleted?.Invoke(wallpaperId.Value, false);
                     return;
                 }
@@ -300,7 +334,7 @@ namespace Lively.UI.Shared.ViewModels
                 if (generation != accountService.SessionGeneration)
                     return;
                 PendingFavoriteCompleted?.Invoke(wallpaperId.Value, true);
-                StatusText = resources.GetString("OnlineWallpaperFavoriteAdded");
+                SetStatus(resources.GetString("OnlineWallpaperFavoriteAdded"), "Success");
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -310,7 +344,7 @@ namespace Lively.UI.Shared.ViewModels
             {
                 if (generation != accountService.SessionGeneration)
                     return;
-                StatusText = resources.GetString("ClientAccountFavoriteFailed");
+                SetStatus(resources.GetString("ClientAccountFavoriteFailed"), "Error");
             }
         }
 
@@ -341,7 +375,7 @@ namespace Lively.UI.Shared.ViewModels
         {
             SyncState();
             if (!IsBusy)
-                StatusText = IsSignedIn ? string.Empty : resources.GetString("ClientAccountGuest");
+                SetStatus(IsSignedIn ? string.Empty : resources.GetString("ClientAccountGuest"));
         }
     }
 }

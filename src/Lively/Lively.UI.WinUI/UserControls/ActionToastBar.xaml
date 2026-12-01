@@ -1,0 +1,298 @@
+<UserControl
+    x:Class="Lively.UI.WinUI.UserControls.ActionToastBar"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:animations="using:CommunityToolkit.WinUI.Animations"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    HorizontalAlignment="Center"
+    VerticalAlignment="Bottom"
+    Loaded="ActionToastBar_Loaded"
+    Unloaded="ActionToastBar_Unloaded"
+    mc:Ignorable="d">
+    <UserControl.Resources>
+        <ThemeShadow x:Name="ToastShadow" />
+    </UserControl.Resources>
+
+    <Grid
+        x:Name="ToastRoot"
+        MaxWidth="480"
+        Margin="16,0,16,20"
+        HorizontalAlignment="Center"
+        VerticalAlignment="Bottom"
+        AutomationProperties.LiveSetting="Polite"
+        PointerEntered="ToastRoot_PointerEntered"
+        PointerExited="ToastRoot_PointerExited"
+        Visibility="Collapsed">
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup x:Name="SeverityStates">
+                <VisualState x:Name="Informational">
+                    <VisualState.Setters>
+                        <Setter Target="IconBackground.Foreground" Value="{ThemeResource InfoBarInformationalSeverityIconBackground}" />
+                        <Setter Target="StatusGlyph.Foreground" Value="{ThemeResource InfoBarInformationalSeverityIconForeground}" />
+                        <Setter Target="StatusGlyph.Text" Value="{StaticResource InfoBarInformationalIconGlyph}" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="Success">
+                    <VisualState.Setters>
+                        <Setter Target="IconBackground.Foreground" Value="{ThemeResource InfoBarSuccessSeverityIconBackground}" />
+                        <Setter Target="StatusGlyph.Foreground" Value="{ThemeResource InfoBarSuccessSeverityIconForeground}" />
+                        <Setter Target="StatusGlyph.Text" Value="{StaticResource InfoBarSuccessIconGlyph}" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="Warning">
+                    <VisualState.Setters>
+                        <Setter Target="IconBackground.Foreground" Value="{ThemeResource InfoBarWarningSeverityIconBackground}" />
+                        <Setter Target="StatusGlyph.Foreground" Value="{ThemeResource InfoBarWarningSeverityIconForeground}" />
+                        <Setter Target="StatusGlyph.Text" Value="{StaticResource InfoBarWarningIconGlyph}" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="Error">
+                    <VisualState.Setters>
+                        <Setter Target="IconBackground.Foreground" Value="{ThemeResource InfoBarErrorSeverityIconBackground}" />
+                        <Setter Target="StatusGlyph.Foreground" Value="{ThemeResource InfoBarErrorSeverityIconForeground}" />
+                        <Setter Target="StatusGlyph.Text" Value="{StaticResource InfoBarErrorIconGlyph}" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+        <animations:Implicit.ShowAnimations>
+            <animations:OpacityAnimation
+                From="0"
+                To="1.0"
+                Duration="0:0:0.16" />
+        </animations:Implicit.ShowAnimations>
+        <animations:Implicit.HideAnimations>
+            <animations:OpacityAnimation
+                From="1.0"
+                To="0"
+                Duration="0:0:0.12" />
+        </animations:Implicit.HideAnimations>
+
+        <Border
+            Background="{ThemeResource ActionToastSurfaceBrush}"
+            CornerRadius="20"
+            IsHitTestVisible="False"
+            Shadow="{StaticResource ToastShadow}"
+            Translation="0,0,28" />
+
+        <Border
+            MinHeight="40"
+            Padding="12,5,6,5"
+            Background="{ThemeResource ActionToastSurfaceBrush}"
+            BorderBrush="{ThemeResource ActionToastBorderBrush}"
+            BorderThickness="1"
+            CornerRadius="20">
+            <Grid ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <Grid VerticalAlignment="Center">
+                    <TextBlock
+                        x:Name="IconBackground"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        AutomationProperties.AccessibilityView="Raw"
+                        FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                        FontSize="18"
+                        Foreground="{ThemeResource InfoBarInformationalSeverityIconBackground}"
+                        IsTextScaleFactorEnabled="False"
+                        Text="{StaticResource InfoBarIconBackgroundGlyph}" />
+                    <TextBlock
+                        x:Name="StatusGlyph"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                        FontSize="18"
+                        Foreground="{ThemeResource InfoBarInformationalSeverityIconForeground}"
+                        IsTextScaleFactorEnabled="False"
+                        Text="{StaticResource InfoBarInformationalIconGlyph}" />
+                </Grid>
+
+                <TextBlock
+                    x:Name="MessageText"
+                    Grid.Column="1"
+                    Margin="0,0,2,0"
+                    VerticalAlignment="Center"
+                    FontSize="13.5"
+                    Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                    Text="{x:Bind Message, Mode=OneWay}"
+                    TextWrapping="WrapWholeWords" />
+
+                <StackPanel
+                    Grid.Column="2"
+                    VerticalAlignment="Center"
+                    Orientation="Horizontal"
+                    Spacing="6">
+                    <StackPanel
+                        x:Name="ActionHost"
+                        VerticalAlignment="Center"
+                        Orientation="Horizontal"
+                        Spacing="6"
+                        Visibility="Collapsed">
+                        <Button
+                            x:Name="UndoActionButton"
+                            Height="28"
+                            MinHeight="28"
+                            Padding="10,0"
+                            Background="{ThemeResource ActionToastUndoBackgroundBrush}"
+                            BorderThickness="0"
+                            Command="{x:Bind ActionCommand, Mode=OneWay}"
+                            CornerRadius="14"
+                            Foreground="{ThemeResource AccountBrandForegroundBrush}"
+                            Visibility="Collapsed">
+                            <Button.Resources>
+                                <ResourceDictionary>
+                                    <ResourceDictionary.ThemeDictionaries>
+                                        <ResourceDictionary x:Key="Default">
+                                            <StaticResource x:Key="ButtonBackground" ResourceKey="ActionToastUndoBackgroundBrush" />
+                                            <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="ActionToastUndoPointerOverBrush" />
+                                            <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="ActionToastUndoPressedBrush" />
+                                            <StaticResource x:Key="ButtonForeground" ResourceKey="AccountBrandForegroundBrush" />
+                                            <StaticResource x:Key="ButtonForegroundPointerOver" ResourceKey="AccountBrandSubtleHoverForegroundBrush" />
+                                            <StaticResource x:Key="ButtonForegroundPressed" ResourceKey="AccountBrandSubtleHoverForegroundBrush" />
+                                        </ResourceDictionary>
+                                        <ResourceDictionary x:Key="Light">
+                                            <StaticResource x:Key="ButtonBackground" ResourceKey="ActionToastUndoBackgroundBrush" />
+                                            <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="ActionToastUndoPointerOverBrush" />
+                                            <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="ActionToastUndoPressedBrush" />
+                                            <StaticResource x:Key="ButtonForeground" ResourceKey="AccountBrandForegroundBrush" />
+                                            <StaticResource x:Key="ButtonForegroundPointerOver" ResourceKey="AccountBrandSubtleHoverForegroundBrush" />
+                                            <StaticResource x:Key="ButtonForegroundPressed" ResourceKey="AccountBrandSubtleHoverForegroundBrush" />
+                                        </ResourceDictionary>
+                                        <ResourceDictionary x:Key="HighContrast">
+                                            <StaticResource x:Key="ButtonBackground" ResourceKey="ActionToastUndoBackgroundBrush" />
+                                            <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="ActionToastUndoPointerOverBrush" />
+                                            <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="ActionToastUndoPressedBrush" />
+                                            <StaticResource x:Key="ButtonForeground" ResourceKey="AccountBrandForegroundBrush" />
+                                            <StaticResource x:Key="ButtonForegroundPointerOver" ResourceKey="AccountBrandSubtleHoverForegroundBrush" />
+                                            <StaticResource x:Key="ButtonForegroundPressed" ResourceKey="AccountBrandSubtleHoverForegroundBrush" />
+                                        </ResourceDictionary>
+                                    </ResourceDictionary.ThemeDictionaries>
+                                </ResourceDictionary>
+                            </Button.Resources>
+                            <StackPanel
+                                VerticalAlignment="Center"
+                                Orientation="Horizontal"
+                                Spacing="5">
+                                <FontIcon FontSize="12" Glyph="&#xE7A7;" />
+                                <TextBlock
+                                    FontSize="12.5"
+                                    FontWeight="SemiBold"
+                                    Text="{x:Bind ActionText, Mode=OneWay}" />
+                            </StackPanel>
+                        </Button>
+                        <Button
+                            x:Name="PrimaryActionButton"
+                            Height="28"
+                            MinHeight="28"
+                            Padding="10,0"
+                            Background="{ThemeResource ActionToastPrimaryBackgroundBrush}"
+                            BorderThickness="0"
+                            Command="{x:Bind ActionCommand, Mode=OneWay}"
+                            CornerRadius="14"
+                            Foreground="{ThemeResource ActionToastPrimaryForegroundBrush}"
+                            Visibility="Collapsed">
+                            <Button.Resources>
+                                <ResourceDictionary>
+                                    <ResourceDictionary.ThemeDictionaries>
+                                        <ResourceDictionary x:Key="Default">
+                                            <StaticResource x:Key="ButtonBackground" ResourceKey="ActionToastPrimaryBackgroundBrush" />
+                                            <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="ActionToastPrimaryPointerOverBrush" />
+                                            <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="ActionToastPrimaryPressedBrush" />
+                                            <StaticResource x:Key="ButtonForeground" ResourceKey="ActionToastPrimaryForegroundBrush" />
+                                            <StaticResource x:Key="ButtonForegroundPointerOver" ResourceKey="ActionToastPrimaryForegroundBrush" />
+                                            <StaticResource x:Key="ButtonForegroundPressed" ResourceKey="ActionToastPrimaryForegroundBrush" />
+                                        </ResourceDictionary>
+                                        <ResourceDictionary x:Key="Light">
+                                            <StaticResource x:Key="ButtonBackground" ResourceKey="ActionToastPrimaryBackgroundBrush" />
+                                            <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="ActionToastPrimaryPointerOverBrush" />
+                                            <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="ActionToastPrimaryPressedBrush" />
+                                            <StaticResource x:Key="ButtonForeground" ResourceKey="ActionToastPrimaryForegroundBrush" />
+                                            <StaticResource x:Key="ButtonForegroundPointerOver" ResourceKey="ActionToastPrimaryForegroundBrush" />
+                                            <StaticResource x:Key="ButtonForegroundPressed" ResourceKey="ActionToastPrimaryForegroundBrush" />
+                                        </ResourceDictionary>
+                                        <ResourceDictionary x:Key="HighContrast">
+                                            <StaticResource x:Key="ButtonBackground" ResourceKey="ActionToastPrimaryBackgroundBrush" />
+                                            <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="ActionToastPrimaryPointerOverBrush" />
+                                            <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="ActionToastPrimaryPressedBrush" />
+                                            <StaticResource x:Key="ButtonForeground" ResourceKey="ActionToastPrimaryForegroundBrush" />
+                                            <StaticResource x:Key="ButtonForegroundPointerOver" ResourceKey="ActionToastPrimaryForegroundBrush" />
+                                            <StaticResource x:Key="ButtonForegroundPressed" ResourceKey="ActionToastPrimaryForegroundBrush" />
+                                        </ResourceDictionary>
+                                    </ResourceDictionary.ThemeDictionaries>
+                                </ResourceDictionary>
+                            </Button.Resources>
+                            <StackPanel
+                                VerticalAlignment="Center"
+                                Orientation="Horizontal"
+                                Spacing="5">
+                                <FontIcon FontSize="11" Glyph="&#xE7F4;" />
+                                <TextBlock
+                                    FontSize="12.5"
+                                    FontWeight="SemiBold"
+                                    Text="{x:Bind ActionText, Mode=OneWay}" />
+                            </StackPanel>
+                        </Button>
+                        <Border
+                            x:Name="ActionDivider"
+                            Width="1"
+                            Height="14"
+                            VerticalAlignment="Center"
+                            Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+                    </StackPanel>
+
+                    <Button
+                        x:Name="CloseButton"
+                        x:Uid="ActionToastCloseButton"
+                        Width="28"
+                        Height="28"
+                        MinWidth="28"
+                        MinHeight="28"
+                        Padding="0"
+                        VerticalAlignment="Center"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        Click="CloseButton_Click"
+                        CornerRadius="14"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}">
+                        <Button.Resources>
+                            <ResourceDictionary>
+                                <ResourceDictionary.ThemeDictionaries>
+                                    <ResourceDictionary x:Key="Default">
+                                        <SolidColorBrush x:Key="ButtonBackground" Color="Transparent" />
+                                        <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="SubtleFillColorSecondaryBrush" />
+                                        <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="SubtleFillColorTertiaryBrush" />
+                                        <StaticResource x:Key="ButtonForeground" ResourceKey="TextFillColorSecondaryBrush" />
+                                        <StaticResource x:Key="ButtonForegroundPointerOver" ResourceKey="TextFillColorPrimaryBrush" />
+                                        <StaticResource x:Key="ButtonForegroundPressed" ResourceKey="TextFillColorPrimaryBrush" />
+                                    </ResourceDictionary>
+                                    <ResourceDictionary x:Key="Light">
+                                        <SolidColorBrush x:Key="ButtonBackground" Color="Transparent" />
+                                        <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="SubtleFillColorSecondaryBrush" />
+                                        <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="SubtleFillColorTertiaryBrush" />
+                                        <StaticResource x:Key="ButtonForeground" ResourceKey="TextFillColorSecondaryBrush" />
+                                        <StaticResource x:Key="ButtonForegroundPointerOver" ResourceKey="TextFillColorPrimaryBrush" />
+                                        <StaticResource x:Key="ButtonForegroundPressed" ResourceKey="TextFillColorPrimaryBrush" />
+                                    </ResourceDictionary>
+                                    <ResourceDictionary x:Key="HighContrast">
+                                        <SolidColorBrush x:Key="ButtonBackground" Color="Transparent" />
+                                        <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="SystemColorHighlightColorBrush" />
+                                        <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="SystemColorHighlightColorBrush" />
+                                        <StaticResource x:Key="ButtonForeground" ResourceKey="SystemColorWindowTextColorBrush" />
+                                        <StaticResource x:Key="ButtonForegroundPointerOver" ResourceKey="SystemColorHighlightTextColorBrush" />
+                                        <StaticResource x:Key="ButtonForegroundPressed" ResourceKey="SystemColorHighlightTextColorBrush" />
+                                    </ResourceDictionary>
+                                </ResourceDictionary.ThemeDictionaries>
+                            </ResourceDictionary>
+                        </Button.Resources>
+                        <FontIcon FontSize="10" Glyph="&#xE711;" />
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>
