@@ -23,7 +23,6 @@ namespace Lively.UI.Shared.ViewModels
             IsUnavailable = false;
         }
 
-        internal bool FavoriteStatusKnown { get; set; }
         internal long FavoriteStatusRevision { get; set; }
         public long Id { get; }
         internal WallpaperCatalogRecord CatalogRecord { get; private set; }

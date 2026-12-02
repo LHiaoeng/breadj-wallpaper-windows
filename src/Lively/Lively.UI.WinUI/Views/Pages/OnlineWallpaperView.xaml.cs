@@ -22,6 +22,7 @@ namespace Lively.UI.WinUI.Views.Pages
         private readonly IResourceService resources;
         private readonly DispatcherTimer actionNoticeTimer = new() { Interval = TimeSpan.FromSeconds(3.5) };
         private ScrollViewer wallpaperScrollViewer;
+        private bool viewportFillCheckQueued;
         private MainWindow mainWindow;
         private OnlineWallpaperPreviewWindow previewWindow;
 
@@ -49,9 +50,10 @@ namespace Lively.UI.WinUI.Views.Pages
         protected override void OnNavigatedFrom(NavigationEventArgs e)
         {
             actionNoticeTimer.Stop();
-            viewModel.OnNavigatedFrom();
             if (wallpaperScrollViewer != null)
                 wallpaperScrollViewer.ViewChanged -= WallpaperScrollViewer_ViewChanged;
+            wallpaperScrollViewer = null;
+            viewModel.OnNavigatedFrom();
             if (mainWindow != null)
                 mainWindow.Activated -= MainWindow_Activated;
             previewWindow?.Close();
@@ -61,6 +63,9 @@ namespace Lively.UI.WinUI.Views.Pages
 
         private void ViewModel_PropertyChanged(object sender, PropertyChangedEventArgs e)
         {
+            if (e.PropertyName == nameof(viewModel.IsLoading) && !viewModel.IsLoading)
+                QueueViewportFillCheck();
+
             if (e.PropertyName == nameof(viewModel.ActionNoticeVersion))
             {
                 if (viewModel.HasActionNotice)
@@ -119,7 +124,7 @@ namespace Lively.UI.WinUI.Views.Pages
             DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, async () =>
             {
                 await viewModel.LoadInitialAsync();
-                TryLoadMoreIfNeeded();
+                QueueViewportFillCheck();
             });
         }
 
@@ -229,13 +234,13 @@ namespace Lively.UI.WinUI.Views.Pages
         private void WallpaperGrid_Loaded(object sender, RoutedEventArgs e)
         {
             OnlineWallpaperLayoutHelper.UpdateAdaptiveGridItemSize(WallpaperGrid);
-            TryLoadMoreIfNeeded();
+            QueueViewportFillCheck();
         }
 
         private void WallpaperGrid_SizeChanged(object sender, SizeChangedEventArgs e)
         {
             OnlineWallpaperLayoutHelper.UpdateAdaptiveGridItemSize(WallpaperGrid);
-            TryLoadMoreIfNeeded();
+            QueueViewportFillCheck();
         }
 
         private void WallpaperScrollViewer_ViewChanged(object sender, ScrollViewerViewChangedEventArgs e)
@@ -249,6 +254,20 @@ namespace Lively.UI.WinUI.Views.Pages
             if (wallpaperScrollViewer != null && viewModel.CanLoadMore &&
                 wallpaperScrollViewer.ScrollableHeight - wallpaperScrollViewer.VerticalOffset <= 120)
                 _ = viewModel.LoadMoreAsync();
+        }
+
+        private void QueueViewportFillCheck()
+        {
+            if (viewportFillCheckQueued || wallpaperScrollViewer == null)
+                return;
+
+            viewportFillCheckQueued = DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+            {
+                viewportFillCheckQueued = false;
+                if (wallpaperScrollViewer != null && viewModel.CanLoadMore &&
+                    OnlineWallpaperLayoutHelper.GetViewportItemCapacity(WallpaperGrid, wallpaperScrollViewer.ViewportHeight) > viewModel.Wallpapers.Count)
+                    _ = viewModel.LoadMoreAsync();
+            });
         }
 
         private void ResetScrollPosition()

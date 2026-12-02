@@ -46,7 +46,9 @@ namespace Lively.UI.Shared.ViewModels
         private int currentPage;
         private long listRequestId;
         private readonly HashSet<long> pendingFavoriteRemovals = new();
+        private readonly HashSet<OnlineWallpaperItem> uncheckedFavorites = new();
         private CancellationTokenSource favoriteStatusRequest;
+        private WallpaperData[] syncedDesktopWallpapers;
         private static readonly TimeSpan FavoriteStatusRefreshInterval = TimeSpan.FromMinutes(1);
         private long lastFavoriteCheck;
         private long observedSessionGeneration;
@@ -217,11 +219,7 @@ namespace Lively.UI.Shared.ViewModels
         public void OnNavigatedTo()
         {
             isPageActive = true;
-            if (Wallpapers.Count > 0)
-            {
-                SyncActiveWallpaperStates(Wallpapers, desktopCore);
-                _ = CheckUnknownFavoriteStatusesAsync();
-            }
+            SyncActiveWallpaperStatesIfChanged();
         }
 
         public async Task LoadInitialAsync()
@@ -340,7 +338,7 @@ namespace Lively.UI.Shared.ViewModels
             try
             {
                 await desktopCore.SetWallpaper(item.DownloadedWallpaper, monitor);
-                SyncActiveWallpaperStates(Wallpapers, desktopCore);
+                SyncActiveWallpaperStatesIfChanged();
                 item.DownloadStatusText = null;
                 ShowActionNotice(resources.GetString("OnlineWallpaperSetSucceeded"), "Success");
             }
@@ -401,14 +399,13 @@ namespace Lively.UI.Shared.ViewModels
                 return Task.CompletedTask;
 
             lastFavoriteCheck = Environment.TickCount64;
-            foreach (var item in Wallpapers)
-                item.FavoriteStatusKnown = false;
+            uncheckedFavorites.UnionWith(Wallpapers);
             return CheckUnknownFavoriteStatusesAsync();
         }
 
         private async Task CheckUnknownFavoriteStatusesAsync()
         {
-            if (favoriteStatusRequest != null || !isPageActive || !accountService.IsSignedIn)
+            if (uncheckedFavorites.Count == 0 || favoriteStatusRequest != null || !isPageActive || !accountService.IsSignedIn)
                 return;
 
             using var request = new CancellationTokenSource();
@@ -416,17 +413,18 @@ namespace Lively.UI.Shared.ViewModels
             var generation = accountService.SessionGeneration;
             try
             {
-                while (isPageActive && generation == accountService.SessionGeneration)
+                while (uncheckedFavorites.Count > 0 && isPageActive && generation == accountService.SessionGeneration)
                 {
-                    var unknown = Wallpapers.Where(item => !item.FavoriteStatusKnown).ToArray();
-                    if (unknown.Length == 0)
-                        break;
+                    var unknown = uncheckedFavorites.ToArray();
                     if (lastFavoriteCheck == 0)
                         lastFavoriteCheck = Environment.TickCount64;
-                    foreach (var batch in unknown.Chunk(100))
+                    foreach (var pendingBatch in unknown.Chunk(100))
                     {
-                        if (!isPageActive || generation != accountService.SessionGeneration)
+                        if (request.IsCancellationRequested || !isPageActive || generation != accountService.SessionGeneration)
                             return;
+                        var batch = pendingBatch.Where(uncheckedFavorites.Contains).ToArray();
+                        if (batch.Length == 0)
+                            continue;
                         var revisions = batch.Select(item => item.FavoriteStatusRevision).ToArray();
                         var ids = await accountService.GetFavoriteStatusesAsync(batch.Select(item => item.Id), request.Token);
                         if (request.IsCancellationRequested || generation != accountService.SessionGeneration)
@@ -434,10 +432,9 @@ namespace Lively.UI.Shared.ViewModels
                         for (var index = 0; index < batch.Length; index++)
                         {
                             var item = batch[index];
-                            if (revisions[index] != item.FavoriteStatusRevision)
+                            if (revisions[index] != item.FavoriteStatusRevision || !uncheckedFavorites.Remove(item))
                                 continue;
                             item.IsFavorite = !pendingFavoriteRemovals.Contains(item.Id) && ids.Contains(item.Id);
-                            item.FavoriteStatusKnown = true;
                         }
                     }
                 }
@@ -702,6 +699,7 @@ namespace Lively.UI.Shared.ViewModels
             currentPage = 0;
             HasMore = true;
             HasLoadError = false;
+            uncheckedFavorites.Clear();
             Wallpapers.Clear();
             loadedIds.Clear();
             StatusText = resources.GetString("OnlineWallpaperLoading");
@@ -776,12 +774,15 @@ namespace Lively.UI.Shared.ViewModels
                 {
                     if (refresh)
                     {
+                        uncheckedFavorites.Clear();
                         Wallpapers.Clear();
                         loadedIds.Clear();
                     }
                     foreach (var record in received)
                     {
                         loadedIds.Add(record.Id);
+                        if (isSignedIn)
+                            uncheckedFavorites.Add(record);
                         Wallpapers.Add(record);
                     }
                 }
@@ -878,11 +879,11 @@ namespace Lively.UI.Shared.ViewModels
             favoriteStatusRequest?.Cancel();
             lastFavoriteCheck = 0;
             pendingFavoriteRemovals.Clear();
+            uncheckedFavorites.Clear();
+            if (accountService.IsSignedIn)
+                uncheckedFavorites.UnionWith(Wallpapers);
             foreach (var item in Wallpapers)
-            {
                 item.IsFavorite = false;
-                item.FavoriteStatusKnown = false;
-            }
             ClearActionNotice();
             if (isPageActive && accountService.IsSignedIn)
                 _ = CheckUnknownFavoriteStatusesAsync();
@@ -890,13 +891,29 @@ namespace Lively.UI.Shared.ViewModels
 
         private void DesktopCore_WallpaperChanged(object sender, EventArgs e)
         {
-            dispatcher.TryEnqueue(() => SyncActiveWallpaperStates(Wallpapers, desktopCore));
+            dispatcher.TryEnqueue(SyncActiveWallpaperStatesIfChanged);
+        }
+
+        private void SyncActiveWallpaperStatesIfChanged()
+        {
+            var wallpapers = desktopCore.Wallpapers;
+            if (syncedDesktopWallpapers != null && wallpapers.SequenceEqual(syncedDesktopWallpapers))
+                return;
+
+            var snapshot = wallpapers.ToArray();
+            SyncActiveWallpaperStates(Wallpapers, snapshot);
+            syncedDesktopWallpapers = snapshot;
         }
 
         internal static void SyncActiveWallpaperStates(IEnumerable<OnlineWallpaperItem> items, IDesktopCoreClient desktopCore)
         {
+            SyncActiveWallpaperStates(items, desktopCore.Wallpapers);
+        }
+
+        private static void SyncActiveWallpaperStates(IEnumerable<OnlineWallpaperItem> items, IReadOnlyList<WallpaperData> wallpapers)
+        {
             var activePaths = new HashSet<string>(
-                desktopCore.Wallpapers
+                wallpapers
                     .Select(w => w?.LivelyInfoFolderPath)
                     .Where(path => !string.IsNullOrWhiteSpace(path)),
                 StringComparer.OrdinalIgnoreCase);
@@ -952,7 +969,7 @@ namespace Lively.UI.Shared.ViewModels
             foreach (var item in Wallpapers.Where(item => item.Id == wallpaperId))
             {
                 item.FavoriteStatusRevision++;
-                item.FavoriteStatusKnown = true;
+                uncheckedFavorites.Remove(item);
                 item.IsFavorite = isFavorite && !pendingFavoriteRemovals.Contains(wallpaperId);
             }
         }

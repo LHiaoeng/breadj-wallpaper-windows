@@ -43,7 +43,7 @@ namespace Lively.UI.WinUI.Helpers
             if (gridView?.ItemsPanelRoot is not ItemsWrapGrid panel || gridView.ActualWidth <= 0)
                 return;
 
-            var availableWidth = gridView.ActualWidth - gridView.Padding.Left - gridView.Padding.Right - 2;
+            var availableWidth = GetAvailableWidth(gridView);
             if (availableWidth <= 0)
                 return;
 
@@ -76,5 +76,19 @@ namespace Lively.UI.WinUI.Helpers
                 panel.ItemHeight = finalSlotHeight;
             }
         }
+
+        public static int GetViewportItemCapacity(GridView gridView, double viewportHeight)
+        {
+            if (gridView.ItemsPanelRoot is not ItemsWrapGrid panel ||
+                !(panel.ItemWidth > 0 && panel.ItemHeight > 0) || viewportHeight <= gridView.Padding.Top)
+                return 0;
+
+            var columns = Math.Max(1, (int)Math.Floor(GetAvailableWidth(gridView) / panel.ItemWidth));
+            var rows = (int)Math.Ceiling((viewportHeight - gridView.Padding.Top) / panel.ItemHeight);
+            return columns * rows;
+        }
+
+        private static double GetAvailableWidth(GridView gridView) =>
+            gridView.ActualWidth - gridView.Padding.Left - gridView.Padding.Right - 2;
     }
 }

@@ -79,6 +79,10 @@
 
 列表加载沿用现有分页和请求世代控制；新搜索、切页或账号变化后的晚到结果不能混入当前列表。本文不增加新的服务端字段、下载规则或账号门槛。
 
+在线壁纸首批结果或筛选结果不足以填满当前可见网格时，自动按当前条件补页，直到填满、结果耗尽或请求失败。滚动接近底部时继续按原规则加载。
+
+切回在线壁纸时复用已加载的列表。桌面状态快照变化后才重新同步已有条目，新条目加载时单独计算。收藏状态只查待确认条目，跨页收藏操作即时更新对应卡片，窗口重新激活时按原间隔复核。
+
 ## 实施入口与验收
 
 主要入口为 [`OnlineWallpaperView.xaml`](../../src/Lively/Lively.UI.WinUI/Views/Pages/OnlineWallpaperView.xaml)、[`OnlineWallpaperView.xaml.cs`](../../src/Lively/Lively.UI.WinUI/Views/Pages/OnlineWallpaperView.xaml.cs)、[`OnlineWallpaperViewModel.cs`](../../src/Lively/Lively.UI.Shared/ViewModels/OnlineWallpaperViewModel.cs) 和 [`OnlineWallpaperPreviewWindow.xaml`](../../src/Lively/Lively.UI.WinUI/Views/OnlineWallpaperPreviewWindow.xaml)。菜单沿用现有下载、设置、收藏和预览命令，改动限于在线页及预览呈现；本地图库的窗口和卡片无需为此改造。
