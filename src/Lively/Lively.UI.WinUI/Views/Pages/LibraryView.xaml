@@ -30,7 +30,7 @@
         <GridView
             x:Name="LibraryGrid"
             Margin="0"
-            Padding="10,4,10,16"
+            Padding="10,6,10,16"
             HorizontalAlignment="Stretch"
             VerticalAlignment="Stretch"
             animations:ItemsReorderAnimation.Duration="0:0:0.2"

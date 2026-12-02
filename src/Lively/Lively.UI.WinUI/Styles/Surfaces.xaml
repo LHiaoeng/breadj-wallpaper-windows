@@ -11,24 +11,6 @@
         <Setter Property="CornerRadius" Value="{ThemeResource OverlayCornerRadius}" />
     </Style>
 
-    <!--  Subtle translucent Fluent 2 module tray for gallery filter toolbars  -->
-    <Style x:Key="BreadJFilterBarSurfaceStyle" TargetType="Border">
-        <Setter Property="Padding" Value="12,10" />
-        <Setter Property="Background" Value="{ThemeResource LayerFillColorDefaultBrush}" />
-        <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="{ThemeResource OverlayCornerRadius}" />
-    </Style>
-
-    <!--  Centered text box style for toolbar AutoSuggestBox  -->
-    <Style
-        x:Key="BreadJToolbarSearchTextBoxStyle"
-        BasedOn="{StaticResource AutoSuggestBoxTextBoxStyle}"
-        TargetType="TextBox">
-        <Setter Property="VerticalContentAlignment" Value="Center" />
-        <Setter Property="Padding" Value="12,8,6,8" />
-    </Style>
-
     <!--  Standard transparent container for adaptive wallpaper gallery cards  -->
     <Style x:Key="BreadJGalleryGridViewItemContainerStyle" TargetType="GridViewItem">
         <Setter Property="Margin" Value="6" />

@@ -29,7 +29,7 @@
 
 ### 筛选区域（`WallpaperFilterBar`）
 
-顶部工具行统一由公共组件 [`WallpaperFilterBar`](../../src/Lively/Lively.UI.WinUI/UserControls/WallpaperFilterBar.xaml) 承载，外层使用 `BreadJFilterBarSurfaceStyle`（`LayerFillColorDefaultBrush` + 1px `CardStrokeColorDefaultBrush` + `OverlayCornerRadius`、`Padding="12,10"`），以极轻薄的 Fluent 2 功能托盘区分工具区与下方封面画廊，同时不破坏窗口 Mica 通透感。左侧搜索框占据可伸缩主要宽度，右侧依次为来源筛选 `ComboBox`、类型 `Segmented`（全部 / 图片 / 视频）、条件性「清除筛选」按钮与「刷新」图标按钮，宽屏（`≥880` DIP）单行排布、窄屏自动折为两行。
+顶部工具行统一由公共组件 [`WallpaperFilterBar`](../../src/Lively/Lively.UI.WinUI/UserControls/WallpaperFilterBar.xaml) 承载，不包外层盒状托盘，采用通栏吸顶命令栏布局（上下内边距各 `12 DIP`，底部仅留一条 `1px` `DividerStrokeColorDefaultBrush` 滚动裁切边线），让下方画廊滚动时自然收进边线之下而不与筛选控件相撞。内部直接以纯原生 Fluent 2 `32 DIP` 控件平铺：左侧 `AutoSuggestBox` 占据可伸缩主要宽度，右侧依次为来源筛选 `ComboBox`、类型原生 `Segmented`（全部 / 图片 / 视频）、条件性「清除筛选」按钮与 `32×32`「刷新」图标按钮；同排控件统一 `8 DIP` 间距，与下方首行卡片保持 `12 DIP` 垂直间距，宽屏（`≥880` DIP）单行排布、窄屏自动折为两行。
 
 输入尚未提交时，网格仍显示上一次查询结果，不把草稿当作已生效条件；框内清空会提交空标题（不改变来源与类型）；类型切换、来源切换与刷新立即生效并回到列表开头；「清除筛选」一次清空搜索与筛选条件。工具行及列表页空态（`StatusPlaceholder`）均复用同一重置入口。
 

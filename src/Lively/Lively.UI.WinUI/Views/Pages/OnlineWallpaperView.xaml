@@ -25,7 +25,6 @@
         <userControls:WallpaperFilterBar
             x:Name="FilterBar"
             Grid.Row="0"
-            Margin="16,12,16,8"
             ClearFiltersRequested="FilterBar_ClearFiltersRequested"
             HasActiveFilters="{Binding HasActiveFilters}"
             RefreshRequested="FilterBar_RefreshRequested"
@@ -36,12 +35,13 @@
 
         <InfoBar
             Grid.Row="1"
-            Margin="16,0,16,8"
+            Margin="16,12,16,0"
             AutomationProperties.LiveSetting="Assertive"
             IsClosable="False"
             IsOpen="{Binding HasPageErrorBanner}"
             Message="{Binding PageErrorMessage}"
-            Severity="Error">
+            Severity="Error"
+            Visibility="{Binding HasPageErrorBanner, Converter={StaticResource VisibilityConverter}}">
             <InfoBar.ActionButton>
                 <Button
                     x:Uid="OnlineWallpaperRetryLoading"
@@ -55,7 +55,7 @@
             x:Name="WallpaperGrid"
             Grid.Row="2"
             Margin="0"
-            Padding="10,4,10,16"
+            Padding="10,6,10,16"
             IsItemClickEnabled="True"
             ItemClick="WallpaperGrid_ItemClick"
             ItemContainerStyle="{StaticResource BreadJGalleryGridViewItemContainerStyle}"

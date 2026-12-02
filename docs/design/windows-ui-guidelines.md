@@ -12,7 +12,7 @@
 - **全局令牌与样式**（由 `App.xaml` 按序并入）：
   - [Tokens.xaml](../../src/Lively/Lively.UI.WinUI/Styles/Tokens.xaml)：面包集暖橘全局强调色、品牌/表面/危险/媒体遮罩画刷与圆角/间距常量（`OverlayCornerRadius` 卡片/浮层、`ControlCornerRadius` 标签、`BreadJCornerRadiusTile` 6px 卡片叠层微件）。
   - [Buttons.xaml](../../src/Lively/Lively.UI.WinUI/Styles/Buttons.xaml)：系统 `AccentButtonStyle`、Toast 胶囊按钮、危险操作按钮与媒体叠层微件样式。
-  - [Surfaces.xaml](../../src/Lively/Lively.UI.WinUI/Styles/Surfaces.xaml)：零额外视觉树开销的公共表面样式（品牌头卡 `BreadJBrandHeroCardStyle`、筛选托盘、搜索框、画廊 `GridView` 容器）。
+  - [Surfaces.xaml](../../src/Lively/Lively.UI.WinUI/Styles/Surfaces.xaml)：零额外视觉树开销的公共表面样式（品牌头卡 `BreadJBrandHeroCardStyle`、画廊 `GridView` 容器）。
 - **4 个共享业务 `UserControl`**（高频跨页复用且原生无现成能力；新增 `UserControl` 须满足原生无替代且 **≥ 2 页复用**或具备独立状态机）：
   - `WallpaperFilterBar`：搜索 + 来源 + 类型分段 + 清除/刷新自适应筛选栏（用于在线壁纸、我的收藏）。
   - `StatusPlaceholder`：无外框居中三段式空态/引导块（用于本地库、在线壁纸、我的收藏）。
@@ -39,7 +39,7 @@
 - **样式禁区**：禁止在 WinUI 3 中使用 `<Style.Resources>`；套用了 `Styles/Buttons.xaml` 的按钮**不要在内部 `FontIcon` / `TextBlock` 上硬编码 `Foreground`**；自定义 `FlyoutPresenter` 必须 `BasedOn="{StaticResource DefaultFlyoutPresenterStyle}"`；不引用第三方 Toolkit 未导出内部样式（如 `DefaultSegmentedItemStyle`）。
 - **API 兼容**：不使用 UWP 已移除属性（如 `MediaTransportControls.IsCastButtonVisible` / `IsFullWindowButtonVisible`）。
 - **悬浮阴影与 `InfoBar`**：`Shadow` 与 `Translation` 放在外层宿主 `Grid` 而非 `InfoBar` 上（避免 `WMC0612`），动画保留 Z 深度；`NavigationCacheMode="Enabled"` 页面添加 `ThemeShadow.Receivers` 前先去重；`StackPanel` 内联 `InfoBar` 同步绑定 `IsOpen` 与 `Visibility`；可关闭 `InfoBar` 在 `CloseButtonClick` 清空 ViewModel 状态。
-- **线程、生命周期与无障碍**：后台/gRPC 回调经 `IDispatcherService.TryEnqueue` 切回 UI 线程；`Unloaded` / `DataContextChanged` 成对反注册事件；纯图标按钮同步配 `ToolTipService.ToolTip` 与 `AutomationProperties.Name`；常规点击目标 ≥ 40 DIP 高（Toast 内联按钮除外）。
+- **线程、生命周期与无障碍**：后台/gRPC 回调经 `IDispatcherService.TryEnqueue` 切回 UI 线程；`Unloaded` / `DataContextChanged` 成对反注册事件；纯图标按钮同步配 `ToolTipService.ToolTip` 与 `AutomationProperties.Name`；工具栏密集控件沿用 Fluent 2 原生 `32 DIP` 高度，Toast 内联操作为 `28 DIP`，其余独立主要触控目标 ≥ `40 DIP`。
 
 ## 交付与验收门禁
 
