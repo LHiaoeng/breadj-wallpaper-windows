@@ -1399,6 +1399,8 @@ If still not working, close &amp; start Lively again/restart windows.
   <data name="ClientAccountUpdatePassword/Content" xml:space="preserve"><value>Update password</value></data>
   <data name="ClientAccountSignOut/Content" xml:space="preserve"><value>Sign out</value></data>
   <data name="ClientAccountSignOutMenu/Text" xml:space="preserve"><value>Sign out</value></data>
+  <data name="ClientAccountSignOutConfirmTitle" xml:space="preserve"><value>Sign out?</value></data>
+  <data name="ClientAccountSignOutConfirmMessage" xml:space="preserve"><value>Signing out clears saved credentials on this device and pauses cloud favorites sync until you sign in again.</value></data>
   <data name="OnlineWallpaperTitle/Text" xml:space="preserve"><value>Online wallpapers</value></data>
   <data name="OnlineWallpaperSearch/PlaceholderText" xml:space="preserve"><value>Search titles</value></data>
   <data name="OnlineWallpaperSearchButton/Content" xml:space="preserve"><value>Search</value></data>

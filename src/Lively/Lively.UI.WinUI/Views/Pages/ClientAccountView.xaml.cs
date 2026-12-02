@@ -1,4 +1,6 @@
+using Lively.Common.Services;
 using Lively.UI.Shared.ViewModels;
+using Lively.UI.WinUI.Extensions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -11,6 +13,7 @@ namespace Lively.UI.WinUI.Views.Pages
     {
         private readonly ClientAccountViewModel viewModel;
         private bool isPasswordPanelOpen;
+        private bool isSignOutConfirmOpen;
 
         public ClientAccountView()
         {
@@ -56,6 +59,51 @@ namespace Lively.UI.WinUI.Views.Pages
             isPasswordPanelOpen = true;
             UpdatePresentation();
             NewPasswordBox.Focus(FocusState.Programmatic);
+        }
+
+        private async void SignOutButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (isSignOutConfirmOpen || viewModel.IsBusy || !viewModel.IsSignedIn)
+                return;
+
+            isSignOutConfirmOpen = true;
+            try
+            {
+                var resources = App.Services.GetRequiredService<IResourceService>();
+                var mainWindow = App.Services.GetRequiredService<MainWindow>();
+                var xamlRoot = mainWindow.Content?.XamlRoot ?? XamlRoot;
+                if (xamlRoot == null)
+                    return;
+
+                var theme = (mainWindow.Content as FrameworkElement)?.ActualTheme ?? ElementTheme.Default;
+                var dialog = new ContentDialog
+                {
+                    Title = resources.GetString("ClientAccountSignOutConfirmTitle"),
+                    Content = new TextBlock
+                    {
+                        Text = resources.GetString("ClientAccountSignOutConfirmMessage"),
+                        TextWrapping = TextWrapping.WrapWholeWords
+                    },
+                    PrimaryButtonText = resources.GetString("ClientAccountSignOut/Content"),
+                    CloseButtonText = resources.GetString("Cancel/Content"),
+                    DefaultButton = ContentDialogButton.Close,
+                    RequestedTheme = theme,
+                    XamlRoot = xamlRoot
+                };
+                if (Application.Current.Resources.TryGetValue("BreadJDestructiveButtonStyle", out var styleObj)
+                    && styleObj is Style destructiveStyle)
+                {
+                    dialog.PrimaryButtonStyle = destructiveStyle;
+                }
+
+                var result = await dialog.ShowAsyncQueue();
+                if (result == ContentDialogResult.Primary && viewModel.IsSignedIn && !viewModel.IsBusy)
+                    await viewModel.SignOutCommand.ExecuteAsync(null);
+            }
+            finally
+            {
+                isSignOutConfirmOpen = false;
+            }
         }
 
         private void BackButton_Click(object sender, RoutedEventArgs e)

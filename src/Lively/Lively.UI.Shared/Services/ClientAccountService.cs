@@ -794,22 +794,38 @@ namespace Lively.UI.Shared.Services
             {
                 using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(3));
                 using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeout.Token);
+                var responseSent = false;
                 try
                 {
-                    var context = await listener.GetContextAsync().WaitAsync(linked.Token);
-                    var request = context.Request;
-                    var validEndpoint = request.Url != null && request.HttpMethod == "GET" && request.Url.IsLoopback
-                        && string.Equals(request.Url.Host, "127.0.0.1", StringComparison.OrdinalIgnoreCase)
-                        && request.Url.Port == CallbackUri.Port && request.Url.AbsolutePath == CallbackPath
-                        && request.QueryString.Count == 2;
-                    var stateValues = request.QueryString.GetValues("state");
-                    var codeValues = request.QueryString.GetValues("code");
-                    var validState = stateValues?.Length == 1 && FixedTimeEquals(stateValues[0], expectedState);
-                    var validCode = codeValues?.Length == 1 && !string.IsNullOrWhiteSpace(codeValues[0]) && codeValues[0].Length <= 4096;
-                    await RespondAsync(context.Response, validEndpoint && validState && validCode);
-                    if (!validEndpoint || !validState || !validCode)
-                        throw new InvalidOperationException("The authorization callback was invalid.");
-                    return codeValues[0];
+                    for (var requestCount = 0; requestCount < 5; requestCount++)
+                    {
+                        var context = await listener.GetContextAsync().WaitAsync(linked.Token);
+                        var request = context.Request;
+                        if (request.Url != null && request.HttpMethod == "GET" && request.Url.IsLoopback
+                            && string.Equals(request.Url.Host, "127.0.0.1", StringComparison.OrdinalIgnoreCase)
+                            && request.Url.Port == CallbackUri.Port
+                            && string.Equals(request.Url.AbsolutePath, "/favicon.ico", StringComparison.OrdinalIgnoreCase))
+                        {
+                            await RespondNoContentAsync(context.Response);
+                            continue;
+                        }
+
+                        var validEndpoint = request.Url != null && request.HttpMethod == "GET" && request.Url.IsLoopback
+                            && string.Equals(request.Url.Host, "127.0.0.1", StringComparison.OrdinalIgnoreCase)
+                            && request.Url.Port == CallbackUri.Port && request.Url.AbsolutePath == CallbackPath
+                            && request.QueryString.Count == 2;
+                        var stateValues = request.QueryString.GetValues("state");
+                        var codeValues = request.QueryString.GetValues("code");
+                        var validState = stateValues?.Length == 1 && FixedTimeEquals(stateValues[0], expectedState);
+                        var validCode = codeValues?.Length == 1 && !string.IsNullOrWhiteSpace(codeValues[0]) && codeValues[0].Length <= 4096;
+                        await RespondAsync(context.Response, validEndpoint && validState && validCode);
+                        responseSent = true;
+                        if (!validEndpoint || !validState || !validCode)
+                            throw new InvalidOperationException("The authorization callback was invalid.");
+                        return codeValues[0];
+                    }
+
+                    throw new InvalidOperationException("The authorization callback was invalid.");
                 }
                 catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested && timeout.IsCancellationRequested)
                 {
@@ -817,6 +833,8 @@ namespace Lively.UI.Shared.Services
                 }
                 finally
                 {
+                    if (responseSent)
+                        await Task.Delay(250);
                     listener.Close();
                 }
             }
@@ -828,30 +846,52 @@ namespace Lively.UI.Shared.Services
                 return CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(left), Encoding.UTF8.GetBytes(right));
             }
 
-            private static async Task RespondAsync(HttpListenerResponse response, bool accepted)
+            private static Task RespondNoContentAsync(HttpListenerResponse response)
+            {
+                response.StatusCode = 204;
+                response.KeepAlive = false;
+                response.ContentLength64 = 0;
+                return Task.Run(() =>
+                {
+                    try
+                    {
+                        response.Close(Array.Empty<byte>(), willBlock: true);
+                    }
+                    catch (HttpListenerException)
+                    {
+                    }
+                });
+            }
+
+            private static Task RespondAsync(HttpListenerResponse response, bool accepted)
             {
                 var body = BuildCallbackHtml(accepted);
                 var bytes = Encoding.UTF8.GetBytes(body);
                 response.StatusCode = accepted ? 200 : 400;
+                response.KeepAlive = false;
                 response.ContentType = "text/html; charset=utf-8";
                 response.ContentLength64 = bytes.Length;
                 response.Headers[HttpResponseHeader.CacheControl] = "no-store";
                 response.Headers["X-Content-Type-Options"] = "nosniff";
                 response.Headers["Referrer-Policy"] = "no-referrer";
-                await response.OutputStream.WriteAsync(bytes, 0, bytes.Length);
-                response.Close();
+                response.Headers["Content-Security-Policy"] = "default-src 'none'; style-src 'unsafe-inline'; img-src data:;";
+                return Task.Run(() => response.Close(bytes, willBlock: true));
             }
 
             private static string BuildCallbackHtml(bool accepted)
             {
-                var title = accepted ? "授权已完成" : "登录未完成";
+                var title = accepted ? "登录授权成功" : "登录未完成";
                 var message = accepted
-                    ? "已完成账号授权，你可以关闭此标签页并返回面包集壁纸。"
-                    : "本次授权未能完成，请关闭此标签页并返回面包集壁纸重试。";
+                    ? "账号已完成验证并同步到桌面端，现在可以关闭此标签页并返回面包集壁纸。"
+                    : "本次授权验证未能通过，请关闭此标签页并返回面包集壁纸重试。";
+                var guideHtml = accepted
+                    ? @"<span>按</span><kbd>Ctrl</kbd><span>+</span><kbd>W</kbd><span>或直接关闭此标签页，返回面包集壁纸</span>"
+                    : @"<span>请直接关闭此标签页，返回面包集壁纸重试</span>";
+                var pillText = accepted ? "本地安全回环验证 · 127.0.0.1" : "授权已中止 · 请返回客户端重试";
                 var statusClass = accepted ? "is-success" : "is-error";
                 var statusIcon = accepted
-                    ? @"<svg width=""26"" height=""26"" viewBox=""0 0 24 24"" fill=""none"" stroke=""currentColor"" stroke-width=""2.4"" stroke-linecap=""round"" stroke-linejoin=""round"" aria-hidden=""true""><polyline points=""20 6 9 17 4 12""/></svg>"
-                    : @"<svg width=""26"" height=""26"" viewBox=""0 0 24 24"" fill=""none"" stroke=""currentColor"" stroke-width=""2.4"" stroke-linecap=""round"" stroke-linejoin=""round"" aria-hidden=""true""><circle cx=""12"" cy=""12"" r=""9""/><line x1=""12"" y1=""8"" x2=""12"" y2=""12""/><line x1=""12"" y1=""16"" x2=""12.01"" y2=""16""/></svg>";
+                    ? @"<svg class=""status-svg"" width=""28"" height=""28"" viewBox=""0 0 24 24"" fill=""none"" stroke=""currentColor"" stroke-width=""2.5"" stroke-linecap=""round"" stroke-linejoin=""round"" aria-hidden=""true""><path class=""check-path"" d=""M5 12.5l4.5 4.5L19 7.5""/></svg>"
+                    : @"<svg class=""status-svg"" width=""28"" height=""28"" viewBox=""0 0 24 24"" fill=""none"" stroke=""currentColor"" stroke-width=""2.4"" stroke-linecap=""round"" stroke-linejoin=""round"" aria-hidden=""true""><circle cx=""12"" cy=""12"" r=""9""/><line x1=""12"" y1=""8"" x2=""12"" y2=""12.5""/><circle cx=""12"" cy=""16"" r=""0.8"" fill=""currentColor"" stroke=""none""/></svg>";
 
                 const string template = @"<!doctype html>
 <html lang=""zh-CN"">
@@ -859,7 +899,58 @@ namespace Lively.UI.Shared.Services
   <meta charset=""utf-8"">
   <meta name=""viewport"" content=""width=device-width, initial-scale=1"">
   <title>{{TITLE}} - 面包集壁纸</title>
+  <link rel=""icon"" type=""image/svg+xml"" href=""data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23D97828'/%3E%3Cpath d='M22 18h20v18c0 6-4 10-10 10h-6v-6h6c2.5 0 4-1.5 4-4V24H22v-6z' fill='%23fff'/%3E%3C/svg%3E"">
   <style>
+    :root {
+      --bg-base: #f5f6f8;
+      --bg-glow-1: rgba(217, 120, 40, 0.14);
+      --bg-glow-2: rgba(233, 149, 69, 0.08);
+      --card-bg: rgba(255, 255, 255, 0.92);
+      --card-border: rgba(15, 23, 42, 0.08);
+      --card-shadow: 0 24px 60px -16px rgba(15, 23, 42, 0.12), 0 4px 16px -4px rgba(15, 23, 42, 0.05);
+      --text-primary: #18181b;
+      --text-secondary: #52525b;
+      --text-muted: #8a8f98;
+      --brand-accent: #b8550a;
+      --brand-accent-hover: #a14807;
+      --brand-accent-pressed: #8a3d06;
+      --brand-tile-bg: linear-gradient(145deg, #fff5ea 0%, #fde9d3 100%);
+      --brand-tile-border: rgba(217, 120, 40, 0.22);
+      --chip-bg: #f4f5f7;
+      --chip-border: rgba(15, 23, 42, 0.06);
+      --success-fg: #15803d;
+      --success-bg: #ecfdf5;
+      --success-ring: rgba(22, 163, 74, 0.16);
+      --error-fg: #b91c1c;
+      --error-bg: #fef2f2;
+      --error-ring: rgba(220, 38, 38, 0.16);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-base: #111215;
+        --bg-glow-1: rgba(240, 163, 94, 0.14);
+        --bg-glow-2: rgba(217, 120, 40, 0.07);
+        --card-bg: rgba(28, 30, 36, 0.92);
+        --card-border: rgba(255, 255, 255, 0.1);
+        --card-shadow: 0 28px 64px -16px rgba(0, 0, 0, 0.58), 0 6px 20px -4px rgba(0, 0, 0, 0.35);
+        --text-primary: #f4f4f5;
+        --text-secondary: #b4b9c2;
+        --text-muted: #7c828d;
+        --brand-accent: #d97828;
+        --brand-accent-hover: #e68a3e;
+        --brand-accent-pressed: #c2671d;
+        --brand-tile-bg: linear-gradient(145deg, rgba(240, 163, 94, 0.18) 0%, rgba(217, 120, 40, 0.1) 100%);
+        --brand-tile-border: rgba(240, 163, 94, 0.28);
+        --chip-bg: rgba(255, 255, 255, 0.05);
+        --chip-border: rgba(255, 255, 255, 0.08);
+        --success-fg: #4ade80;
+        --success-bg: rgba(34, 197, 94, 0.14);
+        --success-ring: rgba(74, 222, 128, 0.24);
+        --error-fg: #f87171;
+        --error-bg: rgba(248, 113, 113, 0.14);
+        --error-ring: rgba(248, 113, 113, 0.24);
+      }
+    }
     * { box-sizing: border-box; }
     html, body { height: 100%; margin: 0; }
     body {
@@ -869,121 +960,210 @@ namespace Lively.UI.Shared.Services
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      font-family: -apple-system, BlinkMacSystemFont, ""Segoe UI"", ""Microsoft YaHei UI"", ""PingFang SC"", sans-serif;
-      color: #1f1f1f;
-      background: radial-gradient(circle at 50% 0%, #fff7ee 0%, #f7f7f9 52%, #f1f3f6 100%);
+      font-family: ""Segoe UI Variable"", ""Segoe UI"", ""Microsoft YaHei UI"", -apple-system, BlinkMacSystemFont, ""PingFang SC"", sans-serif;
+      color: var(--text-primary);
+      background-color: var(--bg-base);
+      background-image:
+        radial-gradient(640px 360px at 50% 0%, var(--bg-glow-1), transparent 72%),
+        radial-gradient(480px 320px at 85% 100%, var(--bg-glow-2), transparent 70%);
       -webkit-font-smoothing: antialiased;
     }
     .card {
-      width: min(416px, 100%);
-      padding: 36px 32px 32px;
+      position: relative;
+      overflow: hidden;
+      width: min(440px, 100%);
+      padding: 36px 32px 28px;
       text-align: center;
-      background: #ffffff;
-      border: 1px solid rgba(15, 23, 42, 0.08);
-      border-radius: 14px;
-      box-shadow: 0 12px 36px rgba(15, 23, 42, 0.06), 0 2px 6px rgba(15, 23, 42, 0.03);
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      box-shadow: var(--card-shadow);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      animation: cardIn 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .card::before {
+      content: """";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 3px;
+      background: linear-gradient(90deg, #e99545 0%, #d97828 50%, #b8550a 100%);
+    }
+    .card.is-error::before {
+      background: linear-gradient(90deg, #f87171 0%, #dc2626 100%);
     }
     .brand {
       display: inline-flex;
       align-items: center;
+      gap: 12px;
+      margin-bottom: 28px;
+      text-align: left;
+    }
+    .brand-icon {
+      display: inline-flex;
+      width: 44px;
+      height: 44px;
+      align-items: center;
       justify-content: center;
-      gap: 10px;
-      margin-bottom: 24px;
+      border-radius: 12px;
+      background: var(--brand-tile-bg);
+      border: 1px solid var(--brand-tile-border);
+      flex-shrink: 0;
+    }
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
     }
     .brand-name {
-      font-size: 20px;
+      font-size: 17px;
       font-weight: 600;
       letter-spacing: -0.01em;
-      color: #1f1f1f;
+      line-height: 1.25;
+      color: var(--text-primary);
+    }
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.25;
+    }
+    .badge-wrap {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 18px;
     }
     .badge {
       display: inline-flex;
-      width: 56px;
-      height: 56px;
-      margin-bottom: 18px;
+      width: 64px;
+      height: 64px;
       align-items: center;
       justify-content: center;
       border-radius: 50%;
     }
     .badge.is-success {
-      color: #16a34a;
-      background: #ecfdf5;
-      border: 1px solid rgba(22, 163, 74, 0.16);
+      color: var(--success-fg);
+      background: var(--success-bg);
+      box-shadow: 0 0 0 8px var(--success-ring);
     }
     .badge.is-error {
-      color: #dc2626;
-      background: #fef2f2;
-      border: 1px solid rgba(220, 38, 38, 0.16);
+      color: var(--error-fg);
+      background: var(--error-bg);
+      box-shadow: 0 0 0 8px var(--error-ring);
+    }
+    .check-path {
+      stroke-dasharray: 28;
+      stroke-dashoffset: 28;
+      animation: drawCheck 420ms 140ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
     h1 {
       margin: 0 0 10px;
       font-size: 22px;
       font-weight: 600;
       line-height: 1.35;
-      color: #1f1f1f;
+      letter-spacing: -0.015em;
+      color: var(--text-primary);
     }
     .message {
-      margin: 0;
+      margin: 0 auto;
+      max-width: 340px;
       font-size: 14px;
       line-height: 1.65;
-      color: #595959;
+      color: var(--text-secondary);
     }
-    .footer {
-      margin-top: 20px;
+    .guide-box {
+      margin-top: 22px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      background: var(--chip-bg);
+      border: 1px solid var(--chip-border);
+      font-size: 13px;
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    kbd {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 24px;
+      height: 22px;
+      padding: 0 6px;
+      border-radius: 6px;
+      font-family: ui-monospace, ""Cascadia Mono"", Consolas, monospace;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-primary);
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      box-shadow: 0 1px 0 var(--card-border);
+    }
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 16px;
+      padding: 6px 12px;
+      border-radius: 999px;
       font-size: 12px;
-      line-height: 1.5;
-      color: #8c8c8c;
-      text-align: center;
+      color: var(--text-muted);
+      background: var(--chip-bg);
+      border: 1px solid var(--chip-border);
     }
-    @media (prefers-color-scheme: dark) {
-      body {
-        color: #f5f5f5;
-        background: radial-gradient(circle at 50% 0%, #241b14 0%, #141518 52%, #101114 100%);
-      }
-      .card {
-        background: #1f2126;
-        border-color: rgba(255, 255, 255, 0.1);
-        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
-      }
-      .brand-name, h1 { color: #f5f5f5; }
-      .message { color: #b8bcc4; }
-      .footer { color: #8b9099; }
-      .badge.is-success {
-        color: #4ade80;
-        background: rgba(74, 222, 128, 0.14);
-        border-color: rgba(74, 222, 128, 0.28);
-      }
-      .badge.is-error {
-        color: #f87171;
-        background: rgba(248, 113, 113, 0.14);
-        border-color: rgba(248, 113, 113, 0.28);
-      }
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--success-fg);
+    }
+    .card.is-error .status-dot { background: var(--error-fg); }
+    @keyframes cardIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes drawCheck {
+      to { stroke-dashoffset: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .card, .check-path { animation: none; stroke-dashoffset: 0; }
     }
     @media (max-width: 480px) {
-      .card {
-        padding: 28px 20px 24px;
-        border-radius: 12px;
-      }
+      .card { padding: 30px 20px 24px; border-radius: 16px; }
     }
   </style>
 </head>
 <body>
-  <main class=""card"">
+  <main class=""card {{STATUS_CLASS}}"">
     <div class=""brand"">
-      <svg xmlns=""http://www.w3.org/2000/svg"" width=""40"" height=""40"" viewBox=""0 0 512 512"" role=""img"" aria-label=""面包集 BreadJ""><defs><linearGradient id=""front"" x1=""0"" y1=""0"" x2=""1"" y2=""1""><stop stop-color=""#E99545""/><stop offset=""1"" stop-color=""#E68127""/></linearGradient><linearGradient id=""middle"" x1=""0"" y1=""0"" x2=""1"" y2=""1""><stop stop-color=""#C96A1B""/><stop offset=""1"" stop-color=""#B8550A""/></linearGradient><linearGradient id=""back"" x1=""0"" y1=""0"" x2=""1"" y2=""1""><stop stop-color=""#9C4710""/><stop offset=""1"" stop-color=""#8A3B0B""/></linearGradient><mask id=""front-gap"" maskUnits=""userSpaceOnUse"" x=""0"" y=""0"" width=""512"" height=""512""><rect width=""512"" height=""512"" fill=""white""/><path d=""M81 211 C56 190 53 157 67 132 C83 104 111 94 143 100 L320 134 C352 140 375 160 379 187 C384 210 375 230 357 243 L333 402 C329 429 311 442 284 438 L95 416 C67 413 50 396 55 368 Z"" fill=""black"" stroke=""black"" stroke-width=""14"" stroke-linejoin=""round""/></mask><mask id=""rear-gap"" maskUnits=""userSpaceOnUse"" x=""0"" y=""0"" width=""512"" height=""512""><rect width=""512"" height=""512"" fill=""white""/><path d=""M149 88 L322 40 C344 34 360 45 364 68 L421 340 C425 363 413 379 391 385 L340 402 L364 248 C385 228 393 204 388 180 C383 149 360 128 326 121 Z"" fill=""black"" stroke=""black"" stroke-width=""14"" stroke-linejoin=""round""/><path d=""M81 211 C56 190 53 157 67 132 C83 104 111 94 143 100 L320 134 C352 140 375 160 379 187 C384 210 375 230 357 243 L333 402 C329 429 311 442 284 438 L95 416 C67 413 50 396 55 368 Z"" fill=""black"" stroke=""black"" stroke-width=""14"" stroke-linejoin=""round""/></mask></defs><path d=""M376 119 L431 140 C449 148 456 164 452 184 L426 319 C423 335 414 340 400 337 L390 334 L406 306 L391 177 Z"" fill=""url(#back)"" mask=""url(#rear-gap)""/><path d=""M149 88 L322 40 C344 34 360 45 364 68 L421 340 C425 363 413 379 391 385 L340 402 L364 248 C385 228 393 204 388 180 C383 149 360 128 326 121 Z"" fill=""url(#middle)"" mask=""url(#front-gap)""/><path d=""M81 211 C56 190 53 157 67 132 C83 104 111 94 143 100 L320 134 C352 140 375 160 379 187 C384 210 375 230 357 243 L333 402 C329 429 311 442 284 438 L95 416 C67 413 50 396 55 368 Z M245 218 Q245 207 257 207 L272 207 Q285 207 283 220 L272 306 C268 339 248 356 217 353 L194 350 Q181 348 183 336 L185 323 Q187 313 199 315 L217 317 C232 319 240 311 242 296 L250 235 Q252 225 245 218 Z"" fill=""url(#front)"" fill-rule=""evenodd""/></svg>
-      <span class=""brand-name"">面包集壁纸</span>
+      <div class=""brand-icon"">
+        <svg xmlns=""http://www.w3.org/2000/svg"" width=""28"" height=""28"" viewBox=""0 0 512 512"" role=""img"" aria-label=""面包集 BreadJ""><defs><linearGradient id=""front"" x1=""0"" y1=""0"" x2=""1"" y2=""1""><stop stop-color=""#E99545""/><stop offset=""1"" stop-color=""#E68127""/></linearGradient><linearGradient id=""middle"" x1=""0"" y1=""0"" x2=""1"" y2=""1""><stop stop-color=""#C96A1B""/><stop offset=""1"" stop-color=""#B8550A""/></linearGradient><linearGradient id=""back"" x1=""0"" y1=""0"" x2=""1"" y2=""1""><stop stop-color=""#9C4710""/><stop offset=""1"" stop-color=""#8A3B0B""/></linearGradient><mask id=""front-gap"" maskUnits=""userSpaceOnUse"" x=""0"" y=""0"" width=""512"" height=""512""><rect width=""512"" height=""512"" fill=""white""/><path d=""M81 211 C56 190 53 157 67 132 C83 104 111 94 143 100 L320 134 C352 140 375 160 379 187 C384 210 375 230 357 243 L333 402 C329 429 311 442 284 438 L95 416 C67 413 50 396 55 368 Z"" fill=""black"" stroke=""black"" stroke-width=""14"" stroke-linejoin=""round""/></mask><mask id=""rear-gap"" maskUnits=""userSpaceOnUse"" x=""0"" y=""0"" width=""512"" height=""512""><rect width=""512"" height=""512"" fill=""white""/><path d=""M149 88 L322 40 C344 34 360 45 364 68 L421 340 C425 363 413 379 391 385 L340 402 L364 248 C385 228 393 204 388 180 C383 149 360 128 326 121 Z"" fill=""black"" stroke=""black"" stroke-width=""14"" stroke-linejoin=""round""/><path d=""M81 211 C56 190 53 157 67 132 C83 104 111 94 143 100 L320 134 C352 140 375 160 379 187 C384 210 375 230 357 243 L333 402 C329 429 311 442 284 438 L95 416 C67 413 50 396 55 368 Z"" fill=""black"" stroke=""black"" stroke-width=""14"" stroke-linejoin=""round""/></mask></defs><path d=""M376 119 L431 140 C449 148 456 164 452 184 L426 319 C423 335 414 340 400 337 L390 334 L406 306 L391 177 Z"" fill=""url(#back)"" mask=""url(#rear-gap)""/><path d=""M149 88 L322 40 C344 34 360 45 364 68 L421 340 C425 363 413 379 391 385 L340 402 L364 248 C385 228 393 204 388 180 C383 149 360 128 326 121 Z"" fill=""url(#middle)"" mask=""url(#front-gap)""/><path d=""M81 211 C56 190 53 157 67 132 C83 104 111 94 143 100 L320 134 C352 140 375 160 379 187 C384 210 375 230 357 243 L333 402 C329 429 311 442 284 438 L95 416 C67 413 50 396 55 368 Z M245 218 Q245 207 257 207 L272 207 Q285 207 283 220 L272 306 C268 339 248 356 217 353 L194 350 Q181 348 183 336 L185 323 Q187 313 199 315 L217 317 C232 319 240 311 242 296 L250 235 Q252 225 245 218 Z"" fill=""url(#front)"" fill-rule=""evenodd""/></svg>
+      </div>
+      <div class=""brand-text"">
+        <span class=""brand-name"">面包集壁纸</span>
+        <span class=""brand-sub"">BreadJ Wallpaper</span>
+      </div>
     </div>
-    <div class=""badge {{STATUS_CLASS}}"">{{STATUS_ICON}}</div>
+    <div class=""badge-wrap"">
+      <div class=""badge {{STATUS_CLASS}}"">{{STATUS_ICON}}</div>
+    </div>
     <h1>{{TITLE}}</h1>
     <p class=""message"">{{MESSAGE}}</p>
+    <div class=""guide-box"">{{GUIDE_HTML}}</div>
+    <div class=""status-chip"">
+      <span class=""status-dot"" aria-hidden=""true""></span>
+      <span>{{PILL_TEXT}}</span>
+    </div>
   </main>
-  <footer class=""footer"">面包集壁纸 · 桌面端安全回调</footer>
 </body>
 </html>";
 
                 return template
                     .Replace("{{TITLE}}", title)
                     .Replace("{{MESSAGE}}", message)
+                    .Replace("{{GUIDE_HTML}}", guideHtml)
+                    .Replace("{{PILL_TEXT}}", pillText)
                     .Replace("{{STATUS_CLASS}}", statusClass)
                     .Replace("{{STATUS_ICON}}", statusIcon);
             }
