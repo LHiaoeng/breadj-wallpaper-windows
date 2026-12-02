@@ -52,9 +52,9 @@
                     <Button.Flyout>
                         <Flyout>
                             <Flyout.FlyoutPresenterStyle>
-                                <Style TargetType="FlyoutPresenter">
+                                <Style BasedOn="{StaticResource DefaultFlyoutPresenterStyle}" TargetType="FlyoutPresenter">
                                     <Setter Property="Padding" Value="5" />
-                                    <Setter Property="CornerRadius" Value="5" />
+                                    <Setter Property="CornerRadius" Value="{ThemeResource OverlayCornerRadius}" />
                                 </Style>
                             </Flyout.FlyoutPresenterStyle>
                             <controls:Segmented SelectedIndex="{Binding SelectedScreensaverArrangementIndex, Mode=TwoWay}">

@@ -981,6 +981,27 @@ Grid 网格：利用网格算法更精准地确定暂停时机</value>
   <data name="AboutSponsorSection.Text" xml:space="preserve">
     <value>赞助与支持</value>
   </data>
+  <data name="AboutLinksSection.Text" xml:space="preserve">
+    <value>项目与合规</value>
+  </data>
+  <data name="AboutSourceCodeCard.Header" xml:space="preserve">
+    <value>项目仓库（GitHub）</value>
+  </data>
+  <data name="AboutReportBugCard.Header" xml:space="preserve">
+    <value>问题反馈（GitHub Issues）</value>
+  </data>
+  <data name="AboutAttributionCard.Header" xml:space="preserve">
+    <value>上游项目与致谢（Lively Wallpaper）</value>
+  </data>
+  <data name="AboutLicenseCard.Header" xml:space="preserve">
+    <value>软件许可（GPL-3.0）</value>
+  </data>
+  <data name="AboutPrivacyPolicyCard.Header" xml:space="preserve">
+    <value>隐私政策</value>
+  </data>
+  <data name="SponsorHeroTitle.Text" xml:space="preserve">
+    <value>支持与赞助</value>
+  </data>
   <data name="SponsorChromaArt.Header" xml:space="preserve">
     <value>LoL Chroma Art</value>
   </data>

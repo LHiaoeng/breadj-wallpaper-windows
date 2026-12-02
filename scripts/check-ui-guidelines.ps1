@@ -108,6 +108,7 @@ foreach ($relPath in $uniqueXamlPaths) {
     $fullPath = Join-Path $repoRoot $relPath
     $lines = Get-Content -LiteralPath $fullPath -Encoding UTF8
     $inComment = $false
+    $strippedLines = New-Object System.Collections.Generic.List[string]
 
     for ($i = 0; $i -lt $lines.Count; $i++) {
         $lineNum = $i + 1
@@ -117,6 +118,7 @@ foreach ($relPath in $uniqueXamlPaths) {
         if ($inComment) {
             $endIdx = $text.IndexOf('-->')
             if ($endIdx -lt 0) {
+                $strippedLines.Add('')
                 continue
             }
             $text = $text.Substring($endIdx + 3)
@@ -139,6 +141,7 @@ foreach ($relPath in $uniqueXamlPaths) {
             }
         }
 
+        $strippedLines.Add($text)
         if ([string]::IsNullOrWhiteSpace($text)) {
             continue
         }
@@ -169,6 +172,16 @@ foreach ($relPath in $uniqueXamlPaths) {
                     }
                 }
             }
+        }
+    }
+
+    # Multi-line check: FlyoutPresenter styles must inherit DefaultFlyoutPresenterStyle to preserve Win11 rounded corners & shadow.
+    $strippedDoc = $strippedLines -join "`n"
+    $flyoutStyleMatches = [regex]::Matches($strippedDoc, '<Style\b([^>]*\bTargetType="FlyoutPresenter"[^>]*)>')
+    foreach ($fm in $flyoutStyleMatches) {
+        if ($fm.Groups[1].Value -notmatch '\bBasedOn=') {
+            $lineNum = ($strippedDoc.Substring(0, $fm.Index) -split "`n").Count
+            $violations.Add("${relPath}:${lineNum}: FlyoutPresenter Style missing BasedOn=`"{StaticResource DefaultFlyoutPresenterStyle}`"; inherit it to keep native rounded corners and shadow.")
         }
     }
 }

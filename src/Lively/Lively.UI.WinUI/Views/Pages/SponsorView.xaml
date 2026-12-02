@@ -10,11 +10,38 @@
 
     <ScrollViewer>
         <StackPanel Padding="0,4,0,4" Spacing="12">
-            <TextBlock
-                x:Uid="SponsorDescription"
-                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                Style="{ThemeResource BodyTextBlockStyle}"
-                TextWrapping="WrapWholeWords" />
+            <Border Style="{StaticResource BreadJBrandHeroCardStyle}">
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border
+                        Width="40"
+                        Height="40"
+                        VerticalAlignment="Top"
+                        Background="{ThemeResource BrandSubtleFillBrush}"
+                        CornerRadius="{StaticResource BreadJCornerRadiusMedium}">
+                        <FontIcon
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            FontSize="18"
+                            Foreground="{ThemeResource BrandForegroundBrush}"
+                            Glyph="&#xEB52;" />
+                    </Border>
+                    <StackPanel Grid.Column="1" Spacing="4">
+                        <TextBlock
+                            x:Uid="SponsorHeroTitle"
+                            Style="{ThemeResource BodyStrongTextBlockStyle}"
+                            TextWrapping="WrapWholeWords" />
+                        <TextBlock
+                            x:Uid="SponsorDescription"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Style="{ThemeResource BodyTextBlockStyle}"
+                            TextWrapping="WrapWholeWords" />
+                    </StackPanel>
+                </Grid>
+            </Border>
             <usercontrols:SponsorLinksControl />
         </StackPanel>
     </ScrollViewer>

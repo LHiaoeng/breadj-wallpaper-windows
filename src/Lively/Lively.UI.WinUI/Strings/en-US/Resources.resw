@@ -977,6 +977,27 @@ If still not working, close &amp; start Lively again/restart windows.
   <data name="AboutSponsorSection.Text" xml:space="preserve">
     <value>Sponsors &amp; Support</value>
   </data>
+  <data name="AboutLinksSection.Text" xml:space="preserve">
+    <value>Project &amp; Legal</value>
+  </data>
+  <data name="AboutSourceCodeCard.Header" xml:space="preserve">
+    <value>Project repository (GitHub)</value>
+  </data>
+  <data name="AboutReportBugCard.Header" xml:space="preserve">
+    <value>Report an issue (GitHub Issues)</value>
+  </data>
+  <data name="AboutAttributionCard.Header" xml:space="preserve">
+    <value>Upstream project &amp; attribution (Lively Wallpaper)</value>
+  </data>
+  <data name="AboutLicenseCard.Header" xml:space="preserve">
+    <value>Software license (GPL-3.0)</value>
+  </data>
+  <data name="AboutPrivacyPolicyCard.Header" xml:space="preserve">
+    <value>Privacy policy</value>
+  </data>
+  <data name="SponsorHeroTitle.Text" xml:space="preserve">
+    <value>Support &amp; Sponsors</value>
+  </data>
   <data name="SponsorChromaArt.Header" xml:space="preserve">
     <value>LoL Chroma Art</value>
   </data>

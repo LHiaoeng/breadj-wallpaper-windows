@@ -62,9 +62,9 @@
             <DropDownButton.Flyout>
                 <Flyout Opened="Flyout_Opened" Placement="Bottom">
                     <Flyout.FlyoutPresenterStyle>
-                        <Style TargetType="FlyoutPresenter">
+                        <Style BasedOn="{StaticResource DefaultFlyoutPresenterStyle}" TargetType="FlyoutPresenter">
                             <Setter Property="MinWidth" Value="200" />
-                            <Setter Property="CornerRadius" Value="5" />
+                            <Setter Property="CornerRadius" Value="{ThemeResource OverlayCornerRadius}" />
                         </Style>
                     </Flyout.FlyoutPresenterStyle>
                     <ListView
