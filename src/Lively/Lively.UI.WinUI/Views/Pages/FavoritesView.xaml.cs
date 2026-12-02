@@ -24,7 +24,7 @@ namespace Lively.UI.WinUI.Views.Pages
         private ScrollViewer favoritesScrollViewer;
         private OnlineWallpaperPreviewWindow previewWindow;
         private bool isActive;
-        private bool isLoadingMore;
+        private bool loadMoreCheckQueued;
 
         public FavoritesView()
         {
@@ -87,7 +87,7 @@ namespace Lively.UI.WinUI.Views.Pages
                 if (!isActive)
                     return;
                 await viewModel.LoadInitialAsync();
-                await TryLoadMoreIfNeededAsync();
+                QueueLoadMoreCheck();
             });
         }
 
@@ -116,7 +116,7 @@ namespace Lively.UI.WinUI.Views.Pages
             }
 
             if (e.PropertyName == nameof(viewModel.IsLoading) && !viewModel.IsLoading)
-                _ = TryLoadMoreIfNeededAsync();
+                QueueLoadMoreCheck();
         }
 
         private void RestartActionNoticeTimer()
@@ -150,50 +150,45 @@ namespace Lively.UI.WinUI.Views.Pages
             viewModel.DismissActionNotice();
         }
 
-        private async void FilterBar_SearchSubmitted(object sender, string query)
+        private void FilterBar_SearchSubmitted(object sender, string query)
         {
             viewModel.SubmitSearch(query);
-            ResetScrollPosition();
-            await TryLoadMoreIfNeededAsync();
+            ResetScrollAndCheckForMore();
         }
 
-        private async void FilterBar_TypeFilterChanged(object sender, int? type)
+        private void FilterBar_TypeFilterChanged(object sender, int? type)
         {
             viewModel.SetTypeFilter(type);
-            ResetScrollPosition();
-            await TryLoadMoreIfNeededAsync();
+            ResetScrollAndCheckForMore();
         }
 
-        private async void FilterBar_SourceFilterChanged(object sender, int? sourceValue)
+        private void FilterBar_SourceFilterChanged(object sender, int? sourceValue)
         {
             viewModel.SetSourceFilter(sourceValue);
-            ResetScrollPosition();
-            await TryLoadMoreIfNeededAsync();
+            ResetScrollAndCheckForMore();
         }
 
-        private async void FilterBar_ClearFiltersRequested(object sender, EventArgs e)
+        private void FilterBar_ClearFiltersRequested(object sender, EventArgs e)
         {
-            await ClearFiltersAsync();
+            ClearFilters();
         }
 
-        private async void ClearFiltersButton_Click(object sender, RoutedEventArgs e)
+        private void ClearFiltersButton_Click(object sender, RoutedEventArgs e)
         {
-            await ClearFiltersAsync();
+            ClearFilters();
         }
 
-        private async Task ClearFiltersAsync()
+        private void ClearFilters()
         {
             viewModel.ClearFilters();
             FilterBar.ResetSelectionVisuals();
-            ResetScrollPosition();
-            await TryLoadMoreIfNeededAsync();
+            ResetScrollAndCheckForMore();
         }
 
         private async void FilterBar_RefreshRequested(object sender, EventArgs e)
         {
             await viewModel.RefreshAsync();
-            ResetScrollPosition();
-            await TryLoadMoreIfNeededAsync();
+            ResetScrollAndCheckForMore();
         }
 
         private async void WallpaperCard_ActionRequested(object sender, OnlineWallpaperCardActionEventArgs e)
@@ -249,51 +244,47 @@ namespace Lively.UI.WinUI.Views.Pages
         private void FavoritesGrid_Loaded(object sender, RoutedEventArgs e)
         {
             OnlineWallpaperLayoutHelper.UpdateAdaptiveGridItemSize(FavoritesGrid);
-            _ = TryLoadMoreIfNeededAsync();
+            QueueLoadMoreCheck();
         }
 
         private void FavoritesGrid_SizeChanged(object sender, SizeChangedEventArgs e)
         {
             OnlineWallpaperLayoutHelper.UpdateAdaptiveGridItemSize(FavoritesGrid);
-            _ = TryLoadMoreIfNeededAsync();
+            QueueLoadMoreCheck();
         }
 
         private void FavoritesScrollViewer_ViewChanged(object sender, ScrollViewerViewChangedEventArgs e)
         {
             if (!e.IsIntermediate)
-                _ = TryLoadMoreIfNeededAsync();
+                QueueLoadMoreCheck();
         }
 
-        private async Task TryLoadMoreIfNeededAsync()
+        private void QueueLoadMoreCheck()
         {
-            if (!isActive || isLoadingMore || !viewModel.CanLoadMore)
-                return;
-            var needsMatchingFavorites = viewModel.HasActiveFilters && viewModel.FilteredFavorites.Count == 0;
-            var isNearEnd = favoritesScrollViewer != null &&
-                favoritesScrollViewer.ScrollableHeight - favoritesScrollViewer.VerticalOffset <= 120;
-            if (!needsMatchingFavorites && !isNearEnd)
+            if (!isActive || loadMoreCheckQueued)
                 return;
 
-            isLoadingMore = true;
-            try
+            loadMoreCheckQueued = DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
             {
-                await viewModel.LoadMoreCommand.ExecuteAsync(null);
-                await Task.Yield();
-            }
-            finally
-            {
-                isLoadingMore = false;
-            }
+                loadMoreCheckQueued = false;
+                if (!isActive || !viewModel.CanLoadMore)
+                    return;
 
-            if (isActive && viewModel.CanLoadMore &&
-                (viewModel.HasActiveFilters && viewModel.FilteredFavorites.Count == 0 ||
-                favoritesScrollViewer != null && favoritesScrollViewer.ScrollableHeight - favoritesScrollViewer.VerticalOffset <= 120))
-                _ = TryLoadMoreIfNeededAsync();
+                var visibleCount = viewModel.FilteredFavorites.Count;
+                var needsMatchingFavorites = viewModel.HasActiveFilters && visibleCount == 0;
+                var needsViewportFill = favoritesScrollViewer != null &&
+                    OnlineWallpaperLayoutHelper.GetViewportItemCapacity(FavoritesGrid, favoritesScrollViewer.ViewportHeight) > visibleCount;
+                var isNearEnd = favoritesScrollViewer != null && favoritesScrollViewer.VerticalOffset > 0 &&
+                    favoritesScrollViewer.ScrollableHeight - favoritesScrollViewer.VerticalOffset <= 120;
+                if (needsMatchingFavorites || needsViewportFill || isNearEnd)
+                    _ = viewModel.LoadMoreCommand.ExecuteAsync(null);
+            });
         }
 
-        private void ResetScrollPosition()
+        private void ResetScrollAndCheckForMore()
         {
-            favoritesScrollViewer?.ChangeView(null, 0, null);
+            favoritesScrollViewer?.ChangeView(null, 0, null, disableAnimation: true);
+            QueueLoadMoreCheck();
         }
     }
 }
