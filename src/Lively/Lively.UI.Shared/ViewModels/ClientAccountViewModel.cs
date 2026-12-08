@@ -15,6 +15,7 @@ namespace Lively.UI.Shared.ViewModels
         private readonly WallpaperCatalogService catalogService;
         private readonly IResourceService resources;
         private CancellationTokenSource loginCancellation;
+        private ClientAccountAuthIntent lastAuthIntent = ClientAccountAuthIntent.SignIn;
         private long? pendingFavoriteId;
         private bool hasRestoredAccountState;
 
@@ -49,7 +50,9 @@ namespace Lively.UI.Shared.ViewModels
             get
             {
                 if (IsWaitingForBrowser && !IsSignedIn)
-                    return resources.GetString("ClientAccountWaitingForBrowser");
+                    return resources.GetString(lastAuthIntent == ClientAccountAuthIntent.Register
+                        ? "ClientAccountWaitingForBrowserRegistration"
+                        : "ClientAccountWaitingForBrowser");
                 if (IsRestoring)
                     return resources.GetString("ClientAccountRestoring");
                 if (IsSignedIn)
@@ -129,6 +132,25 @@ namespace Lively.UI.Shared.ViewModels
             OnPropertyChanged(nameof(AccountStateText));
         }
 
+        partial void OnIsSignInRetryAvailableChanged(bool value) => NotifyGuestActionVisibility();
+
+        public bool IsRegisterActionVisible => !(IsSignInRetryAvailable && lastAuthIntent == ClientAccountAuthIntent.Register);
+
+        public bool IsSignInSecondaryActionVisible => IsSignInRetryAvailable && lastAuthIntent == ClientAccountAuthIntent.Register;
+
+        private void SetLastAuthIntent(ClientAccountAuthIntent intent)
+        {
+            lastAuthIntent = intent;
+            OnPropertyChanged(nameof(AccountStateText));
+            NotifyGuestActionVisibility();
+        }
+
+        private void NotifyGuestActionVisibility()
+        {
+            OnPropertyChanged(nameof(IsRegisterActionVisible));
+            OnPropertyChanged(nameof(IsSignInSecondaryActionVisible));
+        }
+
         partial void OnIsWaitingForBrowserChanged(bool value) => OnPropertyChanged(nameof(AccountStateText));
 
         partial void OnIsRestoringChanged(bool value) => OnPropertyChanged(nameof(AccountStateText));
@@ -136,27 +158,51 @@ namespace Lively.UI.Shared.ViewModels
         [RelayCommand]
         private async Task SignIn()
         {
+            await StartAuthAsync(ClientAccountAuthIntent.SignIn);
+        }
+
+        [RelayCommand]
+        private async Task Retry()
+        {
+            await StartAuthAsync(lastAuthIntent);
+        }
+
+        [RelayCommand]
+        private async Task Register()
+        {
+            await StartAuthAsync(ClientAccountAuthIntent.Register);
+        }
+
+        private async Task StartAuthAsync(ClientAccountAuthIntent intent)
+        {
             if (IsBusy)
                 return;
+            SetLastAuthIntent(intent);
             loginCancellation = new CancellationTokenSource();
             IsBusy = true;
             IsSignInRetryAvailable = false;
             IsWaitingForBrowser = true;
-            SetStatus(resources.GetString("ClientAccountOpeningBrowser"));
+            SetStatus(resources.GetString(intent == ClientAccountAuthIntent.Register
+                ? "ClientAccountOpeningBrowserRegistration"
+                : "ClientAccountOpeningBrowser"));
             try
             {
-                await SignInCoreAsync(loginCancellation.Token);
+                await SignInCoreAsync(loginCancellation.Token, intent);
             }
             catch (OperationCanceledException)
             {
                 ClearPendingFavorite();
-                SetStatus(resources.GetString("ClientAccountSignInCancelled"), "Warning");
+                SetStatus(resources.GetString(intent == ClientAccountAuthIntent.Register
+                    ? "ClientAccountRegistrationCancelled"
+                    : "ClientAccountSignInCancelled"), "Warning");
                 IsSignInRetryAvailable = true;
             }
             catch (Exception)
             {
                 ClearPendingFavorite();
-                SetStatus(resources.GetString("ClientAccountSignInFailed"), "Error");
+                SetStatus(resources.GetString(intent == ClientAccountAuthIntent.Register
+                    ? "ClientAccountRegistrationFailed"
+                    : "ClientAccountSignInFailed"), "Error");
                 SyncState();
                 IsSignInRetryAvailable = true;
             }
@@ -198,10 +244,11 @@ namespace Lively.UI.Shared.ViewModels
                 ClearPasswordFields();
                 SyncState();
                 SetStatus(resources.GetString("ClientAccountPasswordChangedReauthorize"), "Warning");
+                SetLastAuthIntent(ClientAccountAuthIntent.SignIn);
                 IsSignInRetryAvailable = false;
                 IsWaitingForBrowser = true;
                 PasswordChangeCompleted?.Invoke(this, EventArgs.Empty);
-                await SignInCoreAsync(loginCancellation.Token);
+                await SignInCoreAsync(loginCancellation.Token, ClientAccountAuthIntent.SignIn);
             }
             catch (OperationCanceledException)
             {
@@ -286,12 +333,14 @@ namespace Lively.UI.Shared.ViewModels
                         ? resources.GetString("ClientAccountSessionExpired")
                         : IsSignedIn ? string.Empty : resources.GetString("ClientAccountGuest"),
                     sessionExpired ? "Warning" : "None");
+                SetLastAuthIntent(ClientAccountAuthIntent.SignIn);
                 IsSignInRetryAvailable = sessionExpired;
             }
             catch (Exception)
             {
                 SyncState();
                 SetStatus(resources.GetString("ClientAccountSignInFailed"), "Error");
+                SetLastAuthIntent(ClientAccountAuthIntent.SignIn);
                 IsSignInRetryAvailable = !IsSignedIn;
             }
             finally
@@ -301,9 +350,9 @@ namespace Lively.UI.Shared.ViewModels
             }
         }
 
-        private async Task SignInCoreAsync(CancellationToken cancellationToken)
+        private async Task SignInCoreAsync(CancellationToken cancellationToken, ClientAccountAuthIntent intent)
         {
-            await accountService.SignInAsync(cancellationToken);
+            await accountService.SignInAsync(cancellationToken, intent);
             SyncState();
             IsSignInRetryAvailable = false;
             IsWaitingForBrowser = false;

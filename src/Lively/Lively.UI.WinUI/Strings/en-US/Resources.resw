@@ -1364,12 +1364,16 @@ If still not working, close &amp; start Lively again/restart windows.
   <data name="ClientAccountIdentityTitle" xml:space="preserve"><value>Wallpaper account</value></data>
   <data name="ClientAccountGuestState" xml:space="preserve"><value>Signed out</value></data>
   <data name="ClientAccountWaitingForBrowser" xml:space="preserve"><value>Waiting for browser sign-in</value></data>
+  <data name="ClientAccountWaitingForBrowserRegistration" xml:space="preserve"><value>Waiting for browser registration</value></data>
   <data name="ClientAccountRestoring" xml:space="preserve"><value>Restoring account status…</value></data>
   <data name="ClientAccountUsernameUnavailable" xml:space="preserve"><value>Account details are temporarily unavailable</value></data>
-  <data name="ClientAccountGuest" xml:space="preserve"><value>Sign in to view favorites across devices. Public wallpapers remain available without an account. After an upgrade or API environment switch, sign in again to restore account features.</value></data>
+  <data name="ClientAccountGuest" xml:space="preserve"><value>Sign in or create an account to view favorites across devices. Public wallpapers remain available without an account. After an upgrade or API environment switch, sign in again to restore account features.</value></data>
   <data name="ClientAccountOpeningBrowser" xml:space="preserve"><value>Complete sign-in in your browser.</value></data>
+  <data name="ClientAccountOpeningBrowserRegistration" xml:space="preserve"><value>Complete registration in your browser.</value></data>
   <data name="ClientAccountSignInCancelled" xml:space="preserve"><value>Sign-in was cancelled.</value></data>
   <data name="ClientAccountSignInFailed" xml:space="preserve"><value>Sign-in failed. Please try again.</value></data>
+  <data name="ClientAccountRegistrationCancelled" xml:space="preserve"><value>Registration was cancelled.</value></data>
+  <data name="ClientAccountRegistrationFailed" xml:space="preserve"><value>Registration failed. Please try again.</value></data>
   <data name="ClientAccountSessionExpired" xml:space="preserve"><value>Your session has expired. Please sign in again.</value></data>
   <data name="ClientAccountPasswordsDoNotMatch" xml:space="preserve"><value>The new passwords do not match.</value></data>
   <data name="ClientAccountPasswordMismatch/Text" xml:space="preserve"><value>The new passwords do not match.</value></data>
@@ -1386,7 +1390,8 @@ If still not working, close &amp; start Lively again/restart windows.
   <data name="ClientAccountSignedIn" xml:space="preserve"><value>Signed in</value></data>
   <data name="ClientAccountUsername/Text" xml:space="preserve"><value>Username</value></data>
   <data name="ClientAccountSignIn/Content" xml:space="preserve"><value>Sign in</value></data>
-  <data name="ClientAccountRetrySignIn/Content" xml:space="preserve"><value>Retry sign-in</value></data>
+  <data name="ClientAccountRegister/Content" xml:space="preserve"><value>Create account</value></data>
+  <data name="ClientAccountRetrySignIn/Content" xml:space="preserve"><value>Retry</value></data>
   <data name="ClientAccountCancel/Content" xml:space="preserve"><value>Cancel</value></data>
   <data name="ClientAccountPendingFavorite/Text" xml:space="preserve"><value>After sign-in, Lively will continue your last favorite request.</value></data>
   <data name="ClientAccountNewPasswordLabel/Text" xml:space="preserve"><value>New password</value></data>

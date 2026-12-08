@@ -21,6 +21,12 @@ using System.Threading.Tasks;
 
 namespace Lively.UI.Shared.Services
 {
+    public enum ClientAccountAuthIntent
+    {
+        SignIn,
+        Register
+    }
+
     public enum ClientAccountSignOutResult
     {
         Completed,
@@ -86,7 +92,7 @@ namespace Lively.UI.Shared.Services
             get { lock (tokenSync) return credentialVersion; }
         }
 
-        public async Task SignInAsync(CancellationToken cancellationToken)
+        public async Task SignInAsync(CancellationToken cancellationToken, ClientAccountAuthIntent intent = ClientAccountAuthIntent.SignIn)
         {
             await operationGate.WaitAsync(cancellationToken);
             try
@@ -102,7 +108,7 @@ namespace Lively.UI.Shared.Services
                 var challenge = Base64Url(SHA256.HashData(Encoding.ASCII.GetBytes(verifier)));
                 using var callback = LoopbackCallback.Start();
                 var callbackUri = callback.CallbackUri;
-                var authorizeUri = BuildAuthorizeUri(callbackUri, state, challenge);
+                var authorizeUri = BuildAuthorizeUri(callbackUri, state, challenge, intent);
                 Process.Start(new ProcessStartInfo(authorizeUri.AbsoluteUri) { UseShellExecute = true });
 
                 var code = await callback.WaitForCodeAsync(state, cancellationToken);
@@ -320,7 +326,7 @@ namespace Lively.UI.Shared.Services
             }
         }
 
-        private Uri BuildAuthorizeUri(Uri callbackUri, string state, string challenge)
+        private Uri BuildAuthorizeUri(Uri callbackUri, string state, string challenge, ClientAccountAuthIntent intent)
         {
             var values = new Dictionary<string, string>
             {
@@ -332,6 +338,8 @@ namespace Lively.UI.Shared.Services
                 ["code_challenge"] = challenge,
                 ["code_challenge_method"] = "S256"
             };
+            if (intent == ClientAccountAuthIntent.Register)
+                values["intent"] = "register";
             var endpoint = new Uri(apiBaseAddress, "oauth2/authorize");
             var query = string.Join("&", values.Select(item => Uri.EscapeDataString(item.Key) + "=" + Uri.EscapeDataString(item.Value)));
             return new UriBuilder(endpoint) { Query = query }.Uri;
@@ -792,7 +800,7 @@ namespace Lively.UI.Shared.Services
 
             public async Task<string> WaitForCodeAsync(string expectedState, CancellationToken cancellationToken)
             {
-                using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(3));
+                using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(5));
                 using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeout.Token);
                 var responseSent = false;
                 try

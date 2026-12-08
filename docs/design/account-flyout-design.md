@@ -1,6 +1,6 @@
 # 账号浮层 UI 设计与实施说明
 
-状态：已按「Fluent 2 品牌资料卡片」方案更新设计说明与界面实现，待停用旧进程并 F5 实机验收。适用范围：Windows WinUI 账号入口及其浮层。尺寸均为有效像素（DIP），线框表达结构，不代表最终像素截图。
+状态：已按「Fluent 2 品牌资料卡片」方案更新设计说明、自主注册入口与界面实现，用户本地测试通过。适用范围：Windows WinUI 账号入口及其浮层。尺寸均为有效像素（DIP），线框表达结构，不代表最终像素截图。
 
 新增 UI 须遵守[Windows 客户端 UI 通用设计规范](windows-ui-guidelines.md)；下文规定账号浮层的品牌表面、组件规格、状态语义与例外说明。
 
@@ -27,7 +27,7 @@
 
 让使用者打开浮层后立即看清账号身份、在线状态与当前主动作。公开壁纸对游客开放；登录主要用于跨端同步个人收藏。
 
-沿用现有账号服务、浏览器 OAuth 授权、收藏续接、改密与退出流程；视觉调整不新增注册、找回密码，也不改变安全与并发校验逻辑。若视觉细节与安全/账号行为冲突，以账号语义和 [GLOSSARY](../../GLOSSARY.md)、[ADR 0002](../adr/0002-customer-accounts-with-admin-provisioning.md)、[ADR 0003](../adr/0003-windows-client-api-environments.md)、[ADR 0004](../adr/0004-unique-initial-password-without-forced-change.md) 为准。
+沿用现有账号服务、浏览器 OAuth 授权、收藏续接、改密与退出流程；自主注册通过系统浏览器承载的注册页面完成，仍不提供找回密码。若视觉细节与安全/账号行为冲突，以账号语义和 [GLOSSARY](../../GLOSSARY.md)、[ADR 0002](../adr/0002-customer-accounts-with-admin-provisioning.md)、[ADR 0003](../adr/0003-windows-client-api-environments.md)、[ADR 0004](../adr/0004-unique-initial-password-without-forced-change.md)、[ADR 0005](../adr/0005-client-self-registration.md) 为准。
 
 ### 组件样式规格
 
@@ -57,27 +57,28 @@
 │  浏览和使用公开壁纸无需登录。    │
 │                                  │
 │  [          登录账号          ]  │  ← AccentButtonStyle
+│  [          注册账号          ]  │  ← 默认次要按钮
 ╰──────────────────────────────────╯
 ```
 
-点击「登录账号」启动系统浏览器 OAuth 授权。会话过期、取消或失败时以内联语义 `InfoBar`（警告/错误）提示并提供「重试」。
+点击「登录账号」或「注册账号」启动系统浏览器 OAuth 授权；注册使用 `intent=register`。会话过期、取消或失败时以内联语义 `InfoBar`（警告/错误）提示并提供「重试」，重试沿用最近一次意图；注册失败进入重试态时，次按钮自动切换为「登录账号」避免锁死在单一意图；改密重授权与会话过期恢复自动重置为登录意图。
 
-### 等待浏览器登录
+### 等待浏览器登录或注册
 
 ```text
 ╭──────────────────────────────────╮
 │  ╭────╮                          │
 │  │ 👤 │  壁纸账号             ◌  │
-│  ╰────╯  [ 等待浏览器登录 ]      │
+│  ╰────╯  [ 等待浏览器登录/注册 ] │
 ├──────────────────────────────────┤
 │  ══════════════════════════════  │  ← Indeterminate ProgressBar
-│  请在系统浏览器中完成登录。      │
+│  请在系统浏览器中完成登录或注册。│
 │  登录后将继续刚才的收藏操作。    │  ← 仅有待续接收藏时显示
 │  [            取消            ]  │
 ╰──────────────────────────────────╯
 ```
 
-关闭浮层不取消授权；重新打开继续显示等待状态。
+关闭浮层不取消授权；重新打开继续显示等待状态。loopback 回调等待上限为 5 分钟。
 
 ### 已登录
 
@@ -117,9 +118,10 @@
 2. `src/Lively/Lively.UI.Shared/ViewModels/ClientAccountViewModel.cs`：维护 `AccountInitial`、`HasAccountInitial`、`StatusSeverity`、`HasBannerStatus` 与 `HasPlainStatus`。
 3. `src/Lively/Lively.UI.WinUI/Views/MainWindow.xaml`：配置 `ClientAccountFlyout` 继承 `DefaultFlyoutPresenterStyle`、宽 320 DIP 且保留 `OverlayCornerRadius`。
 4. `src/Lively/Lively.UI.WinUI/Views/Pages/ClientAccountView.xaml`：落地资料卡片布局、状态胶囊、图标磁贴操作行与无幽灵留白的状态切换。
+5. `src/Lively/Lively.UI.Shared/Services/ClientAccountService.cs` 与 `ClientAccountViewModel.cs`：通过 `intent=register` 复用 PKCE 注册事务，维护 `RegisterCommand`、`RetryCommand`、`IsRegisterActionVisible`、`IsSignInSecondaryActionVisible` 与最近一次授权意图。
 
 ## 验收
 
-- 在深色 / 浅色 / 高对比度主题，以及 700 DIP 最小窗口、100% / 200% 缩放下目检游客、等待登录、已登录（含短名/长名/中文/英文用户名）、修改密码（含不一致报错）四种状态：确认圆角、品牌渐变、头像居中、状态胶囊与操作行对齐自然，无横向滚动条、无文字截断。
-- 验证浏览器授权、待续接收藏、修改密码重授权与退出登录（含正常/部分异常）全部状态 `InfoBar` 语义准确。
+- 在深色 / 浅色 / 高对比度主题，以及 700 DIP 最小窗口、100% / 200% 缩放下目检游客、等待登录或注册、已登录（含短名/长名/中文/英文用户名）、修改密码（含不一致报错）状态：确认圆角、品牌渐变、头像居中、状态胶囊与操作行对齐自然，无横向滚动条、无文字截断。
+- 验证登录与注册浏览器授权、`intent` 差异、待续接收藏、5 分钟回调等待、修改密码重授权与退出登录（含正常/部分异常）全部状态 `InfoBar` 语义准确。
 - 按仓库规范编译 `Lively.sln`（Debug / x64）确认 `[PluginStage] SHA-256 verified`，再在运行实例中逐项验收。

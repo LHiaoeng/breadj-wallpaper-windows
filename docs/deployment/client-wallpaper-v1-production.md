@@ -114,7 +114,7 @@ Java 后端的本次客户端 SQL 文件统一放在 `light-shadow-wallpaper-adm
 
 1. 备份当前 WAR 和对应外置配置。
 2. 由 DBA 备份并核对生产数据库后，按 4.2 运行尚未应用的 `client-wallpaper-v1-account-m0.sql`；首次启用时运行 `client-wallpaper-v1-prod-oauth-client.sql`。仅在同时启用收藏 API 时运行 `client-wallpaper-v1-favorites.sql`。
-3. Java 后端仓库 `admin/src/main/resources/application-prod.yml` 已写入 `client-id=breadj_windows` 和 `login-page-url=https://api.breadj.com/client/login`；当前 `enabled=false`，保持桌面账号功能关闭。上述 Go/No-Go 门槛通过后，在本次批准的发布版本中将该 YAML 的 `breadj.client-account.enabled` 改为 `true`，构建 WAR 并核对 `prod` profile 实际加载。`login-page-url` 使用 API 同源地址，让授权页、登录页和确认接口共享会话 Cookie。
+3. Java 后端仓库 `admin/src/main/resources/application-prod.yml` 已写入 `client-id=breadj_windows`、`login-page-url=https://api.breadj.com/client/login` 与 `registration-enabled=true`；当前 `enabled=false`，保持桌面账号功能关闭。上述 Go/No-Go 门槛通过后，在本次批准的发布版本中将该 YAML 的 `breadj.client-account.enabled` 改为 `true`，构建 WAR 并核对 `prod` profile 实际加载。`login-page-url` 使用 API 同源地址，让授权页、登录页和确认/注册接口共享会话 Cookie；运营如需紧急关闭自主注册，可将 `breadj.client-account.registration-enabled` 外置覆盖为 `false`（IP 限流可通过 `breadj.client-account.registration.ip-*` 调整）。第 1 节 `/api/` 转发同时覆盖 `/api/client/v1/authorization/{options,register}` 与天爱滑块验证码 `/api/captcha/tianai/**`。
 4. 按本手册第 1 节目标路由更新两台服务器的完整 Nginx 配置，确认前端 `dist/` 含 `/client/login` 路由且 `VITE_API_URL=/api`；先备份、检查并重载，再验证静态页、`/api/` 前缀和直通 API 路径。
 5. 按现有 Tomcat 流程将批准的 `ROOT.war` 先放到暂存位置，核对 SHA-256 后替换并启动。启动日志必须确认桌面账号功能启用成功；缺少迁移表、触发器或有效 `breadj_windows` 记录时，后端会拒绝启动相关功能。
 6. 确认数据库、Redis、OSS 和日志目录正常；避免并行启动重复的 XXL-JOB 执行器。

@@ -1368,12 +1368,16 @@ Grid 网格：利用网格算法更精准地确定暂停时机</value>
   <data name="ClientAccountIdentityTitle" xml:space="preserve"><value>壁纸账号</value></data>
   <data name="ClientAccountGuestState" xml:space="preserve"><value>未登录</value></data>
   <data name="ClientAccountWaitingForBrowser" xml:space="preserve"><value>等待浏览器登录</value></data>
+  <data name="ClientAccountWaitingForBrowserRegistration" xml:space="preserve"><value>等待浏览器注册</value></data>
   <data name="ClientAccountRestoring" xml:space="preserve"><value>正在恢复账号状态…</value></data>
   <data name="ClientAccountUsernameUnavailable" xml:space="preserve"><value>账号信息暂不可用</value></data>
-  <data name="ClientAccountGuest" xml:space="preserve"><value>登录后可在不同设备查看收藏。浏览和使用公开壁纸无需登录。升级或切换 API 环境后，请重新登录以恢复账号功能。</value></data>
+  <data name="ClientAccountGuest" xml:space="preserve"><value>登录或注册账号后可在不同设备查看收藏。浏览和使用公开壁纸无需登录。升级或切换 API 环境后，请重新登录以恢复账号功能。</value></data>
   <data name="ClientAccountOpeningBrowser" xml:space="preserve"><value>请在系统浏览器中完成登录。</value></data>
+  <data name="ClientAccountOpeningBrowserRegistration" xml:space="preserve"><value>请在系统浏览器中完成注册。</value></data>
   <data name="ClientAccountSignInCancelled" xml:space="preserve"><value>登录已取消。</value></data>
   <data name="ClientAccountSignInFailed" xml:space="preserve"><value>登录失败，请重试。</value></data>
+  <data name="ClientAccountRegistrationCancelled" xml:space="preserve"><value>注册已取消。</value></data>
+  <data name="ClientAccountRegistrationFailed" xml:space="preserve"><value>注册失败，请重试。</value></data>
   <data name="ClientAccountSessionExpired" xml:space="preserve"><value>登录状态已失效，请重新登录。</value></data>
   <data name="ClientAccountPasswordsDoNotMatch" xml:space="preserve"><value>两次输入的新密码不一致。</value></data>
   <data name="ClientAccountPasswordMismatch/Text" xml:space="preserve"><value>两次输入的新密码不一致。</value></data>
@@ -1390,6 +1394,7 @@ Grid 网格：利用网格算法更精准地确定暂停时机</value>
   <data name="ClientAccountSignedIn" xml:space="preserve"><value>已登录</value></data>
   <data name="ClientAccountUsername/Text" xml:space="preserve"><value>用户名</value></data>
   <data name="ClientAccountSignIn/Content" xml:space="preserve"><value>登录账号</value></data>
+  <data name="ClientAccountRegister/Content" xml:space="preserve"><value>注册账号</value></data>
   <data name="ClientAccountRetrySignIn/Content" xml:space="preserve"><value>重试</value></data>
   <data name="ClientAccountCancel/Content" xml:space="preserve"><value>取消</value></data>
   <data name="ClientAccountPendingFavorite/Text" xml:space="preserve"><value>登录后将继续刚才的收藏操作。</value></data>

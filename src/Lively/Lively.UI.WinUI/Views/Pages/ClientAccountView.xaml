@@ -143,10 +143,24 @@
                     x:Uid="ClientAccountRetrySignIn"
                     MinHeight="40"
                     HorizontalAlignment="Stretch"
-                    Command="{Binding SignInCommand}"
+                    Command="{Binding RetryCommand}"
                     IsEnabled="{Binding IsBusy, Converter={StaticResource BoolNegationConverter}}"
                     Style="{StaticResource AccentButtonStyle}"
                     Visibility="{Binding IsSignInRetryAvailable, Converter={StaticResource VisibilityConverter}}" />
+                <Button
+                    x:Uid="ClientAccountRegister"
+                    MinHeight="40"
+                    HorizontalAlignment="Stretch"
+                    Command="{Binding RegisterCommand}"
+                    IsEnabled="{Binding IsBusy, Converter={StaticResource BoolNegationConverter}}"
+                    Visibility="{Binding IsRegisterActionVisible, Converter={StaticResource VisibilityConverter}}" />
+                <Button
+                    x:Uid="ClientAccountSignIn"
+                    MinHeight="40"
+                    HorizontalAlignment="Stretch"
+                    Command="{Binding SignInCommand}"
+                    IsEnabled="{Binding IsBusy, Converter={StaticResource BoolNegationConverter}}"
+                    Visibility="{Binding IsSignInSecondaryActionVisible, Converter={StaticResource VisibilityConverter}}" />
             </StackPanel>
 
             <StackPanel
