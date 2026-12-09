@@ -15,7 +15,7 @@
 
 设计北极星：**现代 Windows 11 × 面包集品牌资料卡片**。摆脱传统生硬白框菜单感，同时保持克制耐看：
 
-1. **暖橘品牌渐变头部**：头部背景使用语义令牌 `BrandHeaderGradientBrush`，在浅色/深色模式下呈现面包集暖橘柔光（`#B8550A` / `#D97828` 系列微渐变），高对比度模式下自动退回 `SystemColorWindowColor`。
+1. **暖橘品牌渐变头部**：头部背景使用语义令牌 `BrandHeaderGradientBrush`，在浅色/深色模式下呈现面包集 v1.4 暖橙柔光（`#D66912` / `#FFF6E8` 系列微渐变），高对比度模式下自动退回 `SystemColorWindowColor`。
 2. **品牌渐变首字母头像**：已登录态使用 `48×48` 圆形品牌渐变头像（`BrandAvatarGradientBrush` + Unicode 安全的 `AccountInitial`），右下角嵌带底色描边的 12px 在线绿点环（`SolidBackgroundFillColorBaseBrush` + `SystemFillColorSuccessBrush`）；未登录/无用户名态使用柔和品牌底圆框（`BrandSubtleFillBrush`）配账号字形 `&#xE77B;` 和 `BrandForegroundBrush`。
 3. **语义状态胶囊**：已登录展示 `在线圆点 + 已登录` 绿色语义胶囊；游客/等待态展示 `SubtleFillColorSecondaryBrush` 中性状态胶囊。
 4. **图标磁贴操作行**：已登录操作采用 `46 DIP` 整行点击区，左侧 `32×32` 圆角底块图标（修改密码用 `SurfaceActionTileBackgroundBrush`，退出登录用 `SystemFillColorCriticalBackgroundBrush`），提升操作层次与辨识度。
