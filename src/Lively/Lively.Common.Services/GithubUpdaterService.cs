@@ -1,5 +1,6 @@
 ﻿using Lively.Common.Helpers;
 using Lively.Models.Services;
+using Octokit;
 using System;
 using System.Diagnostics;
 using System.IO;
@@ -16,6 +17,8 @@ namespace Lively.Common.Services
         private readonly int fetchDelayError = 30 * 60 * 1000; //30min
         private readonly int fetchDelayRepeat = 12 * 60 * 60 * 1000; //12hr
         private readonly Timer retryTimer = new Timer();
+        private readonly Func<string, string, Task<Release>> fetchLatestRelease = GithubUtil.GetLatestRelease;
+        private readonly Version currentVersionOverride;
         private static Architecture ProcessArch => RuntimeInformation.ProcessArchitecture;
 
         //public
@@ -35,6 +38,13 @@ namespace Lively.Common.Services
             retryTimer.Interval = 5 * 60 * 1000;
 
             Debug.WriteLine("App Update checks are disabled for DEBUG and packaged builds.");
+        }
+
+        public GithubUpdaterService(Func<string, string, Task<Release>> fetchLatestRelease, Version currentVersion)
+            : this()
+        {
+            this.fetchLatestRelease = fetchLatestRelease ?? throw new ArgumentNullException(nameof(fetchLatestRelease));
+            currentVersionOverride = currentVersion ?? throw new ArgumentNullException(nameof(currentVersion));
         }
 
         /// <summary>
@@ -67,14 +77,16 @@ namespace Lively.Common.Services
         public async Task<AppUpdateStatus> CheckUpdate(int fetchDelay)
         {
             // msix already has built-in updater Or skip on debugging.
-            if (PackageUtil.IsRunningAsPackaged || BuildInfoUtil.IsDebugBuild())
+            if (currentVersionOverride == null && (PackageUtil.IsRunningAsPackaged || BuildInfoUtil.IsDebugBuild()))
                 return AppUpdateStatus.notchecked;
 
             try
             {
                 await Task.Delay(fetchDelay);
                 var setupVersion = await GetLatestReleaseVersion();
-                int verCompare = GithubUtil.CompareAssemblyVersion(setupVersion);
+                int verCompare = currentVersionOverride == null
+                    ? GithubUtil.CompareAssemblyVersion(setupVersion)
+                    : setupVersion.CompareTo(currentVersionOverride);
                 if (verCompare > 0)
                 {
                     //update available.
@@ -118,9 +130,12 @@ namespace Lively.Common.Services
             if (ProcessArch != Architecture.X64)
                 throw new PlatformNotSupportedException("The BreadJ Wallpaper installer is available for x64 only.");
 
-            var gitRelease = await GithubUtil.GetLatestRelease(
+            var gitRelease = await fetchLatestRelease(
                 Constants.ApplicationType.RepositoryOwner,
                 Constants.ApplicationType.RepositoryName);
+            if (gitRelease == null || gitRelease.Draft || gitRelease.Prerelease)
+                throw new InvalidDataException("No stable BreadJ Wallpaper release was found.");
+
             Version version = GithubUtil.GetVersion(gitRelease);
             var fileName = $"BreadJWallpaper_{version}_x64.exe";
             var asset = gitRelease.Assets.SingleOrDefault(x =>
