@@ -10,6 +10,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="$(MSBuildThisFileDirectory)Services\ClientAccountService.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Services\ClientAnalyticsService.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Factories\AppThemeFactory.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Factories\AudioDeviceFactory.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Factories\IAudioDeviceFactory.cs" />

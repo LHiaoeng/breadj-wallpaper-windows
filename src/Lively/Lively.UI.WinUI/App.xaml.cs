@@ -153,6 +153,7 @@ namespace Lively.UI.WinUI
                     new JsonTokenStore()))
                 .AddSingleton<WallpaperCatalogService>()
                 .AddSingleton<Lively.UI.Shared.Services.ClientAccountService>()
+                .AddSingleton<Lively.UI.Shared.Services.ClientAnalyticsService>()
                 .AddSingleton<ClientAccountViewModel>()
                 .AddSingleton<LibraryViewModel>() //Storing and tracking library items.
                 .AddSingleton<OnlineWallpaperViewModel>()

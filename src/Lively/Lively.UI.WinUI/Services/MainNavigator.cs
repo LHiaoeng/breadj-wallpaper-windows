@@ -1,5 +1,6 @@
 ﻿using Lively.Common.Services;
 using Lively.Models.Enums;
+using Lively.UI.Shared.Services;
 using Lively.UI.WinUI.Views.Pages;
 using Lively.UI.WinUI.Views.Pages.Gallery;
 using Lively.UI.WinUI.Views.Pages.Settings;
@@ -11,6 +12,13 @@ namespace Lively.UI.WinUI.Services
 {
     public class MainNavigator : IMainNavigator
     {
+        private readonly ClientAnalyticsService analyticsService;
+
+        public MainNavigator(ClientAnalyticsService analyticsService)
+        {
+            this.analyticsService = analyticsService;
+        }
+
         /// <inheritdoc/>
         public event EventHandler<ContentPageType>? ContentPageChanged;
         public event EventHandler AccountRequested;
@@ -42,10 +50,10 @@ namespace Lively.UI.WinUI.Services
             if (CurrentPage == null)
                 return;
 
-            InternalNavigateTo(CurrentPage.Value, new EntranceNavigationTransitionInfo());
+            InternalNavigateTo(CurrentPage.Value, new EntranceNavigationTransitionInfo(), isReload: true);
         }
 
-        private void InternalNavigateTo(ContentPageType contentPage, NavigationTransitionInfo transition, object navArgs = null)
+        private bool InternalNavigateTo(ContentPageType contentPage, NavigationTransitionInfo transition, object navArgs = null, bool isReload = false)
         {
             Type pageType = contentPage switch
             {
@@ -64,11 +72,19 @@ namespace Lively.UI.WinUI.Services
 
             if (Frame is Frame f)
             {
-                f.Navigate(pageType, navArgs, transition);
+                bool navigationSucceeded = f.Navigate(pageType, navArgs, transition);
+                if (!navigationSucceeded)
+                    return false;
 
                 CurrentPage = contentPage;
                 ContentPageChanged?.Invoke(this, contentPage);
+                string analyticsPageId = AnalyticsNavigationPolicy.GetPageId(contentPage, isReload, navigationSucceeded);
+                if (analyticsPageId != null)
+                    _ = analyticsService.TrackPageViewAsync(analyticsPageId);
+                return true;
             }
+
+            return false;
         }
     }
 }
