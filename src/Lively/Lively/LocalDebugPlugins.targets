@@ -2,7 +2,7 @@
   <Target
     Name="StageLocalDebugWinUiPlugin"
     AfterTargets="CopyFilesToOutputDirectory"
-    Condition="'$(_StageLocalDebugWinUiPlugin)' == 'true'">
+    Condition="'$(_StageLocalDebugPlugins)' == 'true'">
     <MSBuild
       Projects="$(MSBuildThisFileDirectory)..\Lively.UI.WinUI\Lively.UI.WinUI.csproj"
       Targets="GetLocalDebugPluginOutputDirectory"
@@ -50,5 +50,21 @@
       Text="The staged WinUI plugin differs from the build output. Rebuild Lively before launching." />
 
     <Message Text="[PluginStage] SHA-256 verified '$(_WinUiPluginOutputDirectory)' -> '$(_WinUiPluginTargetDirectory)'." Importance="High" />
+  </Target>
+
+  <Target
+    Name="StageLocalDebugWatchdogPlugin"
+    AfterTargets="CopyFilesToOutputDirectory"
+    Condition="'$(_StageLocalDebugPlugins)' == 'true'">
+    <PropertyGroup>
+      <_WatchdogPluginTarget>$(TargetDir)Plugins\Watchdog\Lively.Watchdog.exe</_WatchdogPluginTarget>
+    </PropertyGroup>
+
+    <Error Condition="'@(_WatchdogPluginOutput)' == ''" Text="The Watchdog plugin output is missing. Build the solution with Debug/x64 before launching Lively." />
+    <Copy
+      SourceFiles="@(_WatchdogPluginOutput);@(_WatchdogPluginOutput->'%(FullPath).config')"
+      DestinationFiles="$(_WatchdogPluginTarget);$(_WatchdogPluginTarget).config"
+      SkipUnchangedFiles="true" />
+    <Message Text="[PluginStage] Watchdog staged '@(_WatchdogPluginOutput)' -> '$(_WatchdogPluginTarget)'." Importance="High" />
   </Target>
 </Project>

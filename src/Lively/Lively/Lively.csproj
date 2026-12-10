@@ -17,7 +17,7 @@
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|x64'">
-    <_StageLocalDebugWinUiPlugin>true</_StageLocalDebugWinUiPlugin>
+    <_StageLocalDebugPlugins>true</_StageLocalDebugPlugins>
     <!-- F5 must run the plugin staging target even when core sources are unchanged. -->
     <DisableFastUpToDateCheck>true</DisableFastUpToDateCheck>
   </PropertyGroup>
@@ -78,12 +78,19 @@
     <ProjectReference Include="..\Lively.Models\Lively.Models.csproj" />
   </ItemGroup>
 
-  <ItemGroup Condition="'$(_StageLocalDebugWinUiPlugin)' == 'true'">
-    <!-- This is a separate app plugin; build it without linking across Windows TFMs. -->
+  <ItemGroup Condition="'$(_StageLocalDebugPlugins)' == 'true'">
+    <!-- Build separate process plugins without linking their assemblies into the core. -->
     <ProjectReference Include="..\Lively.UI.WinUI\Lively.UI.WinUI.csproj">
       <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
       <SetConfiguration>Configuration=Debug;Platform=x64</SetConfiguration>
       <SkipGetTargetFrameworkProperties>true</SkipGetTargetFrameworkProperties>
+    </ProjectReference>
+    <ProjectReference Include="..\Lively.Utility.Watchdog\Lively.Utility.Watchdog.csproj">
+      <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
+      <SetConfiguration>Configuration=Debug</SetConfiguration>
+      <SetPlatform>Platform=AnyCPU</SetPlatform>
+      <SkipGetTargetFrameworkProperties>true</SkipGetTargetFrameworkProperties>
+      <OutputItemType>_WatchdogPluginOutput</OutputItemType>
     </ProjectReference>
   </ItemGroup>
 
