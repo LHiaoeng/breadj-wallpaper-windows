@@ -87,14 +87,15 @@ jobs:
           SIGN_PFX_PWD: ${{ secrets.WINDOWS_SIGN_PFX_PASSWORD }}
           RELEASE_VERSION: ${{ steps.meta.outputs.version }}
         run: |
-          $argsList = @(
-            "-Version", $env:RELEASE_VERSION,
-            "-DownloadMpv"
-          )
-          if ($env:SIGN_ENABLED -eq "true") {
-            $argsList += @("-SignPfxPath", $env:SIGN_PFX_PATH, "-SignPfxPassword", $env:SIGN_PFX_PWD)
+          $buildArgs = @{
+            Version = $env:RELEASE_VERSION
+            DownloadMpv = $true
           }
-          & .\scripts\build-release-installer.ps1 @argsList
+          if ($env:SIGN_ENABLED -eq "true") {
+            $buildArgs.SignPfxPath = $env:SIGN_PFX_PATH
+            $buildArgs.SignPfxPassword = $env:SIGN_PFX_PWD
+          }
+          & .\scripts\build-release-installer.ps1 @buildArgs
 
       - name: Verify installer contract, SHA-256, and signature
         shell: pwsh
@@ -102,9 +103,9 @@ jobs:
           RELEASE_VERSION: ${{ steps.meta.outputs.version }}
           SIGN_ENABLED: ${{ steps.sign.outputs.enabled }}
         run: |
-          $verifyArgs = @("-Version", $env:RELEASE_VERSION)
-          if ($env:SIGN_ENABLED -eq "true") {
-            $verifyArgs += "-RequireSigned"
+          $verifyArgs = @{
+            Version = $env:RELEASE_VERSION
+            RequireSigned = ($env:SIGN_ENABLED -eq "true")
           }
           & .\scripts\verify-release-installer.ps1 @verifyArgs
 
@@ -143,11 +144,35 @@ jobs:
           $checksums = "$outDir/SHA256SUMS.txt"
           $notesFile = "$outDir/release-notes-$ver.md"
 
-          $existingJson = gh release view $tag --json isDraft 2>$null
+          $tagRef = "refs/tags/$tag"
+          $peeledRef = $tagRef + '^{}'
+          $remoteRefs = git ls-remote --tags origin $tagRef $peeledRef
+          if ($LASTEXITCODE -ne 0) {
+            throw "Could not verify remote tag $tag."
+          }
+          $tagCommit = $null
+          foreach ($line in $remoteRefs) {
+            $sha, $ref = $line -split '\s+', 2
+            if ($ref -eq $peeledRef) {
+              $tagCommit = $sha
+              break
+            }
+            if ($ref -eq $tagRef) {
+              $tagCommit = $sha
+            }
+          }
+          if ($tagCommit -and $tagCommit -ne $env:GITHUB_SHA) {
+            throw "Tag $tag points to $tagCommit, but this run built $env:GITHUB_SHA."
+          }
+
+          $existingJson = gh release view $tag --json isDraft,targetCommitish 2>$null
           if ($LASTEXITCODE -eq 0) {
             $releaseInfo = $existingJson | ConvertFrom-Json
             if (-not $releaseInfo.isDraft) {
               throw "Release $tag is already published (not a draft). Refusing to overwrite live release assets."
+            }
+            if (-not $tagCommit -and $releaseInfo.targetCommitish -ne $env:GITHUB_SHA) {
+              throw "Draft $tag targets '$($releaseInfo.targetCommitish)', but this run built $env:GITHUB_SHA."
             }
             Write-Host "Draft release $tag already exists; updating assets with --clobber."
             gh release upload $tag $installer $checksums --clobber

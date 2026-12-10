@@ -34,3 +34,4 @@ Blocked by: 18
 - 已在 `codex/client-wallpaper-v1` 完成并合入三段提交：`aff847f3`（P0 更新 UX 重构）、`f30ecf32`（P1 打包脚本与 CI Draft Release 流水线）、`61735414`（P2 横幅忽略持久化、发布前门禁与 `docs/release-checklist.md`）。
 - 本地验证通过：`Lively.UI.WinUI` Release/x64 构建 0 错误；`scripts/build-release-installer.ps1 -SkipInstaller` staging 裁剪后体积 `376.88 MB` 且 `Plugins\UI` SHA-256 一致；`scripts/verify-release-installer.ps1 -Version 2.2.1.5 -StageOnly` 7/7 PASS；`AppUpdateBoundary.SelfCheck`（Release/x64）15/15 PASS。
 - 遗留与后续独立排期：正式代码签名证书配置与干净 Windows 实机 Inno 安装/覆盖升级验收仍受 `#16` / `#18` 首版门槛约束；`.NET 9`（内嵌 Desktop Runtime `9.0.11`）官方支持期至 `2026-11-10`，迁移 `.NET 10 LTS` 另行立项。
+- 审查后修复了 CI 命名参数绑定、签名后生成暂存哈希、同版本草稿与 tag 的提交检查，以及暂存目录和必需二进制的校验。本地用 PowerShell 验证了签名与未签名模式的参数、模拟草稿和 tag 的允许与拒绝路径、缺失暂存产物和哈希变更的处理。真实签名、完整安装包和 GitHub Actions 仍待验证。

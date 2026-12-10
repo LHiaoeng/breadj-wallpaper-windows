@@ -347,28 +347,30 @@ foreach ($asmRel in @("Lively.dll", "Plugins\UI\Lively.UI.WinUI.dll")) {
     Write-Host "  [version] $asmRel AssemblyVersion = $asmVer"
 }
 
-# Write stage manifest
-New-Item -ItemType Directory -Path $outDir -Force | Out-Null
-$stageFiles = Get-ChildItem -Path $stageDir -Recurse -File
-$totalBytes = ($stageFiles | Measure-Object -Property Length -Sum).Sum
-$manifest = [ordered]@{
-    version       = $Version
-    configuration = "$Configuration|$Platform"
-    builtAtUtc    = (Get-Date).ToUniversalTime().ToString("o")
-    fileCount     = $stageFiles.Count
-    totalBytes    = $totalBytes
-    keyBinaries   = [ordered]@{
-        "Lively.exe"                     = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $stageDir "Lively.exe")).Hash
-        "Plugins/UI/Lively.UI.WinUI.exe" = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $stageDir "Plugins\UI\Lively.UI.WinUI.exe")).Hash
-        "Plugins/UI/Lively.UI.WinUI.dll" = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $stageDir "Plugins\UI\Lively.UI.WinUI.dll")).Hash
-        "Plugins/Mpv/mpv.exe"            = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $stageDir "Plugins\Mpv\mpv.exe")).Hash
+function Write-StageManifest {
+    $stageFiles = Get-ChildItem -LiteralPath $stageDir -Recurse -File
+    $totalBytes = ($stageFiles | Measure-Object -Property Length -Sum).Sum
+    $manifest = [ordered]@{
+        version       = $Version
+        configuration = "$Configuration|$Platform"
+        builtAtUtc    = (Get-Date).ToUniversalTime().ToString("o")
+        fileCount     = $stageFiles.Count
+        totalBytes    = $totalBytes
+        keyBinaries   = [ordered]@{
+            "Lively.exe"                     = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $stageDir "Lively.exe")).Hash
+            "Plugins/UI/Lively.UI.WinUI.exe" = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $stageDir "Plugins\UI\Lively.UI.WinUI.exe")).Hash
+            "Plugins/UI/Lively.UI.WinUI.dll" = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $stageDir "Plugins\UI\Lively.UI.WinUI.dll")).Hash
+            "Plugins/Mpv/mpv.exe"            = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $stageDir "Plugins\Mpv\mpv.exe")).Hash
+        }
     }
+    $manifestPath = Join-Path $outDir "stage-manifest.json"
+    $manifest | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $manifestPath -Encoding UTF8
+    Write-Host "  [manifest] $manifestPath ($($stageFiles.Count) files, $([math]::Round($totalBytes / 1MB, 2)) MB)"
 }
-$manifestPath = Join-Path $outDir "stage-manifest.json"
-$manifest | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $manifestPath -Encoding UTF8
-Write-Host "  [manifest] $manifestPath ($($stageFiles.Count) files, $([math]::Round($totalBytes / 1MB, 2)) MB)"
 
+New-Item -ItemType Directory -Path $outDir -Force | Out-Null
 if ($SkipInstaller) {
+    Write-StageManifest
     Write-Step "SkipInstaller specified; Release build and staging completed successfully."
     exit 0
 }
@@ -463,6 +465,7 @@ if (-not (Test-Path -LiteralPath $installerPath) -or ((Get-Item -LiteralPath $in
 }
 
 # 8. Generate SHA256SUMS.txt & Chinese Release Notes template
+Write-StageManifest
 Write-Step "Generating SHA256SUMS.txt and Release Notes template"
 $installerHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $installerPath).Hash.ToLowerInvariant()
 $installerSizeMb = [math]::Round((Get-Item -LiteralPath $installerPath).Length / 1MB, 2)

@@ -43,40 +43,55 @@ $manifestPath = Join-Path $outDir "stage-manifest.json"
 
 Write-Host "`n==> Verifying BreadJ Wallpaper Release Artifacts (v$Version)" -ForegroundColor Cyan
 
-# 1. Verify stage manifest & key binaries if present
-if (Test-Path -LiteralPath $manifestPath) {
+# 1. A downloaded installer can be checked without staging. Stage-only checks require both.
+$hasManifest = Test-Path -LiteralPath $manifestPath -PathType Leaf
+$hasStage = Test-Path -LiteralPath $stageDir -PathType Container
+if (($StageOnly -or $hasStage) -and -not $hasManifest) {
+    throw "stage-manifest.json not found at $manifestPath"
+}
+if ($StageOnly -and -not $hasStage) {
+    throw "Staging directory not found at $stageDir"
+}
+
+if ($hasManifest) {
     $manifest = Get-Content -LiteralPath $manifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
     if ($manifest.version -ne $Version) {
         throw "stage-manifest.json version mismatch: expected '$Version', got '$($manifest.version)'."
     }
     Write-Pass "stage-manifest.json version = $Version ($($manifest.fileCount) files)"
+}
 
-    if (Test-Path -LiteralPath $stageDir) {
-        foreach ($prop in $manifest.keyBinaries.PSObject.Properties) {
-            $rel = $prop.Name -replace "/", "\"
-            $expectedHash = $prop.Value
-            $binPath = Join-Path $stageDir $rel
-            if (-not (Test-Path -LiteralPath $binPath)) {
-                throw "Missing staged key binary: $binPath"
-            }
-            $actualHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $binPath).Hash
-            if ($actualHash -ne $expectedHash) {
-                throw "SHA-256 mismatch for staged ${rel}: expected $expectedHash, got $actualHash"
-            }
-            Write-Pass "staged $rel SHA-256 verified"
+if ($hasStage) {
+    $keyBinaries = @(
+        "Lively.exe",
+        "Plugins/UI/Lively.UI.WinUI.exe",
+        "Plugins/UI/Lively.UI.WinUI.dll",
+        "Plugins/Mpv/mpv.exe"
+    )
+    foreach ($relativePath in $keyBinaries) {
+        $hashEntry = $manifest.keyBinaries.PSObject.Properties[$relativePath]
+        if ($null -eq $hashEntry -or $hashEntry.Value -notmatch '^[0-9a-fA-F]{64}$') {
+            throw "Missing or invalid SHA-256 for $relativePath in stage-manifest.json."
         }
-
-        foreach ($asmRel in @("Lively.dll", "Plugins\UI\Lively.UI.WinUI.dll")) {
-            $asmPath = Join-Path $stageDir $asmRel
-            $asmVer = [System.Reflection.AssemblyName]::GetAssemblyName($asmPath).Version.ToString()
-            if ($asmVer -ne $Version) {
-                throw "Managed AssemblyVersion mismatch for ${asmRel}: expected '$Version', got '$asmVer'."
-            }
-            Write-Pass "staged $asmRel AssemblyVersion = $asmVer"
+        $binPath = Join-Path $stageDir $relativePath
+        if (-not (Test-Path -LiteralPath $binPath -PathType Leaf)) {
+            throw "Missing staged key binary: $binPath"
         }
+        $actualHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $binPath).Hash
+        if ($actualHash -ne $hashEntry.Value) {
+            throw "SHA-256 mismatch for staged ${relativePath}: expected $($hashEntry.Value), got $actualHash"
+        }
+        Write-Pass "staged $relativePath SHA-256 verified"
     }
-} elseif ($StageOnly) {
-    throw "stage-manifest.json not found at $manifestPath"
+
+    foreach ($asmRel in @("Lively.dll", "Plugins\UI\Lively.UI.WinUI.dll")) {
+        $asmPath = Join-Path $stageDir $asmRel
+        $asmVer = [System.Reflection.AssemblyName]::GetAssemblyName($asmPath).Version.ToString()
+        if ($asmVer -ne $Version) {
+            throw "Managed AssemblyVersion mismatch for ${asmRel}: expected '$Version', got '$asmVer'."
+        }
+        Write-Pass "staged $asmRel AssemblyVersion = $asmVer"
+    }
 }
 
 if ($StageOnly) {

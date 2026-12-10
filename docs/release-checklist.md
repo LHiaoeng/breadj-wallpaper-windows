@@ -16,6 +16,7 @@
 ### 方式 A：GitHub Actions 自动打包（推荐）
 1. 在 GitHub 仓库进入 **Actions -> Release Windows x64 Installer -> Run workflow**，输入 4 段版本号（或推送 `vX.Y.Z.W` tag）。
 2. 工作流自动完成：`.NET 9` Release 构建 -> 刷新 `Plugins\UI` 与 `Plugins\Mpv` -> Inno Setup 打包 -> 运行 `scripts/verify-release-installer.ps1` 门禁 -> 创建/更新 **Draft Release** 并上传安装包与 `SHA256SUMS.txt`。
+   同版本重跑须选中已有 tag 或草稿指向的提交。从其他提交打包时使用新版本号。
 3. （可选代码签名）在仓库 Secrets 中配置：
    - `WINDOWS_SIGN_PFX_BASE64`：`.pfx` 证书文件的 Base64 内容
    - `WINDOWS_SIGN_PFX_PASSWORD`：证书密码

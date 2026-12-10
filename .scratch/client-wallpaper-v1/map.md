@@ -42,6 +42,7 @@ Labels: wayfinder:map
 - [登录恢复、安全操作与每设备滚动续期](issues/12-implement-session-recovery-security-rolling.md)：Windows 会话恢复、安全操作和六个月滚动期限实现完成；未测边界转由第 13 票验收，不代表 M0 通过。
 - [Windows 客户端生产与本地 API 环境](issues/17-implement-client-api-environments.md)：Release 固定生产基址，Debug 仅接受本机覆盖；一次运行共用启动时确定的基址，账号凭据按 API 环境隔离，旧未标记令牌不迁移。
 - [工作台普通用户统计](issues/21-implement-dashboard-customer-statistics.md)：首屏展示普通用户总数、今日注册用户及近 7 天注册折线图。总数与普通用户管理列表口径一致，注册统计按北京时间合计各来源端的自主注册账号。
+- [收口 Windows 更新交互体验与草稿发布流水线](issues/23-harden-windows-update-ux-and-release-pipeline.md)：在 `#18` 基础上完成顶栏去更新 Tab、原生 WinUI 更新卡片与按版本持久关闭横幅，并补齐参数化 Inno 打包、CI Draft Release 流水线、发布前门禁与[发版手册](../../docs/release-checklist.md)。签名、实机安装/升级验收与公开发布仍受首版门槛约束。
 
 ## Not yet specified
 
