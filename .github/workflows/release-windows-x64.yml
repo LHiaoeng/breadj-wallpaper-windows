@@ -96,6 +96,18 @@ jobs:
           }
           & .\scripts\build-release-installer.ps1 @argsList
 
+      - name: Verify installer contract, SHA-256, and signature
+        shell: pwsh
+        env:
+          RELEASE_VERSION: ${{ steps.meta.outputs.version }}
+          SIGN_ENABLED: ${{ steps.sign.outputs.enabled }}
+        run: |
+          $verifyArgs = @("-Version", $env:RELEASE_VERSION)
+          if ($env:SIGN_ENABLED -eq "true") {
+            $verifyArgs += "-RequireSigned"
+          }
+          & .\scripts\verify-release-installer.ps1 @verifyArgs
+
       - name: Cleanup temporary signing certificate
         if: always() && steps.sign.outputs.enabled == 'true'
         shell: pwsh

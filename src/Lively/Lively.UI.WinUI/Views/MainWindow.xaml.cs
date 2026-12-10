@@ -23,6 +23,7 @@ namespace Lively.UI.WinUI
         private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
 
         private readonly IDesktopCoreClient desktopCore;
+        private readonly MainViewModel mainVm;
         private readonly IUserSettingsClient userSettings;
         private readonly LibraryViewModel libraryVm;
         private readonly IDialogService dialogService;
@@ -40,6 +41,7 @@ namespace Lively.UI.WinUI
             IMainNavigator navigator)
         {
             this.desktopCore = desktopCore;
+            this.mainVm = mainVm;
             this.libraryVm = libraryVm;
             this.userSettings = userSettings;
             this.dialogService = dialogService;
@@ -293,6 +295,12 @@ namespace Lively.UI.WinUI
                 };
             }
             libraryVm.UpdateSelectedWallpaper();
+        }
+
+        private void UpdateAvailableBanner_Closed(InfoBar sender, InfoBarClosedEventArgs args)
+        {
+            if (args.Reason == InfoBarCloseReason.CloseButton)
+                mainVm.DismissUpdateBanner();
         }
 
         private void WebViewRequired_InfoBar_Closed(InfoBar sender, InfoBarClosedEventArgs args) => sender.IsOpen = false;

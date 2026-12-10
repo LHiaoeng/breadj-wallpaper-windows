@@ -223,6 +223,28 @@ namespace Lively.UI.Shared.ViewModels
 
         private Version lastNotifiedUpdateVersion;
 
+        public void DismissUpdateBanner()
+        {
+            IsUpdateBannerOpen = false;
+            var dismissedVersion = lastNotifiedUpdateVersion ?? appUpdater.LastCheckVersion;
+            if (dismissedVersion == null || dismissedVersion <= new Version(0, 0, 0, 0))
+                return;
+
+            var tag = dismissedVersion.ToString();
+            if (!string.Equals(userSettings.Settings.IgnoreUpdateTag, tag, StringComparison.OrdinalIgnoreCase))
+            {
+                try
+                {
+                    userSettings.Settings.IgnoreUpdateTag = tag;
+                    userSettings.Save<SettingsModel>();
+                }
+                catch (Exception ex)
+                {
+                    Logger.Error(ex);
+                }
+            }
+        }
+
         private void UpdateAvailableBannerState(AppUpdateStatus status, Version version)
         {
             IsUpdateAvailable = status == AppUpdateStatus.available;
@@ -235,6 +257,17 @@ namespace Lively.UI.Shared.ViewModels
             }
 
             UpdateBannerMessage = FormatUpdateBannerMessage(version);
+            var versionTag = version != null && version > new Version(0, 0, 0, 0)
+                ? version.ToString()
+                : null;
+            if (!string.IsNullOrEmpty(versionTag) &&
+                string.Equals(userSettings.Settings.IgnoreUpdateTag, versionTag, StringComparison.OrdinalIgnoreCase))
+            {
+                lastNotifiedUpdateVersion = version;
+                IsUpdateBannerOpen = false;
+                return;
+            }
+
             if (lastNotifiedUpdateVersion == null || !Equals(lastNotifiedUpdateVersion, version))
             {
                 lastNotifiedUpdateVersion = version;
