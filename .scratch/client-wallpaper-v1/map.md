@@ -9,13 +9,13 @@ Labels: wayfinder:map
 ## Notes
 
 - 产品基线：[首版 PRD](../../docs/光影壁纸Windows客户端首版PRD.md)；执行细节：[既有规格](spec.md)。遵守已接受 ADR 与术语表，不另立产品规格。
-- 用户于 2026-10-30 确认：覆盖 Windows、Java 后端和账号开通/重置/冻结所需的最小管理界面；按独立“在线壁纸”入口规划；收藏、登录及下载状态通过原型与用户定案。首版按正式运营交付，账号由管理员开通，暂不提供自行注册；前台实际使用分别滚动延长各设备登录，连续六个日历月无实际使用才过期，后台自动刷新和离线操作不延期。
+- 用户于 2026-10-30 确认首版覆盖 Windows、Java 后端和普通账号管理，采用独立「在线壁纸」入口，并通过原型确定收藏、登录及下载状态。前台实际使用分别滚动延长各设备登录，连续六个日历月无实际使用才过期，后台自动刷新和离线操作不延期。账号开通范围以后续自主注册 ADR 为准。
 - 每次继续先读 wayfinder；HITL 决策使用 grilling 和 domain-modeling；调查使用 research；交互验证使用 prototype。
 - 本地图只规划。M0 必须先验收，之后交付 M1；地图上的依赖仅表示“做决策所需的前提”，不等于允许提前交付功能。
 - 用户于 2026-10-30 最终确认所有首版功能一次性上线；可提前开发 M1，但本地 M0 验收通过后才交付 M1，M1 本地验收通过后才上线。上线后的正式环境关键链路由用户亲自核验，核验前不宣布首版验收通过。
 - 本地票位于 issues/，标题即名称。Type/Labels 表示类型；未写 Status 表示未领取，开始前写 claimed，完成后写 resolved；依赖使用 Blocked by 的实际文件编号。仅选所有依赖 resolved 且未领取的票。
 - [Windows 客户端生产与本地 API 环境](issues/17-implement-client-api-environments.md)作为本 effort 的增量实施票，按 [ADR 0003](../../docs/adr/0003-windows-client-api-environments.md)执行；正式包分发前必须完成。
-- [GitHub Releases 首发分发](issues/18-publish-windows-installer-github-releases.md)作为增量规格票，Status 为 ready-for-agent；仅规定安装包与下载渠道，公开发布仍须先通过首版上线门槛。
+- [GitHub Releases 首发分发与手动更新](issues/18-publish-windows-installer-github-releases.md)的本地实现已完成。正式发布仍须通过首版验收。
 - [在线壁纸、我的收藏与账号入口 UI 重构](issues/19-redesign-online-favorites-account-ui.md)已领取，Status 为 claimed；界面有代码候选，独立强初始密码及当前版本验收仍未完成。
 - 研究允许并行；其他每次只解决一票。主 agent 统一写文件，子 agent 只读，不递归委派。三个项目统一使用已有 codex/client-wallpaper-v1，不额外创建 Git 分支；用户此要求覆盖技能默认的研究和原型分支规则，成果保存在当前分支并由票引用。
 - 已有 M0 进展是证据入口，需与源码核对，不因旧测试通过推定整个 M0 完成。
@@ -38,9 +38,11 @@ Labels: wayfinder:map
 - [核实随机回调与浏览器重新认证的接入边界](issues/08-research-browser-callback-session.md)：SAS 0.4.2 已允许 loopback 动态端口；桌面退出后的身份重验及改密后再授权须加桌面专用检查，部署链仍需验证。[调查报告](../../research/client-wallpaper-v1/browser-callback-session.md)。
 - [确定首版验收环境、证据与交付顺序](issues/06-decide-release-evidence.md)：本地完整链路先验 M0 再交付 M1，所有首版功能一次性上线；双屏实机未测试明示风险，正式关键链路由用户核验后才可宣布通过。
 - [管理员开通普通用户账号](issues/10-implement-customer-provisioning.md)：独立 CUSTOMER 管理页支持手动设密；开通、重置及交付不写业务审计，成功后账号与密码一次展示并由单按钮复制；用户确认本地测试通过，任务已 resolved。
+- [Windows 自主注册](../../docs/adr/0005-client-self-registration.md)：与管理员开通并行，复用普通用户 PKCE 授权及自动登录。后端按可信入口记录[注册来源端和创建方式](../../docs/adr/0006-customer-registration-origin.md)，历史缺记录显示「未知」，账号可跨端登录。
 - [Windows 普通用户登录](issues/11-implement-desktop-login-password-change.md)：系统浏览器 PKCE 登录、随机 loopback 回调及本地会话安全；真实 HTTP 与 Windows 登录、取消、超时、重启恢复及退出验收通过，任务已 resolved。M0 仍待单独验收。
 - [登录恢复、安全操作与每设备滚动续期](issues/12-implement-session-recovery-security-rolling.md)：Windows 会话恢复、安全操作和六个月滚动期限实现完成；未测边界转由第 13 票验收，不代表 M0 通过。
 - [Windows 客户端生产与本地 API 环境](issues/17-implement-client-api-environments.md)：Release 固定生产基址，Debug 仅接受本机覆盖；一次运行共用启动时确定的基址，账号凭据按 API 环境隔离，旧未标记令牌不迁移。
+- [GitHub Releases 首发分发与手动更新](issues/18-publish-windows-installer-github-releases.md)：本地实现已 `resolved`。面包集壁纸拥有独立安装身份，更新只指向本仓库稳定 x64 完整包，旧 RPC 下载和执行入口已停用。签名、干净 Windows 安装/覆盖升级、卸载及公开发布继续受 #16 门槛约束。
 - [工作台普通用户统计](issues/21-implement-dashboard-customer-statistics.md)：首屏展示普通用户总数、今日注册用户及近 7 天注册折线图。总数与普通用户管理列表口径一致，注册统计按北京时间合计各来源端的自主注册账号。
 - [收口 Windows 更新交互体验与草稿发布流水线](issues/23-harden-windows-update-ux-and-release-pipeline.md)：在 `#18` 基础上完成顶栏去更新 Tab、原生 WinUI 更新卡片与按版本持久关闭横幅，并补齐参数化 Inno 打包、CI Draft Release 流水线、发布前门禁与[发版手册](../../docs/release-checklist.md)。签名、实机安装/升级验收与公开发布仍受首版门槛约束。
 
@@ -52,5 +54,5 @@ Labels: wayfinder:map
 ## Out of scope
 
 - 实施生产功能、执行数据库迁移、变更真实账号或启用续期候选；实施须在路线清楚后另立任务。
-- 更改游客免费使用、CUSTOMER 复用、管理员开通且暂不提供自行注册、单收藏列表、首版包含下载设置等已确认边界。
-- 公开注册、自助找回、签到积分、付费、自动轮播、多收藏夹、离线收藏队列及重写播放核心。
+- 更改游客免费使用、CUSTOMER 复用、管理员开通与 Windows 自主注册并存、单收藏列表、首版包含下载设置等已确认边界。
+- 自助找回、签到积分、付费、自动轮播、多收藏夹、离线收藏队列及重写播放核心。

@@ -1,10 +1,10 @@
 # 18: 通过 GitHub Releases 分发 Windows 安装包
 
-Status: ready-for-agent
+Status: resolved
 
 **What to build:** 为光影壁纸首版准备可追溯、已签名、可安装的 Windows x64 Release 附件，并在首版上线门槛通过后，作为本仓库 GitHub Release 的下载入口发布。
 
-本票是首版分发方式的增量规格。`ready-for-agent` 表示方案可实施，不表示允许现在公开发布；首版仍受本地验收、生产安全和正式环境核验门槛约束。
+本票记录首版分发方式及本地实现。`resolved` 指本地分发实现已完成，公开发布继续受本地验收、生产安全和正式环境核验门槛约束。
 
 ## Problem Statement
 
@@ -65,9 +65,8 @@ Status: ready-for-agent
 
 ## Further Notes
 
-- 本仓库 GitHub Releases 在 2026-11-02 尚无版本。发布入口当前仍指向上游，不能在正式版可下载之前宣传本产品已发布。
-- 当前安装脚本与应用程序集版本不一致，且保留上游安装身份；更新源仍指向上游。发布实施须以代码和实际构建物复核这些状态。
-- 首版部署手册当前为 NO-GO；门槛由本地总验收和生产部署手册管理。本票的 `ready-for-agent` 只用于准备分发能力。
+- 立项时记录了 README 指向上游、沿用上游安装身份及版本不一致的问题。本地分发实现和验证记录见 [Windows 更新与发布流水线](23-harden-windows-update-ux-and-release-pipeline.md)。
+- 本票的 `resolved` 表示本地分发实现完成。首版部署仍为 NO-GO，正式签名、安装与升级验收及公开发布遵循 #16 和生产部署手册。
 - 方案依据：[Windows 发布调研](../../../research/windows-app-release.md)、[首版总规格](../spec.md)、[首版验收票](16-accept-v1-local-production.md)、[Windows API 环境 ADR](../../../docs/adr/0003-windows-client-api-environments.md)。
 
 ## Comments
