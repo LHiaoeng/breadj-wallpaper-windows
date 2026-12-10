@@ -1,0 +1,148 @@
+name: Release Windows x64 Installer
+
+on:
+  push:
+    tags:
+      - 'v*.*.*.*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '4-part version (e.g. 2.2.2.0), required by in-app updater'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-draft-release:
+    runs-on: windows-latest
+    env:
+      DOTNET_NOLOGO: 'true'
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve and validate 4-part version
+        id: meta
+        shell: pwsh
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if ($env:EVENT_NAME -eq "workflow_dispatch") {
+            $ver = $env:INPUT_VERSION.Trim().TrimStart('v', 'V')
+            $tag = "v$ver"
+          } else {
+            $tag = $env:REF_NAME
+            $ver = $tag.TrimStart('v', 'V')
+          }
+
+          if ($ver -notmatch '^\d+\.\d+\.\d+\.\d+$') {
+            throw "Release version '$ver' must be a 4-part version (X.Y.Z.W) to satisfy GithubUtil.GetVersion."
+          }
+
+          "version=$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          Write-Host "Resolved version: $ver (tag: $tag)"
+
+      - name: Setup .NET 9 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+
+      - name: Cache installer prerequisites
+        uses: actions/cache@v4
+        with:
+          path: artifacts/release/_deps
+          key: windows-installer-deps-v1-dotnet9.0.11
+
+      - name: Prepare optional code-signing certificate
+        id: sign
+        shell: pwsh
+        env:
+          SIGN_PFX_B64: ${{ secrets.WINDOWS_SIGN_PFX_BASE64 }}
+          SIGN_PFX_PWD: ${{ secrets.WINDOWS_SIGN_PFX_PASSWORD }}
+        run: |
+          if (-not [string]::IsNullOrWhiteSpace($env:SIGN_PFX_B64) -and -not [string]::IsNullOrWhiteSpace($env:SIGN_PFX_PWD)) {
+            $pfxPath = Join-Path $env:RUNNER_TEMP "breadj-codesign.pfx"
+            [IO.File]::WriteAllBytes($pfxPath, [Convert]::FromBase64String($env:SIGN_PFX_B64))
+            "enabled=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+            "pfx_path=$pfxPath" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+            Write-Host "Authenticode signing enabled."
+          } else {
+            "enabled=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+            Write-Host "Authenticode signing secrets not configured; building unsigned installer."
+          }
+
+      - name: Build Release payload and Inno Setup installer
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SIGN_ENABLED: ${{ steps.sign.outputs.enabled }}
+          SIGN_PFX_PATH: ${{ steps.sign.outputs.pfx_path }}
+          SIGN_PFX_PWD: ${{ secrets.WINDOWS_SIGN_PFX_PASSWORD }}
+          RELEASE_VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          $argsList = @(
+            "-Version", $env:RELEASE_VERSION,
+            "-DownloadMpv"
+          )
+          if ($env:SIGN_ENABLED -eq "true") {
+            $argsList += @("-SignPfxPath", $env:SIGN_PFX_PATH, "-SignPfxPassword", $env:SIGN_PFX_PWD)
+          }
+          & .\scripts\build-release-installer.ps1 @argsList
+
+      - name: Cleanup temporary signing certificate
+        if: always() && steps.sign.outputs.enabled == 'true'
+        shell: pwsh
+        env:
+          SIGN_PFX_PATH: ${{ steps.sign.outputs.pfx_path }}
+        run: |
+          if (-not [string]::IsNullOrWhiteSpace($env:SIGN_PFX_PATH) -and (Test-Path -LiteralPath $env:SIGN_PFX_PATH)) {
+            Remove-Item -LiteralPath $env:SIGN_PFX_PATH -Force
+          }
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: BreadJWallpaper-${{ steps.meta.outputs.version }}-x64
+          path: |
+            artifacts/release/${{ steps.meta.outputs.version }}/output/BreadJWallpaper_${{ steps.meta.outputs.version }}_x64.exe
+            artifacts/release/${{ steps.meta.outputs.version }}/output/SHA256SUMS.txt
+            artifacts/release/${{ steps.meta.outputs.version }}/output/release-notes-${{ steps.meta.outputs.version }}.md
+            artifacts/release/${{ steps.meta.outputs.version }}/output/stage-manifest.json
+          retention-days: 30
+
+      - name: Create or update Draft GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_VERSION: ${{ steps.meta.outputs.version }}
+          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          $ver = $env:RELEASE_VERSION
+          $tag = $env:RELEASE_TAG
+          $outDir = "artifacts/release/$ver/output"
+          $installer = "$outDir/BreadJWallpaper_${ver}_x64.exe"
+          $checksums = "$outDir/SHA256SUMS.txt"
+          $notesFile = "$outDir/release-notes-$ver.md"
+
+          $existingJson = gh release view $tag --json isDraft 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            $releaseInfo = $existingJson | ConvertFrom-Json
+            if (-not $releaseInfo.isDraft) {
+              throw "Release $tag is already published (not a draft). Refusing to overwrite live release assets."
+            }
+            Write-Host "Draft release $tag already exists; updating assets with --clobber."
+            gh release upload $tag $installer $checksums --clobber
+          } else {
+            gh release create $tag $installer $checksums `
+              --draft `
+              --target $env:GITHUB_SHA `
+              --title "面包集壁纸 $tag" `
+              --notes-file $notesFile
+          }

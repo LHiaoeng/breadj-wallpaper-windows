@@ -2,7 +2,18 @@
 ; https://jrsoftware.org/isinfo.php
 
 #define MyAppName "面包集壁纸 (BreadJ Wallpaper)"
-#define MyAppVersion "2.2.1.5"
+#ifndef MyAppVersion
+  #define MyAppVersion "2.2.1.5"
+#endif
+#ifndef ReleaseDir
+  #define ReleaseDir "Release"
+#endif
+#ifndef DepsDir
+  #define DepsDir "."
+#endif
+#ifndef OutputDir
+  #define OutputDir "Output"
+#endif
 #define MyAppPublisher "BreadJ"
 #define MyAppURL "https://github.com/LHiaoeng/breadj-wallpaper-windows"
 #define MyAppExeName "Lively.exe"
@@ -22,6 +33,7 @@ korean.DeleteEverythigMsgBox=데이터 폴더를 삭제하시겠습니까?
 AppId={{0655DC89-FE91-4FAD-B61F-0DBE08546CA9}}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
+VersionInfoVersion={#MyAppVersion}
 ;AppVerName={#MyAppName} {#MyAppVersion}
 AppPublisher={#MyAppPublisher}
 AppPublisherURL={#MyAppURL}
@@ -38,7 +50,8 @@ DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 ; Ask user which PrivilegesRequired on startup.
 PrivilegesRequiredOverridesAllowed=dialog
-OutputBaseFilename=BreadJWallpaper_2.2.1.5_x64
+OutputDir={#OutputDir}
+OutputBaseFilename=BreadJWallpaper_{#MyAppVersion}_x64
 SetupIconFile=Icons\appicon_96.ico
 Compression=lzma
 ;Compression=lzma2/ultra64
@@ -54,6 +67,10 @@ WizardImageFile=Theme\wizard_large.bmp
 ;Default is hide the welcome page, ms guidelines
 DisableWelcomePage=no
 UninstallDisplayIcon={app}\{#MyAppExeName}
+#ifdef UseSignTool
+SignTool=signtool
+SignedUninstaller=yes
+#endif
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"; LicenseFile: "License\License.txt";
@@ -97,14 +114,14 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 ;[UninstallDelete]
 
 [Files]
-Source: "VC\VC_redist.x64.exe"; DestDir: {tmp}; Flags: deleteafterinstall
+Source: "{#DepsDir}\VC\VC_redist.x64.exe"; DestDir: {tmp}; Flags: deleteafterinstall
 ; https://docs.microsoft.com/en-us/windows/apps/windows-app-sdk/deploy-unpackaged-apps
 ;Source: "WindowsAppRuntime\WindowsAppRuntimeInstall_x86.exe"; DestDir: {tmp}; Flags: deleteafterinstall
 ; NOTE: Don't use "Flags: ignoreversion" on any shared system files
-Source: "Release\Lively.exe"; DestDir: "{app}"; Flags: ignoreversion;
-Source: "Release\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs;
-Source: "dotnetcore\windowsdesktop-runtime-9.0.11-win-x64.exe"; DestDir: {tmp}; Flags: deleteafterinstall
-Source: "dotnetcore\netcorecheck.exe"; DestDir: {tmp}; Flags: deleteafterinstall
+Source: "{#ReleaseDir}\Lively.exe"; DestDir: "{app}"; Flags: ignoreversion;
+Source: "{#ReleaseDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs;
+Source: "{#DepsDir}\dotnetcore\windowsdesktop-runtime-9.0.11-win-x64.exe"; DestDir: {tmp}; Flags: deleteafterinstall
+Source: "{#DepsDir}\dotnetcore\netcorecheck.exe"; DestDir: {tmp}; Flags: deleteafterinstall
 
 [Icons]
 Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
