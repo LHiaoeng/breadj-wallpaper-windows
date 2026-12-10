@@ -41,6 +41,7 @@ Labels: wayfinder:map
 - [Windows 普通用户登录](issues/11-implement-desktop-login-password-change.md)：系统浏览器 PKCE 登录、随机 loopback 回调及本地会话安全；真实 HTTP 与 Windows 登录、取消、超时、重启恢复及退出验收通过，任务已 resolved。M0 仍待单独验收。
 - [登录恢复、安全操作与每设备滚动续期](issues/12-implement-session-recovery-security-rolling.md)：Windows 会话恢复、安全操作和六个月滚动期限实现完成；未测边界转由第 13 票验收，不代表 M0 通过。
 - [Windows 客户端生产与本地 API 环境](issues/17-implement-client-api-environments.md)：Release 固定生产基址，Debug 仅接受本机覆盖；一次运行共用启动时确定的基址，账号凭据按 API 环境隔离，旧未标记令牌不迁移。
+- [工作台普通用户统计](issues/21-implement-dashboard-customer-statistics.md)：首屏展示普通用户总数、今日注册用户及近 7 天注册折线图。总数与普通用户管理列表口径一致，注册统计按北京时间合计各来源端的自主注册账号。
 
 ## Not yet specified
 
