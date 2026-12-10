@@ -36,8 +36,12 @@
 | 117 的 `api.breadj.com` 虚拟主机 | 精确 `/client/login`、`/assets/`、`/index.html` | 从已批准的管理前端 `C:/nginx-1.27.0/html/dist` 提供登录页和静态资源；只有 `/client/login` 进入 SPA，不能用 `/client/` 前缀匹配，以免拦截 `/client/v1/...`。 |
 | 117 的 `api.breadj.com` 虚拟主机 | `/api/` | 转发到本机 Tomcat `127.0.0.1:8080` 并去掉 `/api/` 前缀，供登录页确认请求及返回的授权地址使用。 |
 | 117 的 `api.breadj.com` 虚拟主机 | `/oauth2/...`、`/client/v1/...`、`/rest/...` | 原路径转发到本机 Tomcat，不改 URI。 |
+| 117 的 `api.breadj.com` 虚拟主机 | `/analytics/events` | Windows Release 采集入口，按原路径转发到 Tomcat。 |
+| 面包集 Web 站点虚拟主机 | `/api/analytics/events` | Web 同源采集入口，去掉 `/api` 前缀后转发到后端 `/analytics/events`。 |
 
 117 的 API 虚拟主机仅允许 47 实际出站地址访问；Tomcat 8080 不对公网开放。两台服务器先备份有效配置，按上表合并进各自完整 `nginx.conf`，以 `nginx -T` 核对实际生效内容，`nginx -t` 通过后重载并验证路由。不要把会话 Cookie 的 Domain 扩大到整个 `.breadj.com`；登录页与授权接口同在 `api.breadj.com`。47 到 117 当前为公网 HTTP，正式发布前须改为受控私网/VPN 或证书校验的 HTTPS。
+
+采集限流使用 Tomcat 的 `request.getRemoteAddr()`。开放两个采集入口前，核对受信反向代理链和 Tomcat 的客户端地址解析，确认来自不同公网出口的请求使用不同限流桶，外部请求自行设置转发头也无法改变所用地址。代理及容器若启用了访问日志，针对采集路径排除 IP 和请求体的持久化。应用内 Ballcat 已跳过该路径的访问日志。
 
 ## 2. 上线前 Go/No-Go
 
@@ -103,6 +107,7 @@ mvn -pl admin -am clean verify
 1. `light-shadow-wallpaper-admin/docs/sql/client-wallpaper-v1-account-m0.sql`：启用桌面账号登录前执行，提供刷新令牌历史和账号安全修订支持；不新增 `sys_user` 账号字段，也不初始化管理员或普通用户账号。
 2. `light-shadow-wallpaper-admin/docs/sql/client-wallpaper-v1-prod-oauth-client.sql`：首次启用桌面登录时执行，向 `oauth2_registered_client` 注册生产公共客户端 `breadj_windows`。仅当该 `client_id` 不存在时运行；已有记录须先核对，脚本不会覆盖它。
 3. `light-shadow-wallpaper-admin/docs/sql/client-wallpaper-v1-favorites.sql`：启用桌面收藏 API 前执行。
+4. `light-shadow-wallpaper-admin/docs/sql/client-wallpaper-v1-analytics.sql`：发布包含 #22 的 WAR 前执行并核对 `client_analytics_event` 已创建。工作台统计接口会查询此表，首批客户端发布前也需要该表。
 
 Java 后端的本次客户端 SQL 文件统一放在 `light-shadow-wallpaper-admin/docs/sql/`，并以 `client-wallpaper-v1-` 前缀区分需求。执行生产迁移前完成数据库备份；文件若已应用，不要重复执行。
 
@@ -113,7 +118,7 @@ Java 后端的本次客户端 SQL 文件统一放在 `light-shadow-wallpaper-adm
 确认 Go/No-Go 门槛通过、数据库备份可恢复后，按以下步骤配置桌面 OAuth 并发布 WAR：
 
 1. 备份当前 WAR 和对应外置配置。
-2. 由 DBA 备份并核对生产数据库后，按 4.2 运行尚未应用的 `client-wallpaper-v1-account-m0.sql`；首次启用时运行 `client-wallpaper-v1-prod-oauth-client.sql`。仅在同时启用收藏 API 时运行 `client-wallpaper-v1-favorites.sql`。
+2. 由 DBA 备份并核对生产数据库后，按 4.2 运行尚未应用的 `client-wallpaper-v1-account-m0.sql`；首次启用时运行 `client-wallpaper-v1-prod-oauth-client.sql`。启用收藏 API 时执行 `client-wallpaper-v1-favorites.sql`；包含 #22 的 WAR 必须先执行 `client-wallpaper-v1-analytics.sql`。
 3. Java 后端仓库 `admin/src/main/resources/application-prod.yml` 已写入 `client-id=breadj_windows`、`login-page-url=https://api.breadj.com/client/login` 与 `registration-enabled=true`；当前 `enabled=false`，保持桌面账号功能关闭。上述 Go/No-Go 门槛通过后，在本次批准的发布版本中将该 YAML 的 `breadj.client-account.enabled` 改为 `true`，构建 WAR 并核对 `prod` profile 实际加载。`login-page-url` 使用 API 同源地址，让授权页、登录页和确认/注册接口共享会话 Cookie；运营如需紧急关闭自主注册，可将 `breadj.client-account.registration-enabled` 外置覆盖为 `false`（IP 限流可通过 `breadj.client-account.registration.ip-*` 调整）。第 1 节 `/api/` 转发同时覆盖 `/api/client/v1/authorization/{options,register}` 与天爱滑块验证码 `/api/captcha/tianai/**`。
 4. 按本手册第 1 节目标路由更新两台服务器的完整 Nginx 配置，确认前端 `dist/` 含 `/client/login` 路由且 `VITE_API_URL=/api`；先备份、检查并重载，再验证静态页、`/api/` 前缀和直通 API 路径。
 5. 按现有 Tomcat 流程将批准的 `ROOT.war` 先放到暂存位置，核对 SHA-256 后替换并启动。启动日志必须确认桌面账号功能启用成功；缺少迁移表、触发器或有效 `breadj_windows` 记录时，后端会拒绝启动相关功能。
@@ -176,6 +181,8 @@ msbuild src/Lively/Lively.sln /restore /p:RestorePackagesConfig=true /p:Configur
 按 [ADR 0003](../adr/0003-windows-client-api-environments.md) 与 #17 验证：Release 固定使用 `https://api.breadj.com/` 并忽略 `LIGHT_SHADOW_WALLPAPER_API_BASE_URL`；Debug 默认本机，只允许 localhost/127.0.0.1 覆盖。新账号令牌按环境隔离，旧未标记令牌升级后不迁移。记录安装包 SHA-256。
 
 ### 6.2 分发与客户端检查
+
+发布 #22 客户端前，用受控测试浏览分别核对 Web 同源采集路径和 Windows Release 的直通路径。先确认工作台接口正常返回 7 天两端数据，再核对两条上报路径都能入库、重复事件只计一次，以及采集路径的日志未保存 IP 或请求体。记录真实代理链限流验收结果。
 
 本地门槛通过后，先通过既有内部渠道向指定验收用户提供已签名安装包。验证 Release API 目标、Debug 本地目标和令牌隔离，再用测试账号检查登录/退出、在线目录、图片和视频预览、下载、导入、重启后的本地库及单屏设置桌面。确认游客在退出账号后仍可浏览和使用公开壁纸。
 
