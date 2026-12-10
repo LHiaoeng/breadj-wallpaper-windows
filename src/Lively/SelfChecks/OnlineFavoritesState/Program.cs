@@ -47,6 +47,7 @@ internal static class Program
         await Check("an account switch during activity confirmation prevents the old favorite write", SwitchDuringWriteAsync);
         await Check("automatic online paging does not confirm activity and active browsing is throttled", ViewportContinuationAsync);
         await Check("favorite, download and set actions confirm activity while automatic favorites refresh and status sync do not", ActiveUseAsync);
+        await Check("redownload requires confirmation and shares one in-flight request across both pages", RedownloadAdmissionAsync);
     }
 
     private static async Task Check(string behavior, Func<Fixture, Task> scenario)
@@ -375,6 +376,38 @@ internal static class Program
         Expect(f.Http.Count(HttpMethod.Post, Activity) == activity + 1, "An inactive page must not confirm browsing activity.");
     }
 
+    private static async Task RedownloadAdmissionAsync(Fixture f)
+    {
+        var record = Record(8);
+        record.Type = 2;
+        record.Url = "https://example.test/clip.mp4";
+        var online = f.Item(8);
+        var favorite = f.Item(8);
+        var installed = new LibraryModel { Title = "Downloaded" };
+        foreach (var item in new[] { online, favorite })
+        {
+            item.ApplyDetails(record);
+            item.SetDownloadedWallpaper(installed);
+        }
+
+        var path = Catalog + "/8";
+        await f.Online.RedownloadAsync(online);
+        Expect(f.Http.Count(HttpMethod.Get, path) == 0, "Declining redownload must leave the installed wallpaper alone.");
+
+        f.ConfirmRemoval = true;
+        f.Online.OnNavigatedTo();
+        var detail = f.Http.Hold(HttpMethod.Get, path);
+        var downloading = f.Online.RedownloadAsync(online);
+        await detail.Started;
+        f.Online.OnNavigatedFrom();
+        await f.Saved.RedownloadItemAsync(favorite);
+        Expect(f.Http.Count(HttpMethod.Get, path) == 1, "The favorites card must wait for the same ID to finish cancellation.");
+        detail.Reply(HttpStatusCode.NotFound);
+        await downloading;
+        Expect(online.DownloadedWallpaper == installed && favorite.DownloadedWallpaper == installed,
+            "Cancelling a redownload must preserve the installed version.");
+    }
+
     private static Task WhenChanged(INotifyPropertyChanged source, Func<bool> condition)
     {
         var completion = new TaskCompletionSource();
@@ -446,7 +479,7 @@ internal static class Program
                 nameof(IDialogService.ShowConfirmationDialogAsync) => Task.FromResult(ConfirmRemoval),
                 _ => throw new NotSupportedException(method.Name)
             });
-            Online = new OnlineWallpaperViewModel(catalog, Account, LoginView, navigator, resources, downloader, library, Desktop.Client, dispatcher);
+            Online = new OnlineWallpaperViewModel(catalog, Account, LoginView, navigator, resources, downloader, dialogs, library, Desktop.Client, dispatcher);
             Saved = new FavoritesViewModel(Account, navigator, resources, dialogs, library, Online, Desktop.Client, dispatcher, Clock);
         }
 

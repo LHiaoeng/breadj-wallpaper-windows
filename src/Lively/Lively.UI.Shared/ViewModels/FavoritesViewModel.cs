@@ -456,6 +456,8 @@ namespace Lively.UI.Shared.ViewModels
 
         public Task DownloadItemAsync(OnlineWallpaperItem item) => onlineWallpaperViewModel.DownloadCommand.ExecuteAsync(item);
 
+        public Task RedownloadItemAsync(OnlineWallpaperItem item) => onlineWallpaperViewModel.RedownloadAsync(item);
+
         public void CancelDownloadItem(OnlineWallpaperItem item) => onlineWallpaperViewModel.CancelDownloadItemCommand.Execute(item);
 
         public Task SetDownloadedWallpaperAsync(OnlineWallpaperItem item) => onlineWallpaperViewModel.SetDownloadedWallpaperAsync(item);

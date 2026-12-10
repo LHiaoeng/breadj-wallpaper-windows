@@ -17,7 +17,8 @@ namespace Lively.UI.WinUI.UserControls
         SetWallpaper,
         Preview,
         About,
-        ShowOnDisk
+        ShowOnDisk,
+        Redownload
     }
 
     public sealed class OnlineWallpaperCardActionEventArgs(OnlineWallpaperItem item, OnlineWallpaperCardAction action) : EventArgs
@@ -121,6 +122,7 @@ namespace Lively.UI.WinUI.UserControls
         private void FavoriteMenuItem_Click(object sender, RoutedEventArgs e) => RaiseAction(OnlineWallpaperCardAction.Favorite);
 
         private void DownloadMenuItem_Click(object sender, RoutedEventArgs e) => RaiseAction(OnlineWallpaperCardAction.Download);
+        private void RedownloadMenuItem_Click(object sender, RoutedEventArgs e) => RaiseAction(OnlineWallpaperCardAction.Redownload);
 
         private void CancelDownloadButton_Click(object sender, RoutedEventArgs e) => RaiseAction(OnlineWallpaperCardAction.CancelDownload);
 

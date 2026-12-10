@@ -196,6 +196,9 @@ namespace Lively.UI.WinUI.Views.Pages
                 case OnlineWallpaperCardAction.Download:
                     await viewModel.DownloadCommand.ExecuteAsync(e.Item);
                     break;
+                case OnlineWallpaperCardAction.Redownload:
+                    await viewModel.RedownloadAsync(e.Item);
+                    break;
                 case OnlineWallpaperCardAction.CancelDownload:
                     viewModel.CancelDownloadItemCommand.Execute(e.Item);
                     break;

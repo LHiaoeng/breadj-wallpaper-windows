@@ -52,8 +52,10 @@ namespace Lively.UI.Shared.ViewModels
         public bool IsVideo => Type == 2;
         public bool ShowVideoBadge => IsVideo && !IsUnavailable;
         public bool CanPreview => !IsUnavailable && (IsDownloaded || (IsImage || IsVideo) && HasMediaCandidates);
-        public bool CanDownload => !IsUnavailable && !IsDownloading && !IsDownloaded &&
-            (IsImage || IsVideo) && HasMediaCandidates;
+        private bool CanDownloadMedia => !IsUnavailable && !IsDownloading && (IsImage || IsVideo) && HasMediaCandidates;
+        public bool CanDownload => CanDownloadMedia && !IsDownloaded;
+        public bool CanRedownload => CanDownloadMedia && IsDownloaded;
+        public string RedownloadButtonText => resources.GetString("OnlineWallpaperRedownload/Content");
         public bool CanSetWallpaper => !IsUnavailable && IsDownloaded;
         public bool CanShowOnDisk => !IsUnavailable && IsDownloaded;
         public bool ShowActiveBadge => IsActiveWallpaper && !IsDownloading && !IsUnavailable;
@@ -77,6 +79,7 @@ namespace Lively.UI.Shared.ViewModels
         [NotifyPropertyChangedFor(nameof(ShowDownloadedBadge))]
         [NotifyPropertyChangedFor(nameof(CanPreview))]
         [NotifyPropertyChangedFor(nameof(CanDownload))]
+        [NotifyPropertyChangedFor(nameof(CanRedownload))]
         [NotifyPropertyChangedFor(nameof(CanSetWallpaper))]
         [NotifyPropertyChangedFor(nameof(CanShowOnDisk))]
         private bool isUnavailable;
@@ -91,6 +94,7 @@ namespace Lively.UI.Shared.ViewModels
         [NotifyPropertyChangedFor(nameof(ShowDownloadedBadge))]
         [NotifyPropertyChangedFor(nameof(CanPreview))]
         [NotifyPropertyChangedFor(nameof(CanDownload))]
+        [NotifyPropertyChangedFor(nameof(CanRedownload))]
         [NotifyPropertyChangedFor(nameof(CanSetWallpaper))]
         [NotifyPropertyChangedFor(nameof(CanShowOnDisk))]
         private LibraryModel downloadedWallpaper;
@@ -104,6 +108,7 @@ namespace Lively.UI.Shared.ViewModels
         [NotifyPropertyChangedFor(nameof(ShowDescriptionLine))]
         [NotifyPropertyChangedFor(nameof(DownloadOverlayOpacity))]
         [NotifyPropertyChangedFor(nameof(CanDownload))]
+        [NotifyPropertyChangedFor(nameof(CanRedownload))]
         private bool isDownloading;
 
         [ObservableProperty]
@@ -232,6 +237,7 @@ namespace Lively.UI.Shared.ViewModels
             OnPropertyChanged(nameof(HasMediaCandidates));
             OnPropertyChanged(nameof(CanPreview));
             OnPropertyChanged(nameof(CanDownload));
+            OnPropertyChanged(nameof(CanRedownload));
             OnPropertyChanged(nameof(CanSetWallpaper));
             OnPropertyChanged(nameof(CanShowOnDisk));
             OnPropertyChanged(nameof(IsDownloaded));

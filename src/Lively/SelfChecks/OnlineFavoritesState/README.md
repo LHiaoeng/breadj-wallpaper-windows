@@ -17,6 +17,7 @@ The check links the shared view models and uses the real HTTP-backed catalog and
 - Guest sign-in resumes only the latest intent, rechecks availability once, and skips the write if the wallpaper is unavailable. Cancel and timeout both discard pending intent.
 - Account changes clear private cards and pending undo. Late reads and DELETE failures cannot repopulate the logged-out view. A favorite paused during activity confirmation cannot write after a switch to a different account.
 - User-initiated browsing, favorite, download and set actions send activity confirmation. Repeated browsing input is throttled. Favorites background refresh, account-change refresh, online favorite status synchronization and automatic online paging leave activity untouched.
+- Redownload requires confirmation and blocks a duplicate request for the same wallpaper from the favorites card until the original request finishes cancellation.
 
 ## Outside the console boundary
 

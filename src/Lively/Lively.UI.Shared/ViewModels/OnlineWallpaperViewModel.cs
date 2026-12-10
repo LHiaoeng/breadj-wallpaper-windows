@@ -30,6 +30,7 @@ namespace Lively.UI.Shared.ViewModels
         private readonly IMainNavigator navigator;
         private readonly IResourceService resources;
         private readonly IDownloadService downloader;
+        private readonly IDialogService dialogService;
         private readonly LibraryViewModel libraryViewModel;
         private readonly IDesktopCoreClient desktopCore;
         private readonly IDispatcherService dispatcher;
@@ -58,7 +59,7 @@ namespace Lively.UI.Shared.ViewModels
 
         public OnlineWallpaperViewModel(WallpaperCatalogService catalogService, ClientAccountService accountService,
             ClientAccountViewModel accountViewModel, IMainNavigator navigator, IResourceService resources, IDownloadService downloader,
-            LibraryViewModel libraryViewModel, IDesktopCoreClient desktopCore, IDispatcherService dispatcher)
+            IDialogService dialogService, LibraryViewModel libraryViewModel, IDesktopCoreClient desktopCore, IDispatcherService dispatcher)
         {
             this.catalogService = catalogService;
             this.accountService = accountService;
@@ -66,6 +67,7 @@ namespace Lively.UI.Shared.ViewModels
             this.navigator = navigator;
             this.resources = resources;
             this.downloader = downloader;
+            this.dialogService = dialogService;
             this.libraryViewModel = libraryViewModel;
             this.desktopCore = desktopCore;
             this.dispatcher = dispatcher;
@@ -466,6 +468,14 @@ namespace Lively.UI.Shared.ViewModels
             await DownloadWallpaperAsync(item);
         }
 
+        public async Task RedownloadAsync(OnlineWallpaperItem item)
+        {
+            if (item?.CanRedownload != true || downloadRequests.ContainsKey(item.Id))
+                return;
+            if (await dialogService.ShowConfirmationDialogAsync(resources.GetString("OnlineWallpaperRedownloadConfirmation")))
+                await DownloadWallpaperAsync(item, replace: true);
+        }
+
         [RelayCommand(CanExecute = nameof(CanCancelDownloadItem))]
         private void CancelDownloadItem(OnlineWallpaperItem item)
         {
@@ -483,13 +493,11 @@ namespace Lively.UI.Shared.ViewModels
 
         private bool CanCancelDownloadItem(OnlineWallpaperItem item) => item?.IsDownloading == true;
 
-        private async Task DownloadWallpaperAsync(OnlineWallpaperItem item)
+        private async Task DownloadWallpaperAsync(OnlineWallpaperItem item, bool replace = false)
         {
-            if (item == null || item.IsDownloading)
+            if (item == null || item.IsDownloading || downloadRequests.ContainsKey(item.Id))
                 return;
 
-            if (downloadRequests.TryGetValue(item.Id, out var existingCts))
-                existingCts.Dispose();
             var cts = new CancellationTokenSource();
             downloadRequests[item.Id] = cts;
             var token = cts.Token;
@@ -515,7 +523,7 @@ namespace Lively.UI.Shared.ViewModels
 
                 item.ApplyDetails(record);
                 item.SetDownloadedWallpaper(await libraryViewModel.FindOnlineWallpaperAsync(item.Id, token));
-                if (item.IsDownloaded)
+                if (item.IsDownloaded && !replace)
                 {
                     item.DownloadStatusText = null;
                     ShowActionNotice(resources.GetString("OnlineWallpaperAlreadyDownloaded"), "Informational");
@@ -866,7 +874,6 @@ namespace Lively.UI.Shared.ViewModels
             ClearActionNotice();
             foreach (var cts in downloadRequests.Values)
                 cts.Cancel();
-            downloadRequests.Clear();
             listRequest?.Cancel();
             listRequestId++;
             IsLoading = false;

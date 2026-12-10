@@ -70,11 +70,11 @@
                     </MenuFlyoutItem.Icon>
                 </MenuFlyoutItem>
                 <MenuFlyoutItem
-                    x:Uid="OnlineWallpaperDownloadedBadge"
-                    IsEnabled="False"
-                    Visibility="{Binding IsDownloaded, Converter={StaticResource VisibilityConverter}}">
+                    Text="{Binding RedownloadButtonText}"
+                    Visibility="{Binding CanRedownload, Converter={StaticResource VisibilityConverter}}"
+                    Click="RedownloadMenuItem_Click">
                     <MenuFlyoutItem.Icon>
-                        <FontIcon Glyph="&#xE73E;" />
+                        <FontIcon Glyph="&#xE72C;" />
                     </MenuFlyoutItem.Icon>
                 </MenuFlyoutItem>
                 <MenuFlyoutItem
