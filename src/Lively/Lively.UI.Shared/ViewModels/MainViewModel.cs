@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Lively.Common;
 using Lively.Common.Exceptions;
@@ -85,7 +85,7 @@ namespace Lively.UI.Shared.ViewModels
             MenuItems = new(GetPages());
             WallpaperCount = desktopCore.Wallpapers.Count;
             IsUpdatedNotify = userSettings.Settings.IsUpdatedNotify;
-            IsUpdateAvailable = appUpdater.Status == AppUpdateStatus.available;
+            UpdateAvailableBannerState(appUpdater.Status, appUpdater.LastCheckVersion);
             SearchPlaceholderText = GetSearchPlaceholderText();
 
             i18n.SetCulture(userSettings.Settings.Language);
@@ -145,6 +145,12 @@ namespace Lively.UI.Shared.ViewModels
         private bool isUpdateAvailable;
 
         [ObservableProperty]
+        private bool isUpdateBannerOpen;
+
+        [ObservableProperty]
+        private string updateBannerMessage;
+
+        [ObservableProperty]
         private string appThemeBackground = null;
 
         [ObservableProperty]
@@ -199,6 +205,8 @@ namespace Lively.UI.Shared.ViewModels
         {
             SearchPlaceholderText = GetSearchPlaceholderText();
             OnPropertyChanged(nameof(AccountFlyoutLabel));
+            if (IsUpdateAvailable)
+                UpdateBannerMessage = FormatUpdateBannerMessage(appUpdater.LastCheckVersion);
             foreach (var item in MenuItems)
                 item.Name = GetPageName(item.PageType);
 
@@ -209,12 +217,36 @@ namespace Lively.UI.Shared.ViewModels
         {
             dispatcher.TryEnqueue(() =>
             {
-                IsUpdateAvailable = e.UpdateStatus == AppUpdateStatus.available;
-                if (IsSettingsPage)
-                    return;
-
-                MenuItems.First(x => x.PageType == ContentPageType.appupdate).IsAlert = IsUpdateAvailable;
+                UpdateAvailableBannerState(e.UpdateStatus, e.UpdateVersion);
             });
+        }
+
+        private Version lastNotifiedUpdateVersion;
+
+        private void UpdateAvailableBannerState(AppUpdateStatus status, Version version)
+        {
+            IsUpdateAvailable = status == AppUpdateStatus.available;
+            if (!IsUpdateAvailable)
+            {
+                IsUpdateBannerOpen = false;
+                UpdateBannerMessage = string.Empty;
+                lastNotifiedUpdateVersion = null;
+                return;
+            }
+
+            UpdateBannerMessage = FormatUpdateBannerMessage(version);
+            if (lastNotifiedUpdateVersion == null || !Equals(lastNotifiedUpdateVersion, version))
+            {
+                lastNotifiedUpdateVersion = version;
+                IsUpdateBannerOpen = true;
+            }
+        }
+
+        private string FormatUpdateBannerMessage(Version version)
+        {
+            return version != null && version > new Version(0, 0, 0, 0)
+                ? $"{i18n.GetString("TextUpdateAvailable")} (v{version})"
+                : i18n.GetString("TextUpdateAvailable");
         }
 
         private void DesktopCore_WallpaperError(object sender, Exception ex)
@@ -288,9 +320,10 @@ namespace Lively.UI.Shared.ViewModels
         }
 
         [RelayCommand]
-        private void OpenUpdate()
+        private async Task OpenUpdate()
         {
-            navigator.NavigateTo(ContentPageType.appupdate);
+            IsUpdateBannerOpen = false;
+            await dialogService.ShowAboutDialogAsync();
         }
 
         [RelayCommand]
@@ -592,14 +625,6 @@ namespace Lively.UI.Shared.ViewModels
                 new() { Name = GetPageName(ContentPageType.library), Glyph = "\uE8A9", PageType = ContentPageType.library},
                 new() { Name = GetPageName(ContentPageType.onlineWallpapers), Glyph = "\uE774", PageType = ContentPageType.onlineWallpapers },
                 new() { Name = GetPageName(ContentPageType.favoriteWallpapers), Glyph = "\uE006", PageType = ContentPageType.favoriteWallpapers },
-                new()
-                {
-                    Name = GetPageName(ContentPageType.appupdate),
-                    Glyph = "\uE777",
-                    PageType = ContentPageType.appupdate,
-                    IsAlert = appUpdater.Status == AppUpdateStatus.available,
-                    Alert = 1
-                },
                 new() { Name = GetPageName(ContentPageType.settingsGeneral), PageType = ContentPageType.settingsGeneral },
                 new() { Name = GetPageName(ContentPageType.settingsPerformance), PageType = ContentPageType.settingsPerformance },
                 new() { Name = GetPageName(ContentPageType.settingsWallpaper), PageType = ContentPageType.settingsWallpaper },

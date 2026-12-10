@@ -1562,4 +1562,14 @@ Grid 网格：利用网格算法更精准地确定暂停时机</value>
   <data name="TitleTextBlock/Text" xml:space="preserve"><value>面包集壁纸</value></data>
   <data name="TextOpenDownloadPage/Content" xml:space="preserve"><value>打开下载页</value></data>
   <data name="TextUpdateInvalid" xml:space="preserve"><value>当前版本不提供正式版更新。</value></data>
+  <data name="AboutUpdateSection/Text" xml:space="preserve"><value>版本与更新</value></data>
+  <data name="AboutReleasesCard/Header" xml:space="preserve"><value>发布历史与更新日志</value></data>
+  <data name="AboutReleasesCard/Description" xml:space="preserve"><value>在浏览器中查看所有正式版本与历史安装包</value></data>
+  <data name="TextUpdateManagedByStore" xml:space="preserve"><value>此版本通过 Microsoft Store 管理更新。</value></data>
+  <data name="TextOpenStoreUpdates/Content" xml:space="preserve"><value>打开商店更新</value></data>
+  <data name="TextUpdateDebugBuild" xml:space="preserve"><value>当前为本地开发构建，不执行自动更新检查。</value></data>
+  <data name="TextOpenReleasesPage/Content" xml:space="preserve"><value>查看发布页</value></data>
+  <data name="TextUpdateNotChecked" xml:space="preserve"><value>尚未检查更新</value></data>
+  <data name="UpdateAvailableBanner/Title" xml:space="preserve"><value>发现新版本</value></data>
+  <data name="UpdateBannerAction/Content" xml:space="preserve"><value>查看详情</value></data>
 </root>

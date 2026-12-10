@@ -1558,4 +1558,14 @@ If still not working, close &amp; start Lively again/restart windows.
   <data name="TitleTextBlock/Text" xml:space="preserve"><value>BreadJ Wallpaper</value></data>
   <data name="TextOpenDownloadPage/Content" xml:space="preserve"><value>Open download page</value></data>
   <data name="TextUpdateInvalid" xml:space="preserve"><value>Stable updates are not offered for this version.</value></data>
+  <data name="AboutUpdateSection/Text" xml:space="preserve"><value>Version &amp; Updates</value></data>
+  <data name="AboutReleasesCard/Header" xml:space="preserve"><value>Release notes &amp; downloads</value></data>
+  <data name="AboutReleasesCard/Description" xml:space="preserve"><value>View all releases and installers in your browser</value></data>
+  <data name="TextUpdateManagedByStore" xml:space="preserve"><value>Updates for this version are managed by Microsoft Store.</value></data>
+  <data name="TextOpenStoreUpdates/Content" xml:space="preserve"><value>Open Store</value></data>
+  <data name="TextUpdateDebugBuild" xml:space="preserve"><value>Local debug build. Automatic update checks are disabled.</value></data>
+  <data name="TextOpenReleasesPage/Content" xml:space="preserve"><value>View releases</value></data>
+  <data name="TextUpdateNotChecked" xml:space="preserve"><value>Not checked yet</value></data>
+  <data name="UpdateAvailableBanner/Title" xml:space="preserve"><value>Update available</value></data>
+  <data name="UpdateBannerAction/Content" xml:space="preserve"><value>View details</value></data>
 </root>

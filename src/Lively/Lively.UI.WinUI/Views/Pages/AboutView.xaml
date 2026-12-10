@@ -1,13 +1,21 @@
-﻿<Page
+<Page
     x:Class="Lively.UI.WinUI.Views.Pages.AboutView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:CommunityToolkit.WinUI.Controls"
+    xmlns:converters="using:CommunityToolkit.WinUI.Converters"
+    xmlns:customconverters="using:Lively.UI.WinUI.Helpers.Converters"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:usercontrols="using:Lively.UI.WinUI.UserControls"
     MinWidth="450"
     mc:Ignorable="d">
+
+    <Page.Resources>
+        <converters:BoolNegationConverter x:Key="BoolNegationConverter" />
+        <customconverters:BooleanToVisibilityConverter x:Key="VisibilityConverter" />
+        <customconverters:StringToInfoBarSeverityIconConverter x:Key="StringToInfoBarSeverityIconConverter" />
+    </Page.Resources>
 
     <ScrollViewer>
         <StackPanel Padding="0,4,12,4" Spacing="16">
@@ -38,6 +46,74 @@
                         TextWrapping="WrapWholeWords" />
                 </StackPanel>
             </Border>
+
+            <StackPanel Spacing="8">
+                <TextBlock
+                    x:Uid="AboutUpdateSection"
+                    Style="{ThemeResource BodyStrongTextBlockStyle}"
+                    TextWrapping="WrapWholeWords" />
+                <StackPanel Spacing="4">
+                    <controls:SettingsCard Header="{Binding AppUpdate.AppVersionText}">
+                        <controls:SettingsCard.HeaderIcon>
+                            <ImageIcon Source="{Binding AppUpdate.UpdateStatusSeverity, Converter={StaticResource StringToInfoBarSeverityIconConverter}, Mode=OneWay}" />
+                        </controls:SettingsCard.HeaderIcon>
+                        <controls:SettingsCard.Description>
+                            <StackPanel Spacing="2">
+                                <TextBlock
+                                    Style="{ThemeResource BodyTextBlockStyle}"
+                                    Text="{Binding AppUpdate.UpdateStatusText}"
+                                    TextWrapping="WrapWholeWords" />
+                                <TextBlock
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Style="{ThemeResource CaptionTextBlockStyle}"
+                                    Text="{Binding AppUpdate.UpdateDateText}"
+                                    Visibility="{Binding AppUpdate.HasUpdateDateText, Mode=OneWay, Converter={StaticResource VisibilityConverter}}" />
+                            </StackPanel>
+                        </controls:SettingsCard.Description>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <ProgressRing
+                                Width="20"
+                                Height="20"
+                                IsActive="{Binding AppUpdate.IsUpdateChecking, Mode=OneWay}"
+                                Visibility="{Binding AppUpdate.IsUpdateChecking, Mode=OneWay, Converter={StaticResource VisibilityConverter}}" />
+                            <Button
+                                x:Uid="TextOpenDownloadPage"
+                                MinWidth="96"
+                                Command="{Binding AppUpdate.OpenReleasePageCommand}"
+                                Style="{ThemeResource AccentButtonStyle}"
+                                Visibility="{Binding AppUpdate.ShowOpenDownloadButton, Mode=OneWay, Converter={StaticResource VisibilityConverter}}" />
+                            <Button
+                                x:Uid="TextUpdateCheck"
+                                MinWidth="96"
+                                Command="{Binding AppUpdate.CheckUpdateCommand}"
+                                IsEnabled="{Binding AppUpdate.IsUpdateChecking, Mode=OneWay, Converter={StaticResource BoolNegationConverter}}"
+                                Visibility="{Binding AppUpdate.ShowCheckUpdateButton, Mode=OneWay, Converter={StaticResource VisibilityConverter}}" />
+                            <Button
+                                x:Uid="TextOpenStoreUpdates"
+                                MinWidth="96"
+                                Command="{Binding AppUpdate.OpenStoreUpdatesCommand}"
+                                Visibility="{Binding AppUpdate.ShowOpenStoreButton, Mode=OneWay, Converter={StaticResource VisibilityConverter}}" />
+                            <Button
+                                x:Uid="TextOpenReleasesPage"
+                                MinWidth="96"
+                                Command="{Binding AppUpdate.OpenReleasesPageCommand}"
+                                Visibility="{Binding AppUpdate.ShowOpenReleasesButton, Mode=OneWay, Converter={StaticResource VisibilityConverter}}" />
+                        </StackPanel>
+                    </controls:SettingsCard>
+                    <controls:SettingsCard
+                        x:Uid="AboutReleasesCard"
+                        Command="{Binding AppUpdate.OpenReleasesPageCommand}"
+                        IsClickEnabled="True"
+                        ToolTipService.ToolTip="{Binding AppUpdate.ReleasesPageUrl}">
+                        <controls:SettingsCard.HeaderIcon>
+                            <FontIcon Glyph="&#xE896;" />
+                        </controls:SettingsCard.HeaderIcon>
+                        <controls:SettingsCard.ActionIcon>
+                            <FontIcon Glyph="&#xE8A7;" />
+                        </controls:SettingsCard.ActionIcon>
+                    </controls:SettingsCard>
+                </StackPanel>
+            </StackPanel>
 
             <StackPanel Spacing="8">
                 <TextBlock

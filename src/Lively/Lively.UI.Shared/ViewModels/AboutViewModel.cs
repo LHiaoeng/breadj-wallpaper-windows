@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Lively.Common;
 
@@ -6,6 +6,13 @@ namespace Lively.UI.Shared.ViewModels
 {
     public partial class AboutViewModel : ObservableObject
     {
+        public AboutViewModel(AppUpdateViewModel appUpdate)
+        {
+            AppUpdate = appUpdate;
+        }
+
+        public AppUpdateViewModel AppUpdate { get; }
+
         public string RepositoryUrl => Constants.ApplicationType.RepositoryUrl;
 
         public string IssuesUrl => Constants.ApplicationType.IssuesPageUrl;

@@ -1,12 +1,10 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Lively.Common;
 using Lively.Common.Helpers;
 using Lively.Common.Services;
 using Lively.Grpc.Client;
-using Lively.Models.Enums;
 using Lively.Models.Services;
-using Lively.UI.Shared.Helpers;
 using System;
 using System.Threading.Tasks;
 
@@ -14,24 +12,20 @@ namespace Lively.UI.Shared.ViewModels
 {
     public partial class AppUpdateViewModel : ObservableObject
     {
+        private const string StoreUpdatesUri = "ms-windows-store://downloadsandupdates";
+
         private readonly IResourceService i18n;
         private readonly IAppUpdaterClient appUpdater;
         private readonly IDesktopCoreClient desktopCore;
-        private readonly IDownloadService downloader;
-        private readonly ICommandsClient commandsClient;
         private readonly IDispatcherService dispatcher;
 
         public AppUpdateViewModel(IAppUpdaterClient appUpdater,
             IDesktopCoreClient desktopCore,
-            IDownloadService downloader,
-            ICommandsClient commandsClient,
             IDispatcherService dispatcher,
             IResourceService i18n)
         {
             this.appUpdater = appUpdater;
             this.desktopCore = desktopCore;
-            this.downloader = downloader;
-            this.commandsClient = commandsClient;
             this.dispatcher = dispatcher;
             this.i18n = i18n;
 
@@ -39,19 +33,29 @@ namespace Lively.UI.Shared.ViewModels
             appUpdater.UpdateChecked += AppUpdater_UpdateChecked;
             i18n.CultureChanged += I18n_CultureChanged;
 
-            // This is only run once if the main interface is opened before the initial fetchDelay in Core for update check.
             if (appUpdater.Status == AppUpdateStatus.notchecked && CanCheckUpdates)
                 _ = CheckUpdate();
-           
         }
 
         public bool IsPackaged => PackageUtil.IsRunningAsPackaged;
 
-        public bool CanCheckUpdates => !IsPackaged && !BuildInfoUtil.IsDebugBuild();
+        public bool IsDebugBuild => !IsPackaged && BuildInfoUtil.IsDebugBuild();
+
+        public bool CanCheckUpdates => !IsPackaged && !IsDebugBuild;
 
         public bool IsBetaBuild => Constants.ApplicationType.IsTestBuild;
 
-        public bool IsWebView2Available => WebViewUtil.IsWebView2Available();
+        public string ReleasesPageUrl => Constants.ApplicationType.ReleasesPageUrl;
+
+        public bool ShowCheckUpdateButton => CanCheckUpdates && !IsUpdateAvailable;
+
+        public bool ShowOpenDownloadButton => CanCheckUpdates && IsUpdateAvailable;
+
+        public bool ShowOpenStoreButton => IsPackaged;
+
+        public bool ShowOpenReleasesButton => IsDebugBuild;
+
+        public bool HasUpdateDateText => !string.IsNullOrEmpty(UpdateDateText);
 
         public string AppVersionText
         {
@@ -65,25 +69,22 @@ namespace Lively.UI.Shared.ViewModels
         }
 
         [ObservableProperty]
-        private bool isWebView2Installing;
-
-        [ObservableProperty]
         private bool isUpdateChecking;
 
         [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(ShowCheckUpdateButton))]
+        [NotifyPropertyChangedFor(nameof(ShowOpenDownloadButton))]
         private bool isUpdateAvailable;
-
-        [ObservableProperty]
-        private string updateChangelogError;
 
         [ObservableProperty]
         private string updateStatusText;
 
         [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasUpdateDateText))]
         private string updateDateText;
 
         [ObservableProperty]
-        private string updateStatusSeverity = "Warning";
+        private string updateStatusSeverity = "Informational";
 
         [ObservableProperty]
         private AppUpdateStatus updateStatus;
@@ -91,14 +92,30 @@ namespace Lively.UI.Shared.ViewModels
         [RelayCommand]
         private async Task CheckUpdate()
         {
+            if (!CanCheckUpdates || IsUpdateChecking)
+                return;
+
+            var failed = false;
             try
             {
                 IsUpdateChecking = true;
+                UpdateStatusSeverity = "Informational";
+                UpdateStatusText = i18n.GetString("TextUpdateChecking");
                 await appUpdater.CheckUpdate();
+            }
+            catch (Exception)
+            {
+                failed = true;
+                IsUpdateAvailable = false;
+                UpdateStatus = AppUpdateStatus.error;
+                UpdateStatusSeverity = "Error";
+                UpdateStatusText = i18n.GetString("TextupdateCheckFail");
             }
             finally
             {
                 IsUpdateChecking = false;
+                if (!failed)
+                    UpdateState(appUpdater.Status, appUpdater.LastCheckTime, appUpdater.LastCheckVersion);
             }
         }
 
@@ -109,21 +126,15 @@ namespace Lively.UI.Shared.ViewModels
         }
 
         [RelayCommand]
-        private async Task InstallWebView2()
+        private void OpenReleasesPage()
         {
-            try
-            {
-                IsWebView2Installing = true;
+            LinkUtil.OpenBrowser(Constants.ApplicationType.ReleasesPageUrl);
+        }
 
-                if (await WebViewUtil.InstallWebView2(downloader))
-                    _ = commandsClient.RestartUI("--appUpdate true");
-                else
-                    LinkUtil.OpenBrowser(WebViewUtil.DownloadUrl);
-            }
-            finally
-            {
-                IsWebView2Installing = false;
-            }
+        [RelayCommand]
+        private void OpenStoreUpdates()
+        {
+            LinkUtil.OpenBrowser(StoreUpdatesUri);
         }
 
         private void AppUpdater_UpdateChecked(object sender, AppUpdaterEventArgs e)
@@ -136,11 +147,34 @@ namespace Lively.UI.Shared.ViewModels
 
         private void I18n_CultureChanged(object sender, string e)
         {
-            UpdateState(appUpdater.Status, appUpdater.LastCheckTime, appUpdater.LastCheckVersion);
+            dispatcher.TryEnqueue(() =>
+            {
+                UpdateState(appUpdater.Status, appUpdater.LastCheckTime, appUpdater.LastCheckVersion);
+            });
         }
 
         private void UpdateState(AppUpdateStatus status, DateTime date, Version version)
         {
+            UpdateStatus = status;
+
+            if (IsPackaged)
+            {
+                IsUpdateAvailable = false;
+                UpdateStatusSeverity = "Informational";
+                UpdateStatusText = i18n.GetString("TextUpdateManagedByStore");
+                UpdateDateText = string.Empty;
+                return;
+            }
+
+            if (IsDebugBuild)
+            {
+                IsUpdateAvailable = false;
+                UpdateStatusSeverity = "Informational";
+                UpdateStatusText = i18n.GetString("TextUpdateDebugBuild");
+                UpdateDateText = string.Empty;
+                return;
+            }
+
             switch (status)
             {
                 case AppUpdateStatus.uptodate:
@@ -151,17 +185,19 @@ namespace Lively.UI.Shared.ViewModels
                 case AppUpdateStatus.available:
                     IsUpdateAvailable = true;
                     UpdateStatusSeverity = "Success";
-                    UpdateStatusText = i18n.GetString("TextUpdateAvailable");
+                    UpdateStatusText = version != null && version > new Version(0, 0, 0, 0)
+                        ? $"{i18n.GetString("TextUpdateAvailable")} (v{version})"
+                        : i18n.GetString("TextUpdateAvailable");
                     break;
                 case AppUpdateStatus.invalid:
                     IsUpdateAvailable = false;
-                    UpdateStatusSeverity = "Error";
+                    UpdateStatusSeverity = "Warning";
                     UpdateStatusText = i18n.GetString("TextUpdateInvalid");
                     break;
                 case AppUpdateStatus.notchecked:
                     IsUpdateAvailable = false;
-                    UpdateStatusSeverity = CanCheckUpdates ? "Warning" : "Informational";
-                    UpdateStatusText = i18n.GetString(CanCheckUpdates ? "TextUpdateChecking" : "TextUpdateUnavailable");
+                    UpdateStatusSeverity = "Informational";
+                    UpdateStatusText = i18n.GetString(IsUpdateChecking ? "TextUpdateChecking" : "TextUpdateNotChecked");
                     break;
                 case AppUpdateStatus.error:
                     IsUpdateAvailable = false;
@@ -169,10 +205,10 @@ namespace Lively.UI.Shared.ViewModels
                     UpdateStatusText = i18n.GetString("TextupdateCheckFail");
                     break;
             }
-            UpdateStatus = status;
-            UpdateDateText = status == AppUpdateStatus.notchecked
-                ? CanCheckUpdates ? $"{i18n.GetString("TextLastChecked")}: ---" : string.Empty
-                : $"{i18n.GetString("TextLastChecked")}: {date}";
+
+            UpdateDateText = status == AppUpdateStatus.notchecked || date == DateTime.MinValue
+                ? string.Empty
+                : $"{i18n.GetString("TextLastChecked")}: {date:yyyy-MM-dd HH:mm}";
         }
     }
 }

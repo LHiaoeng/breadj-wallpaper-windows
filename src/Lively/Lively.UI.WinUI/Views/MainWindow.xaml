@@ -374,6 +374,21 @@
             <!--  content  -->
             <Frame x:Name="contentFrame" />
         </NavigationView>
+        <!--  App Update Available  -->
+        <InfoBar
+            x:Uid="UpdateAvailableBanner"
+            Grid.Row="1"
+            Margin="16,8,16,0"
+            VerticalAlignment="Top"
+            Background="{ThemeResource SolidBackgroundFillColorSecondaryBrush}"
+            IsClosable="True"
+            IsOpen="{Binding IsUpdateBannerOpen, Mode=TwoWay}"
+            Message="{Binding UpdateBannerMessage, Mode=OneWay}"
+            Severity="Informational">
+            <InfoBar.ActionButton>
+                <Button x:Uid="UpdateBannerAction" Command="{Binding OpenUpdateCommand}" />
+            </InfoBar.ActionButton>
+        </InfoBar>
         <!--  Show Errors  -->
         <InfoBar
             Title="{Binding ErrorNotification.Title}"
