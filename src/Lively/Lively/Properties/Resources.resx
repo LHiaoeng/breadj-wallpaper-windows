@@ -136,22 +136,22 @@
     <value>API documentation and help</value>
   </data>
   <data name="DescExplorerCrash" xml:space="preserve">
-    <value>Lively has encountered a fatal error.
+    <value>BreadJ Wallpaper has encountered a fatal error.
 
-Windows Explorer restarted twice in the last 30 seconds! This may be a conflict between Lively and other desktop customization software or Windows. To avoid further issues, all wallpapers are terminated.</value>
+Windows Explorer restarted twice in the last 30 seconds! This may be a conflict between BreadJ Wallpaper and other desktop customization software or Windows. To avoid further issues, all wallpapers are terminated.</value>
   </data>
   <data name="DescIncompatibleTaskbarTheme" xml:space="preserve">
     <value>Incompatible program found, taskbar theming disabled</value>
   </data>
   <data name="Website.Description" xml:space="preserve">
-    <value>Official webpage of Lively Wallpaper</value>
+    <value>BreadJ Wallpaper releases and downloads</value>
   </data>
   <data name="DescOledScreensaverNotice" xml:space="preserve">
     <value>Most modern LCD and LED displays do not suffer from burn-in issue and therefore any wallpaper can be used as screensaver.
 
 For OLED, Plasma or CRT displays which are susceptibe to burn-in it is advised to use wallpaper with regular motion and an overall dark theme which is supposed to mitigate burn-in but this feature is untested and its effectiveness cannot be guaranteed.
 
-The main purpose of Lively's screensavers is to add another layer of customization to your pc, use screensavers as burn-in protection at your own risk!</value>
+The main purpose of BreadJ Wallpaper's screensavers is to add another layer of customization to your pc, use screensavers as burn-in protection at your own risk!</value>
   </data>
   <data name="ReportBug.Description" xml:space="preserve">
     <value>Report a problem with the software</value>
@@ -180,10 +180,10 @@ Malicious applications can host malware, virus.. and do harm to your system.
 Only continue if this application comes from a trusted source.</value>
   </data>
   <data name="MinimizedTray.Text" xml:space="preserve">
-    <value>Lively is minimized to systemtray, right click lively icon to continue.</value>
+    <value>BreadJ Wallpaper is minimized to system tray, right click the tray icon to continue.</value>
   </data>
   <data name="DescriptionPleaseRestartLively" xml:space="preserve">
-    <value>Please restart Lively for settings to take effect</value>
+    <value>Please restart BreadJ Wallpaper for settings to take effect</value>
   </data>
   <data name="DescriptionPleaseStop" xml:space="preserve">
     <value>Please stop before proceeding</value>
@@ -204,7 +204,7 @@ Only continue if this application comes from a trusted source.</value>
     <value>Enter website link to load, shadertoy.com shader links are supported</value>
   </data>
   <data name="DescriptionWelcomeWizard" xml:space="preserve">
-    <value>This wizard will get you started on setting up Lively</value>
+    <value>This wizard will get you started on setting up BreadJ Wallpaper</value>
   </data>
   <data name="DescriptionWindowsNCodecInstall" xml:space="preserve">
     <value>Your Windows N/KN version will require the download of additional codecs to support video playback in wallpapers</value>
@@ -217,20 +217,20 @@ Only continue if this application comes from a trusted source.</value>
 Updates will be frequent and may contain bugs!</value>
   </data>
   <data name="HideSysTray.Description" xml:space="preserve">
-    <value>System-tray icon visibility, lively will continue to run with the icon hidden</value>
+    <value>System-tray icon visibility, BreadJ Wallpaper will continue to run with the icon hidden</value>
   </data>
   <data name="HideSysTray.Header" xml:space="preserve">
     <value>System-tray Icon</value>
   </data>
   <data name="Language.Description" xml:space="preserve">
-    <value>Lively will restart to apply the new language</value>
+    <value>BreadJ Wallpaper will restart to apply the new language</value>
   </data>
   <data name="Language.Header" xml:space="preserve">
     <value>Language</value>
   </data>
   <data name="LivelyExceptionAppUpdateFail" xml:space="preserve">
     <value>Failed to update; try downloading the installer from:
-https://github.com/rocksdanister/lively/releases</value>
+https://github.com/LHiaoeng/breadj-wallpaper-windows/releases</value>
   </data>
   <data name="LivelyExceptionDamagedZipFile" xml:space="preserve">
     <value>Damaged wallpaper file, try redownloading</value>
@@ -242,12 +242,12 @@ Instructions for sharing log file:
 https://github.com/rocksdanister/lively/wiki</value>
   </data>
   <data name="LivelyExceptionHighContrastMode" xml:space="preserve">
-    <value>Lively cannot work properly with Windows High Contrast mode enabled!
+    <value>BreadJ Wallpaper cannot work properly with Windows High Contrast mode enabled!
 Disable High Contrast mode and try again</value>
   </data>
   <data name="LivelyExceptionMediaPlayback" xml:space="preserve">
     <value>Media playback failed :(
-Try changing the videoplayer in lively settings.
+Try changing the video player in settings.
 
 In order to better understand this error and fix the issue, share the log file with the developer.
 Instructions for sharing log file:
@@ -257,22 +257,22 @@ https://github.com/rocksdanister/lively/wiki</value>
     <value>Not Lively wallpaper file</value>
   </data>
   <data name="LivelyExceptionSafeModeStart" xml:space="preserve">
-    <value>Lively was not closed properly, starting in safe mode.
+    <value>BreadJ Wallpaper was not closed properly, starting in safe mode.
 Do you wish to restore previously running wallpapers?</value>
   </data>
   <data name="LivelyExceptionWorkerWSetupFail" xml:space="preserve">
-    <value>It looks like some settings need to be set to make Lively work:  
+    <value>It looks like some settings need to be set to make BreadJ Wallpaper work:  
 1. Press the Win + R keys to open Run, 
 2. Type SystemPropertiesPerformance.exe into Run, click on "OK" to open Performance Options.
 3. Enable/Check "Animate controls and elements inside windows" (If already checked, then uncheck and check) &amp; Apply.
 4. Click "Apply" then press "OK" to close the window.
 
 If Windows 7 just set - Adjust for best appearance &amp;amp; Apply.
-If still not working, close &amp; start Lively again/restart windows.
+If still not working, close &amp; start BreadJ Wallpaper again/restart Windows.
 (Does not work in some insider windows 10 builds)</value>
   </data>
   <data name="Startup.Description" xml:space="preserve">
-    <value>Lively needs to run in the background for wallpaper playback</value>
+    <value>BreadJ Wallpaper needs to run in the background for wallpaper playback</value>
   </data>
   <data name="Startup.Header" xml:space="preserve">
     <value>Start with Windows</value>
@@ -425,7 +425,7 @@ If still not working, close &amp; start Lively again/restart windows.
     <value>Online</value>
   </data>
   <data name="TextOpenLively" xml:space="preserve">
-    <value>Open Lively</value>
+    <value>Open BreadJ Wallpaper</value>
   </data>
   <data name="PauseAlgorithmTypeAllProcess.Content" xml:space="preserve">
     <value>All process</value>
@@ -617,7 +617,7 @@ If still not working, close &amp; start Lively again/restart windows.
     <value>Pause wallpaper when running these applications</value>
   </data>
   <data name="TipAppTheme" xml:space="preserve">
-    <value>Lively adapts to system theme settings, to change appearance goto</value>
+    <value>BreadJ Wallpaper adapts to system theme settings, to change appearance go to</value>
   </data>
   <data name="BatteryPower.Description" xml:space="preserve">
     <value>Change playback when AC power is disconnected</value>
@@ -776,7 +776,7 @@ If still not working, close &amp; start Lively again/restart windows.
     <value>Library</value>
   </data>
   <data name="TitleLivelySetup" xml:space="preserve">
-    <value>Lively Setup</value>
+    <value>BreadJ Wallpaper Setup</value>
   </data>
   <data name="TitleLocation" xml:space="preserve">
     <value>Location</value>
