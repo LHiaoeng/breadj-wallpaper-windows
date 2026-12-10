@@ -165,11 +165,13 @@ namespace Lively.RPC
         {
             var isSuccess = false;
             IWallpaper wallpaper = null;
+            FileStream versionLease = null;
             WallpaperErrorResponse error = null;
             try
             {
                 runner.SetBusyUI(true);
-                var model = wallpaperLibraryFactory.CreateFromDirectory(request.LivelyInfoPath);
+                var (model, lease) = OnlineWallpaperReplacement.LoadPreview(() => wallpaperLibraryFactory.CreateFromDirectory(request.LivelyInfoPath));
+                versionLease = lease;
                 wallpaper = wallpaperFactory.CreateWallpaper(model,
                     displayManager.PrimaryDisplayMonitor,
                     WallpaperArrangement.per,
@@ -191,6 +193,7 @@ namespace Lively.RPC
             }
             finally 
             {
+                using var lease = versionLease;
                 runner.SetBusyUI(false);
                 wallpaper?.Close();
                 wallpaper?.Dispose();
@@ -207,32 +210,35 @@ namespace Lively.RPC
         {
             try
             {
-                foreach (var wallpaper in desktopCore.Wallpapers)
+                var wallpapers = desktopCore.Wallpapers;
+                foreach (var wallpaper in wallpapers)
                 {
+                    var screen = wallpaper.Screen;
                     var item = new GetWallpapersResponse()
                     {
                         LivelyInfoPath = wallpaper.Model.LivelyInfoFolderPath,
+                        FilePath = wallpaper.Model.FilePath ?? string.Empty,
                         Screen = new ScreenData()
                         {
-                            DeviceId = wallpaper.Screen.DeviceId,
-                            DeviceName = wallpaper.Screen.DeviceName,
-                            DisplayName = wallpaper.Screen.DisplayName,
-                            HMonitor = wallpaper.Screen.HMonitor.ToInt32(),
-                            IsPrimary = wallpaper.Screen.IsPrimary,
-                            Index = wallpaper.Screen.Index,
+                            DeviceId = screen.DeviceId,
+                            DeviceName = screen.DeviceName,
+                            DisplayName = screen.DisplayName,
+                            HMonitor = screen.HMonitor.ToInt32(),
+                            IsPrimary = screen.IsPrimary,
+                            Index = screen.Index,
                             WorkingArea = new Rectangle()
                             {
-                                X = wallpaper.Screen.WorkingArea.X,
-                                Y = wallpaper.Screen.WorkingArea.Y,
-                                Width = wallpaper.Screen.WorkingArea.Width,
-                                Height = wallpaper.Screen.WorkingArea.Height
+                                X = screen.WorkingArea.X,
+                                Y = screen.WorkingArea.Y,
+                                Width = screen.WorkingArea.Width,
+                                Height = screen.WorkingArea.Height
                             },
                             Bounds = new Rectangle()
                             {
-                                X = wallpaper.Screen.Bounds.X,
-                                Y = wallpaper.Screen.Bounds.Y,
-                                Width = wallpaper.Screen.Bounds.Width,
-                                Height = wallpaper.Screen.Bounds.Height
+                                X = screen.Bounds.X,
+                                Y = screen.Bounds.Y,
+                                Width = screen.Bounds.Width,
+                                Height = screen.Bounds.Height
                             }
                         },
                         ThumbnailPath = wallpaper.Model.ThumbnailPath ?? string.Empty,
@@ -253,14 +259,24 @@ namespace Lively.RPC
         {
             try
             {
-                var lm = wallpaperLibraryFactory.CreateFromDirectory(request.LivelyInfoPath);
                 _ = Application.Current.Dispatcher.Invoke(DispatcherPriority.Normal, new ThreadStart(delegate
                   {
-                      var preview = new WallpaperPreview(lm, userSettings.Settings.SelectedDisplay, userSettings.Settings.WallpaperArrangement) {
-                          // Default incase UI not running.
-                          WindowStartupLocation = WindowStartupLocation.CenterScreen,
-                      };
-                      preview.Show();
+                      var (model, lease) = OnlineWallpaperReplacement.LoadPreview(() => wallpaperLibraryFactory.CreateFromDirectory(request.LivelyInfoPath));
+                      WallpaperPreview preview;
+                      try
+                      {
+                          preview = new WallpaperPreview(model, userSettings.Settings.SelectedDisplay, userSettings.Settings.WallpaperArrangement)
+                          {
+                              WindowStartupLocation = WindowStartupLocation.CenterScreen,
+                          };
+                          preview.Closed += (_, _) => lease?.Dispose();
+                          preview.Show();
+                      }
+                      catch
+                      {
+                          lease?.Dispose();
+                          throw;
+                      }
                       // Center preview relative to UI.
                       if (runnerService.IsVisibleUI)
                           preview.CenterToWindow(runnerService.HwndUI);

@@ -34,8 +34,16 @@ namespace Lively.Core
     {
         private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
         private readonly SemaphoreSlim semaphoreSlimWallpaperLoadingLock = new(1, 1);
+        private readonly object wallpapersLock = new();
         private readonly List<IWallpaper> wallpapers = new(2);
-        public ReadOnlyCollection<IWallpaper> Wallpapers => wallpapers.AsReadOnly();
+        public ReadOnlyCollection<IWallpaper> Wallpapers
+        {
+            get
+            {
+                lock (wallpapersLock)
+                    return Array.AsReadOnly(wallpapers.ToArray());
+            }
+        }
         private IntPtr workerW, progman, shellDLL_DefView, original_WorkerW;
         public IntPtr DesktopWorkerW => workerW;
         private bool disposedValue;
@@ -118,6 +126,10 @@ namespace Lively.Core
             {
                 Logger.Error($"WorkerW hook failed: {ex.Message}");
             }
+
+            var startupTimeUtc = DateTime.UtcNow;
+            var wallpaperDirectory = userSettings.Settings.WallpaperDir;
+            _ = Task.Run(() => RecoverOnlineWallpaperDirectoriesAsync(wallpaperDirectory, startupTimeUtc));
         }
 
         private void SetupDesktopLayer()
@@ -237,7 +249,7 @@ namespace Lively.Core
                     NativeMethods.SetWindowPosFlags.SWP_NOSIZE |
                     NativeMethods.SetWindowPosFlags.SWP_NOACTIVATE);
 
-                foreach (var item in wallpapers)
+                foreach (var item in Wallpapers)
                 {
                     NativeMethods.SetWindowPos(item.Handle,
                         (int)shellDLL_DefView,
@@ -288,6 +300,7 @@ namespace Lively.Core
                             Path.Combine(userSettings.Settings.WallpaperDir, Constants.CommonPartialPaths.WallpaperInstallDir)))
                         wallpaper = wallpaperLibraryFactory.CreateFromDirectory(wallpaper.LivelyInfoFolderPath);
 
+                    var previousWallpapers = Wallpapers;
                     switch (userSettings.Settings.WallpaperArrangement)
                     {
                         case WallpaperArrangement.per:
@@ -313,7 +326,7 @@ namespace Lively.Core
                                 if (currentWallpaper.Pid is int pid)
                                     watchdog.Add(pid);
 
-                                wallpapers.Add(currentWallpaper);
+                                AddWallpaper(currentWallpaper);
                             }
                             break;
                         case WallpaperArrangement.span:
@@ -334,7 +347,7 @@ namespace Lively.Core
                                 if (currentWallpaper.Pid is int pid)
                                     watchdog.Add(pid);
 
-                                wallpapers.Add(currentWallpaper);
+                                AddWallpaper(currentWallpaper);
                             }
                             break;
                         case WallpaperArrangement.duplicate:
@@ -357,11 +370,11 @@ namespace Lively.Core
                                     if (currentWallpaper.Pid is int pid)
                                         watchdog.Add(pid);
 
-                                    wallpapers.Add(currentWallpaper);
+                                    AddWallpaper(currentWallpaper);
                                 }
 
                                 // Synchronizing position and audio
-                                foreach (var item in wallpapers)
+                                foreach (var item in Wallpapers)
                                 {
                                     if (!item.Screen.IsPrimary)
                                     {
@@ -372,6 +385,18 @@ namespace Lively.Core
                                 }
                             }
                             break;
+                    }
+
+                    var currentWallpapers = Wallpapers;
+                    var retiredFolders = previousWallpapers
+                        .Where(x => !currentWallpapers.Contains(x) && OnlineWallpaperPackage.GetVersionNameFromMedia(x.Model.LivelyInfo.FileName) != null)
+                        .Select(x => x.Model.LivelyInfoFolderPath)
+                        .Distinct(StringComparer.OrdinalIgnoreCase)
+                        .ToArray();
+                    if (retiredFolders.Length != 0)
+                    {
+                        var wallpaperDirectory = userSettings.Settings.WallpaperDir;
+                        _ = Task.Run(() => CleanOnlineWallpaperVersionsAsync(wallpaperDirectory, retiredFolders));
                     }
                     WallpaperChanged?.Invoke(this, EventArgs.Empty);
                 }
@@ -417,8 +442,8 @@ namespace Lively.Core
                 cancellationToken.ThrowIfCancellationRequested();
                 var wallpaperDirectory = Path.GetFullPath(userSettings.Settings.WallpaperDir);
                 var installDirectory = Path.Combine(wallpaperDirectory, Constants.CommonPartialPaths.WallpaperInstallDir);
-                var stagingDirectory = Path.Combine(wallpaperDirectory, Constants.CommonPartialPaths.WallpaperInstallTempDir, "online-wallpaper-staging");
-                var backupRoot = Path.Combine(wallpaperDirectory, Constants.CommonPartialPaths.WallpaperInstallTempDir, "online-wallpaper-backup");
+                var stagingDirectory = Path.Combine(wallpaperDirectory, Constants.CommonPartialPaths.WallpaperInstallTempDir, OnlineWallpaperPackage.StagingDirectoryName);
+                var backupRoot = Path.Combine(wallpaperDirectory, Constants.CommonPartialPaths.WallpaperInstallTempDir, OnlineWallpaperPackage.BackupDirectoryName);
                 sourceDirectory = Path.GetFullPath(sourceDirectory);
                 targetDirectory = Path.GetFullPath(targetDirectory);
                 backupDirectory = Path.GetFullPath(backupDirectory);
@@ -434,11 +459,11 @@ namespace Lively.Core
                 {
                     Directory.CreateDirectory(installDirectory);
                     OnlineWallpaperReplacement.Publish(sourceDirectory, targetDirectory, cancellationToken);
-                    RetireOnlineWallpaperVersions(targetDirectory, sourceDirectory);
+                    _ = Task.Run(() => CleanOnlineWallpaperVersionsAsync(wallpaperDirectory, [targetDirectory]));
                     return true;
                 }
 
-                if (wallpapers.Any(x => string.Equals(Path.GetFullPath(x.Model.LivelyInfoFolderPath), targetDirectory, StringComparison.OrdinalIgnoreCase)))
+                if (Wallpapers.Any(x => string.Equals(Path.GetFullPath(x.Model.LivelyInfoFolderPath), targetDirectory, StringComparison.OrdinalIgnoreCase)))
                     return false;
                 if (Directory.Exists(backupDirectory))
                     throw new IOException("The online wallpaper backup destination already exists.");
@@ -479,41 +504,54 @@ namespace Lively.Core
             }
         }
 
-        private void RetireOnlineWallpaperVersions(string targetDirectory, string stagingDirectory)
+        private async Task RecoverOnlineWallpaperDirectoriesAsync(string wallpaperDirectory, DateTime startupTimeUtc)
         {
             try
             {
-                var currentVersion = Path.Combine(targetDirectory, OnlineWallpaperPackage.GetVersionName(stagingDirectory));
-                var playingFolders = wallpapers
-                    .Where(x => string.Equals(x.Model.LivelyInfoFolderPath, targetDirectory, StringComparison.OrdinalIgnoreCase))
-                    .Select(x => Path.GetDirectoryName(x.Model.FilePath))
-                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
-                foreach (var folder in Directory.EnumerateDirectories(targetDirectory))
+                wallpaperDirectory = Path.GetFullPath(wallpaperDirectory);
+                var stagingRoot = Path.Combine(wallpaperDirectory, Constants.CommonPartialPaths.WallpaperInstallTempDir, OnlineWallpaperPackage.StagingDirectoryName);
+                OnlineWallpaperReplacement.CleanStaging(stagingRoot, startupTimeUtc, message => Logger.Warn(message));
+
+                var installDirectory = Path.Combine(wallpaperDirectory, Constants.CommonPartialPaths.WallpaperInstallDir);
+                if (Directory.Exists(installDirectory))
+                    await CleanOnlineWallpaperVersionsAsync(wallpaperDirectory, Directory.EnumerateDirectories(installDirectory));
+            }
+            catch (Exception ex)
+            {
+                Logger.Warn($"Could not recover online wallpaper directories in '{wallpaperDirectory}': {ex.Message}");
+            }
+        }
+
+        private async Task CleanOnlineWallpaperVersionsAsync(string wallpaperDirectory, IEnumerable<string> folders)
+        {
+            try
+            {
+                wallpaperDirectory = Path.GetFullPath(wallpaperDirectory);
+                var installDirectory = Path.Combine(wallpaperDirectory, Constants.CommonPartialPaths.WallpaperInstallDir);
+                var stagingRoot = Path.Combine(wallpaperDirectory, Constants.CommonPartialPaths.WallpaperInstallTempDir, OnlineWallpaperPackage.StagingDirectoryName);
+                foreach (var folder in folders)
                 {
-                    if (!OnlineWallpaperPackage.IsVersionName(Path.GetFileName(folder)) ||
-                        string.Equals(folder, currentVersion, StringComparison.OrdinalIgnoreCase) || playingFolders.Contains(folder))
+                    var targetDirectory = Path.GetFullPath(folder);
+                    if (!IsOnlineWallpaperTarget(targetDirectory, installDirectory))
                         continue;
 
+                    await semaphoreSlimWallpaperLoadingLock.WaitAsync();
                     try
                     {
-                        if ((File.GetAttributes(folder) & FileAttributes.ReparsePoint) != 0 ||
-                            !File.Exists(Path.Combine(folder, OnlineWallpaperPackage.AssociationName)))
-                            continue;
-
-                        // A player that is still exiting can keep a handle after leaving the active list.
-                        var retiredFolder = Path.Combine(Path.GetDirectoryName(stagingDirectory), Guid.NewGuid().ToString("N"));
-                        Directory.Move(folder, retiredFolder);
-                        _ = FileUtil.TryDeleteDirectoryAsync(retiredFolder, 1000, 2000);
+                        var activePaths = Wallpapers
+                            .Where(x => string.Equals(x.Model.LivelyInfoFolderPath, targetDirectory, StringComparison.OrdinalIgnoreCase))
+                            .SelectMany(x => new[] { x.Model.FilePath, x.Model.ThumbnailPath, x.Model.PreviewClipPath });
+                        OnlineWallpaperReplacement.CleanVersions(targetDirectory, stagingRoot, activePaths, message => Logger.Warn(message));
                     }
-                    catch (Exception ex)
+                    finally
                     {
-                        Logger.Warn($"Keeping retired online wallpaper files at '{folder}': {ex.Message}");
+                        semaphoreSlimWallpaperLoadingLock.Release();
                     }
                 }
             }
             catch (Exception ex)
             {
-                Logger.Warn($"Could not clean up retired online wallpaper files: {ex.Message}");
+                Logger.Warn($"Could not clean up retired online wallpaper files in '{wallpaperDirectory}': {ex.Message}");
             }
         }
 
@@ -752,12 +790,12 @@ namespace Lively.Core
             lock (layoutWriteLock)
             {
                 userSettings.WallpaperLayout.Clear();
-                wallpapers.ForEach(wallpaper =>
+                foreach (var wallpaper in Wallpapers)
                 {
                     userSettings.WallpaperLayout.Add(new WallpaperLayoutModel(
                             (DisplayMonitor)wallpaper.Screen,
                             wallpaper.Model.LivelyInfoFolderPath));
-                });
+                }
                 if (userSettings.Settings.WallpaperArrangement == WallpaperArrangement.per)
                 {
                     userSettings.WallpaperLayout.AddRange(wallpapersDisconnected);
@@ -806,9 +844,9 @@ namespace Lively.Core
             {
                 //Wallpapers still running on disconnected screens.
                 var allScreens = displayManager.DisplayMonitors.ToList();
-                var orphanWallpapers = wallpapers.FindAll(
+                var orphanWallpapers = Wallpapers.Where(
                     wallpaper => allScreens.Find(
-                        screen => wallpaper.Screen.Equals(screen)) == null);
+                        screen => wallpaper.Screen.Equals(screen)) == null).ToList();
 
                 //Updating user selected screen to primary if disconnected.
                 userSettings.Settings.SelectedDisplay =
@@ -834,7 +872,7 @@ namespace Lively.Core
                                 Logger.Info($"Disconnected Screen: {x.Screen.DeviceName} {x.Screen.Bounds}");
                                 x.Dispose();
                             });
-                            wallpapers.RemoveAll(x => orphanWallpapers.Contains(x));
+                            RemoveWallpapers(orphanWallpapers);
                         }
                         break;
                     case WallpaperArrangement.duplicate:
@@ -845,7 +883,7 @@ namespace Lively.Core
                                 Logger.Info($"Disconnected Screen: {x.Screen.DeviceName} {x.Screen.Bounds}");
                                 x.Dispose();
                             });
-                            wallpapers.RemoveAll(x => orphanWallpapers.Contains(x));
+                            RemoveWallpapers(orphanWallpapers);
                         }
                         break;
                     case WallpaperArrangement.span:
@@ -868,16 +906,17 @@ namespace Lively.Core
 
         private void UpdateWallpaperRect()
         {
+            var snapshot = Wallpapers;
             if (displayManager.IsMultiScreen() && userSettings.Settings.WallpaperArrangement == WallpaperArrangement.span)
             {
-                if (wallpapers.Count != 0)
+                if (snapshot.Count != 0)
                 {
-                    //Wallpapers[0].Play();
+                    var wallpaper = snapshot[0];
                     var screenArea = displayManager.VirtualScreenBounds;
                     Logger.Info($"Updating wallpaper rect(Span): ({screenArea.Width}, {screenArea.Height}).");
                     //For play/pause, setting the new metadata.
-                    Wallpapers[0].Screen = displayManager.PrimaryDisplayMonitor;
-                    if (!NativeMethods.SetWindowPos(Wallpapers[0].Handle,
+                    wallpaper.Screen = displayManager.PrimaryDisplayMonitor;
+                    if (!NativeMethods.SetWindowPos(wallpaper.Handle,
                         1,
                         0,
                         0,
@@ -891,18 +930,17 @@ namespace Lively.Core
             }
             else
             {
-                int i;
                 foreach (var screen in displayManager.DisplayMonitors.ToList())
                 {
-                    if ((i = wallpapers.FindIndex(x => x.Screen.Equals(screen))) != -1)
+                    var wallpaper = snapshot.FirstOrDefault(x => x.Screen.Equals(screen));
+                    if (wallpaper != null)
                     {
-                        //Wallpapers[i].Play();
-                        Logger.Info($"Updating wallpaper rect(Screen): {Wallpapers[i].Screen.Bounds} -> {screen.Bounds}.");
+                        Logger.Info($"Updating wallpaper rect(Screen): {wallpaper.Screen.Bounds} -> {screen.Bounds}.");
                         //For play/pause, setting the new metadata.
-                        Wallpapers[i].Screen = screen;
+                        wallpaper.Screen = screen;
 
                         var screenArea = displayManager.VirtualScreenBounds;
-                        if (!NativeMethods.SetWindowPos(Wallpapers[i].Handle,
+                        if (!NativeMethods.SetWindowPos(wallpaper.Handle,
                             1,
                             (screen.Bounds.X - screenArea.Location.X),
                             (screen.Bounds.Y - screenArea.Location.Y),
@@ -1024,14 +1062,15 @@ namespace Lively.Core
 
         private void CloseAllWallpapers(bool fireEvent)
         {
-            if (Wallpapers.Count > 0)
+            var snapshot = Wallpapers;
+            if (snapshot.Count > 0)
             {
-                wallpapers.ForEach(x =>
+                foreach (var wallpaper in snapshot)
                 {
-                    x.Close();
-                    x.Dispose();
-                });
-                wallpapers.Clear();
+                    wallpaper.Close();
+                    wallpaper.Dispose();
+                }
+                RemoveWallpapers(snapshot);
                 watchdog.Clear();
 
                 if (fireEvent)
@@ -1046,7 +1085,7 @@ namespace Lively.Core
 
         private void CloseWallpaper(DisplayMonitor display, bool fireEvent)
         {
-            var tmp = wallpapers.FindAll(x => x.Screen.Equals(display));
+            var tmp = Wallpapers.Where(x => x.Screen.Equals(display)).ToList();
             if (tmp.Count > 0)
             {
                 tmp.ForEach(x =>
@@ -1057,7 +1096,7 @@ namespace Lively.Core
                     x.Close();
                     x.Dispose();
                 });
-                wallpapers.RemoveAll(x => tmp.Contains(x));
+                RemoveWallpapers(tmp);
 
                 if (fireEvent)
                     WallpaperChanged?.Invoke(this, EventArgs.Empty);
@@ -1066,7 +1105,7 @@ namespace Lively.Core
 
         public void CloseWallpaper(WallpaperType type)
         {
-            var tmp = wallpapers.FindAll(x => x.Category == type);
+            var tmp = Wallpapers.Where(x => x.Category == type).ToList();
             if (tmp.Count > 0)
             {
                 tmp.ForEach(x =>
@@ -1077,7 +1116,7 @@ namespace Lively.Core
                     x.Close();
                     x.Dispose();
                 });
-                wallpapers.RemoveAll(x => tmp.Contains(x));
+                RemoveWallpapers(tmp);
                 WallpaperChanged?.Invoke(this, EventArgs.Empty);
             }
         }
@@ -1090,7 +1129,7 @@ namespace Lively.Core
         private void CloseWallpaper(LibraryModel wp, bool fireEvent)
         {
             //NOTE: To maintain compatibility with existing code ILibraryModel is still used.
-            var tmp = wallpapers.FindAll(x => x.Model.LivelyInfoFolderPath == wp.LivelyInfoFolderPath);
+            var tmp = Wallpapers.Where(x => x.Model.LivelyInfoFolderPath == wp.LivelyInfoFolderPath).ToList();
             if (tmp.Count > 0)
             {
                 tmp.ForEach(x =>
@@ -1101,29 +1140,41 @@ namespace Lively.Core
                     x.Close();
                     x.Dispose();
                 });
-                wallpapers.RemoveAll(x => tmp.Contains(x));
+                RemoveWallpapers(tmp);
 
                 if (fireEvent)
                     WallpaperChanged?.Invoke(this, EventArgs.Empty);
             }
         }
 
+        private void AddWallpaper(IWallpaper wallpaper)
+        {
+            lock (wallpapersLock)
+                wallpapers.Add(wallpaper);
+        }
+
+        private void RemoveWallpapers(ICollection<IWallpaper> removed)
+        {
+            lock (wallpapersLock)
+                wallpapers.RemoveAll(removed.Contains);
+        }
+
         public void SendMessageWallpaper(string info_path, IpcMessage msg)
         {
-            wallpapers.ForEach(x =>
+            foreach (var wallpaper in Wallpapers)
             {
-                if (x.Model.LivelyInfoFolderPath == info_path)
-                    x.SendMessage(msg);
-            });
+                if (wallpaper.Model.LivelyInfoFolderPath == info_path)
+                    wallpaper.SendMessage(msg);
+            }
         }
 
         public void SendMessageWallpaper(DisplayMonitor display, string info_path, IpcMessage msg)
         {
-            wallpapers.ForEach(x =>
+            foreach (var wallpaper in Wallpapers)
             {
-                if (x.Screen.Equals(display) && info_path == x.Model.LivelyInfoFolderPath)
-                    x.SendMessage(msg);
-            });
+                if (wallpaper.Screen.Equals(display) && info_path == wallpaper.Model.LivelyInfoFolderPath)
+                    wallpaper.SendMessage(msg);
+            }
         }
 
         /// <summary>

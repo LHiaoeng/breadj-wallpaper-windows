@@ -1,7 +1,7 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Lively.Common.Extensions;
 using Lively.Common.Factories;
+using Lively.Common.Helpers.Files;
 using Lively.Common.Helpers.Storage;
 using Lively.Common.Services;
 using Lively.Core;
@@ -17,6 +17,8 @@ namespace Lively.ViewModels
 {
     public partial class LibraryPreviewViewModel : ObservableObject
     {
+        private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
+
         public event EventHandler<bool> OnWindowCloseRequested;
         private readonly IUserSettingsService userSettings;
         private readonly IWallpaperLibraryFactory wallpaperLibraryFactory;
@@ -63,47 +65,47 @@ namespace Lively.ViewModels
         [RelayCommand]
         private async Task Start()
         {
+            var model = Wallpaper.Model;
+            var destPath = model.LivelyInfoFolderPath;
+            var thumbnailPath = Path.Combine(destPath, Path.GetRandomFileName() + ".jpg");
+            var previewPath = userSettings.Settings.GifCapture && Wallpaper.Category != WallpaperType.picture
+                ? Path.Combine(destPath, Path.GetRandomFileName() + ".gif") : null;
+            var committed = false;
+            var succeeded = false;
             try
             {
                 IsProcessing = true;
-                var fileType = Wallpaper.Model.LivelyInfo.Type;
-                var destPath = Wallpaper.Model.LivelyInfoFolderPath;
-                var thumbnailPath = Path.Combine(destPath, Path.GetRandomFileName() + ".jpg");
-                var previewPath = Path.Combine(destPath, Path.GetRandomFileName() + ".gif");
-                // Finalise the changes to disk.
-                UpdateWallpaperFiles(Wallpaper.Model,
-                    Title,
-                    Author,
-                    Description,
-                    Url,
-                    thumbnailPath,
-                    previewPath);
-
-                // Start capturing wallpaper preview in-memory.
-                var createPreviewTask = CreateThumbnailAndPreview(CaptureArea,
+                await CreateThumbnailAndPreview(CaptureArea,
                     CapturePosition,
                     thumbnailPath,
                     previewPath,
                     previewAnimationDelay,
                     previewSaveAnimationDelay,
                     previewTotalFrames,
-                    userSettings.Settings.GifCapture && Wallpaper.Category != WallpaperType.picture,
                     new Progress<int>(percent => CurrentProgress = percent - 1));
 
-                // Copy files to destination, ie Absolute path -> Relative path.
-                // If editing existing wallpaper, convertion also takes place.
-                // Important: Ensure project directory is confirmed by the user before this step,
-                // especially to avoid converting critical system/root paths like "C:\index.html".
-                var absoluteToRelativePathConvertionTask =
-                    wallpaperLibraryFactory.ConvertAbsoluteToRelativePathAsync(Wallpaper.Model.LivelyInfo, destPath);
-
-                await Task.WhenAll(createPreviewTask, absoluteToRelativePathConvertionTask);
+                committed = OnlineWallpaperReplacement.TryEdit(model, () => UpdateWallpaperFiles(model,
+                    Title, Author, Description, Url, thumbnailPath, previewPath));
+                if (committed)
+                {
+                    await wallpaperLibraryFactory.ConvertAbsoluteToRelativePathAsync(model.LivelyInfo, destPath);
+                    succeeded = true;
+                }
             }
-            finally 
+            catch (Exception ex)
             {
+                Logger.Error(ex, $"Could not save wallpaper preview for '{destPath}'.");
+            }
+            finally
+            {
+                if (!committed)
+                {
+                    TryDeleteCaptureFile(thumbnailPath);
+                    TryDeleteCaptureFile(previewPath);
+                }
                 IsProcessing = false;
             }
-            OnWindowCloseRequested?.Invoke(this, true);
+            OnWindowCloseRequested?.Invoke(this, succeeded);
         }
 
         [RelayCommand(CanExecute = nameof(CanCancel))]
@@ -129,7 +131,6 @@ namespace Lively.ViewModels
             int previewAnimationDelay,
             int previewSaveAnimationDelay,
             int previewTotalFrames,
-            bool isCreatePreview,
             IProgress<int>? progress)
         {
             // Thumbnail art
@@ -141,7 +142,7 @@ namespace Lively.ViewModels
                (int)area.Height);
 
             // Animated preview art
-            if (isCreatePreview)
+            if (previewFilePath != null)
             {
                 // Window is locked in position during capture, capture position does not need to be updated.
                 await CaptureScreen.CaptureGif(
@@ -166,25 +167,43 @@ namespace Lively.ViewModels
             string thumbnailPath,
             string previewPath)
         {
+            var metadata = new LivelyInfoModel(model.LivelyInfo)
+            {
+                AppVersion = model.LivelyInfo.AppVersion,
+                Title = title,
+                Author = author,
+                Desc = description,
+                Contact = url,
+                Thumbnail = model.LivelyInfo.IsAbsolutePath ? thumbnailPath : Path.GetFileName(thumbnailPath),
+                Preview = model.LivelyInfo.IsAbsolutePath ? previewPath : Path.GetFileName(previewPath)
+            };
+            var pendingManifest = Path.Combine(model.LivelyInfoFolderPath, Path.GetRandomFileName());
             try
             {
-                // Delete previous thumbnail/preview if any.
-                if (File.Exists(model.ThumbnailPath))
-                    File.Delete(model.ThumbnailPath);
-                if (File.Exists(model.PreviewClipPath))
-                    File.Delete(model.PreviewClipPath);
+                JsonStorage<LivelyInfoModel>.StoreData(pendingManifest, metadata);
+                OnlineWallpaperReplacement.MoveManifest(pendingManifest, Path.Combine(model.LivelyInfoFolderPath, OnlineWallpaperPackage.ManifestName));
             }
-            catch { /* Nothing to do */ }
+            finally
+            {
+                TryDeleteCaptureFile(pendingManifest);
+            }
 
-            // Update metadata.
-            model.LivelyInfo.Title = title;
-            model.LivelyInfo.Author = author;
-            model.LivelyInfo.Desc = description;
-            model.LivelyInfo.Contact = url;
-            model.LivelyInfo.Thumbnail = model.LivelyInfo.IsAbsolutePath ? thumbnailPath : Path.GetFileName(thumbnailPath);
-            model.LivelyInfo.Preview = model.LivelyInfo.IsAbsolutePath ? previewPath : Path.GetFileName(previewPath);
-            // Update metadata file.
-            JsonStorage<LivelyInfoModel>.StoreData(Path.Combine(model.LivelyInfoFolderPath, "LivelyInfo.json"), model.LivelyInfo);
+            model.LivelyInfo = metadata;
+            TryDeleteCaptureFile(model.ThumbnailPath);
+            TryDeleteCaptureFile(model.PreviewClipPath);
+        }
+
+        private static void TryDeleteCaptureFile(string path)
+        {
+            try
+            {
+                if (path != null)
+                    File.Delete(path);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+            {
+                Logger.Warn($"Could not delete wallpaper preview file '{path}': {ex.Message}");
+            }
         }
     }
 }

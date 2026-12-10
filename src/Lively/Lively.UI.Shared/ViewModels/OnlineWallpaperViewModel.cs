@@ -30,11 +30,8 @@ namespace Lively.UI.Shared.ViewModels
         private readonly IMainNavigator navigator;
         private readonly IResourceService resources;
         private readonly IDownloadService downloader;
-        private readonly IDialogService dialogService;
         private readonly LibraryViewModel libraryViewModel;
         private readonly IDesktopCoreClient desktopCore;
-        private readonly IUserSettingsClient userSettings;
-        private readonly IDisplayManagerClient displayManager;
         private readonly IDispatcherService dispatcher;
         private readonly HashSet<long> loadedIds = new();
         private readonly HashSet<(long Generation, long WallpaperId)> favoriteWrites = new();
@@ -59,8 +56,7 @@ namespace Lively.UI.Shared.ViewModels
 
         public OnlineWallpaperViewModel(WallpaperCatalogService catalogService, ClientAccountService accountService,
             ClientAccountViewModel accountViewModel, IMainNavigator navigator, IResourceService resources, IDownloadService downloader,
-            IDialogService dialogService, LibraryViewModel libraryViewModel, IDesktopCoreClient desktopCore,
-            IUserSettingsClient userSettings, IDisplayManagerClient displayManager, IDispatcherService dispatcher)
+            LibraryViewModel libraryViewModel, IDesktopCoreClient desktopCore, IDispatcherService dispatcher)
         {
             this.catalogService = catalogService;
             this.accountService = accountService;
@@ -68,11 +64,8 @@ namespace Lively.UI.Shared.ViewModels
             this.navigator = navigator;
             this.resources = resources;
             this.downloader = downloader;
-            this.dialogService = dialogService;
             this.libraryViewModel = libraryViewModel;
             this.desktopCore = desktopCore;
-            this.userSettings = userSettings;
-            this.displayManager = displayManager;
             this.dispatcher = dispatcher;
             StatusText = resources.GetString("OnlineWallpaperLoading");
             observedSessionGeneration = accountService.SessionGeneration;
@@ -80,7 +73,7 @@ namespace Lively.UI.Shared.ViewModels
             accountService.StateChanged += AccountService_StateChanged;
             accountService.FavoriteChanged += AccountService_FavoriteChanged;
             accountViewModel.PendingFavoriteCompleted += AccountViewModel_PendingFavoriteCompleted;
-            libraryViewModel.OnlineWallpaperDeleted += LibraryViewModel_OnlineWallpaperDeleted;
+            libraryViewModel.OnlineWallpaperChanged += LibraryViewModel_OnlineWallpaperChanged;
             desktopCore.WallpaperChanged += DesktopCore_WallpaperChanged;
             Wallpapers.CollectionChanged += (_, _) =>
             {
@@ -321,26 +314,24 @@ namespace Lively.UI.Shared.ViewModels
             if (item?.DownloadedWallpaper == null || item.IsUnavailable)
                 return;
 
-            DisplayMonitor monitor;
-            if (userSettings.Settings.RememberSelectedScreen)
-                monitor = userSettings.Settings.SelectedDisplay;
-            else
-                monitor = displayManager.DisplayMonitors.Count == 1 || userSettings.Settings.WallpaperArrangement != WallpaperArrangement.per
-                    ? displayManager.DisplayMonitors.FirstOrDefault(x => x.IsPrimary)
-                    : await dialogService.ShowDisplayChooseDialogAsync();
-            if (monitor == null)
-            {
-                item.DownloadStatusText = null;
-                ShowActionNotice(resources.GetString("OnlineWallpaperSetCancelled"), "Informational");
-                return;
-            }
-
             try
             {
-                await desktopCore.SetWallpaper(item.DownloadedWallpaper, monitor);
+                var result = await libraryViewModel.SetOnlineWallpaperAsync(item.DownloadedWallpaper);
                 SyncActiveWallpaperStatesIfChanged();
+                item.IsActiveWallpaper = desktopCore.Wallpapers.Any(x => x.MatchesWallpaper(item.DownloadedWallpaper));
                 item.DownloadStatusText = null;
-                ShowActionNotice(resources.GetString("OnlineWallpaperSetSucceeded"), "Success");
+                switch (result)
+                {
+                    case OnlineWallpaperSetResult.Succeeded:
+                        ShowActionNotice(resources.GetString("OnlineWallpaperSetSucceeded"), "Success");
+                        break;
+                    case OnlineWallpaperSetResult.Cancelled:
+                        ShowActionNotice(resources.GetString("OnlineWallpaperSetCancelled"), "Informational");
+                        break;
+                    case OnlineWallpaperSetResult.Failed:
+                        ShowActionNotice(resources.GetString("OnlineWallpaperSetFailed"), "Error");
+                        break;
+                }
             }
             catch (Exception ex)
             {
@@ -600,6 +591,7 @@ namespace Lively.UI.Shared.ViewModels
                     throw lastError ?? new InvalidDataException("The downloaded media could not be imported.");
 
                 item.SetDownloadedWallpaper(imported);
+                item.IsActiveWallpaper = desktopCore.Wallpapers.Any(x => x.MatchesWallpaper(imported));
                 SyncActiveWallpaperStates(Wallpapers, desktopCore);
                 item.IsDownloadSuccess = true;
                 item.DownloadingProgressText = null;
@@ -840,7 +832,7 @@ namespace Lively.UI.Shared.ViewModels
 
                 foreach (var item in items)
                 {
-                    if (downloaded.TryGetValue(item.Id, out var model) && !item.IsDownloading)
+                    if (downloaded.TryGetValue(item.Id, out var model) && !item.IsDownloading && libraryViewModel.LibraryItems.Contains(model))
                         item.SetDownloadedWallpaper(model);
                 }
                 SyncActiveWallpaperStates(items, desktopCore);
@@ -912,25 +904,26 @@ namespace Lively.UI.Shared.ViewModels
 
         private static void SyncActiveWallpaperStates(IEnumerable<OnlineWallpaperItem> items, IReadOnlyList<WallpaperData> wallpapers)
         {
-            var activePaths = new HashSet<string>(
-                wallpapers
-                    .Select(w => w?.LivelyInfoFolderPath)
-                    .Where(path => !string.IsNullOrWhiteSpace(path)),
-                StringComparer.OrdinalIgnoreCase);
-
             foreach (var item in items)
-            {
-                var path = item.DownloadedWallpaper?.LivelyInfoFolderPath;
-                item.IsActiveWallpaper = !string.IsNullOrWhiteSpace(path) && activePaths.Contains(path);
-            }
+                item.IsActiveWallpaper = wallpapers.Any(wallpaper => wallpaper.MatchesWallpaper(item.DownloadedWallpaper));
         }
 
-        private void LibraryViewModel_OnlineWallpaperDeleted(object sender, long remoteId)
+        private void LibraryViewModel_OnlineWallpaperChanged(object sender, (long RemoteId, LibraryModel Model) change)
         {
-            foreach (var item in Wallpapers)
+            dispatcher.TryEnqueue(() => UpdateDownloadedWallpaper(Wallpapers, change, desktopCore));
+        }
+
+        internal static void UpdateDownloadedWallpaper(IEnumerable<OnlineWallpaperItem> items,
+            (long RemoteId, LibraryModel Model) change, IDesktopCoreClient desktopCore)
+        {
+            var wallpapers = desktopCore.Wallpapers;
+            foreach (var item in items)
             {
-                if (item.Id == remoteId)
-                    item.SetDownloadedWallpaper(null);
+                if (item.Id != change.RemoteId || (change.Model != null && item.IsUnavailable))
+                    continue;
+
+                item.SetDownloadedWallpaper(change.Model);
+                item.IsActiveWallpaper = wallpapers.Any(wallpaper => wallpaper.MatchesWallpaper(change.Model));
             }
         }
 

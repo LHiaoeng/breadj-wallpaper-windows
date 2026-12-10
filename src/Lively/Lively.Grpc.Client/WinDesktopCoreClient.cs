@@ -23,8 +23,8 @@ namespace Lively.Grpc.Client
         public event EventHandler WallpaperChanged;
         public event EventHandler<Exception> WallpaperError;
 
-        private readonly List<WallpaperData> wallpapers = new List<WallpaperData>(2);
-        public ReadOnlyCollection<WallpaperData> Wallpapers => wallpapers.AsReadOnly();
+        private volatile ReadOnlyCollection<WallpaperData> wallpapers = Array.AsReadOnly(Array.Empty<WallpaperData>());
+        public ReadOnlyCollection<WallpaperData> Wallpapers => wallpapers;
         public string BaseDirectory { get; private set; }
         public Version AssemblyVersion { get; private set; }
         public bool IsCoreInitialized { get; private set; }
@@ -41,7 +41,7 @@ namespace Lively.Grpc.Client
 
             Task.Run(async () =>
             {
-                wallpapers.AddRange(await GetWallpapers().ConfigureAwait(false));
+                await RefreshWallpapersAsync().ConfigureAwait(false);
                 var status = (await GetCoreStats().ConfigureAwait(false));
                 BaseDirectory = status.BaseDirectory;
                 AssemblyVersion = new Version(status.AssemblyVersion);
@@ -80,9 +80,9 @@ namespace Lively.Grpc.Client
         public async Task<bool> SetWallpaperAndVerifyAsync(LibraryModel item, DisplayMonitor display, IReadOnlyCollection<string> expectedDisplayIds)
         {
             await SetWallpaper(item, display);
-            var wallpapers = await GetWallpapers();
+            var wallpapers = await RefreshWallpapersAsync();
             return expectedDisplayIds != null && expectedDisplayIds.Count > 0 && expectedDisplayIds.All(displayId => wallpapers.Any(x =>
-                string.Equals(x.LivelyInfoFolderPath, item.LivelyInfoFolderPath, StringComparison.OrdinalIgnoreCase) &&
+                x.MatchesWallpaper(item) &&
                 string.Equals(x.Display.DeviceId, displayId, StringComparison.OrdinalIgnoreCase)));
         }
 
@@ -140,6 +140,7 @@ namespace Lively.Grpc.Client
                 wallpapers.Add(new WallpaperData()
                 {
                     LivelyInfoFolderPath = item.LivelyInfoPath,
+                    FilePath = item.FilePath,
                     LivelyPropertyCopyPath = item.PropertyCopyPath,
                     PreviewPath = item.PreviewPath,
                     ThumbnailPath = item.ThumbnailPath,
@@ -239,24 +240,28 @@ namespace Lively.Grpc.Client
                 using var call = client.SubscribeWallpaperChanged(new Empty());
                 while (await call.ResponseStream.MoveNext(token))
                 {
-                    await wallpaperChangedLock.WaitAsync();
-                    try
-                    {
-                        var response = call.ResponseStream.Current;
-
-                        wallpapers.Clear();
-                        wallpapers.AddRange(await GetWallpapers());
-                        WallpaperChanged?.Invoke(this, EventArgs.Empty);
-                    }
-                    finally
-                    {
-                        wallpaperChangedLock.Release();
-                    }
+                    await RefreshWallpapersAsync();
+                    WallpaperChanged?.Invoke(this, EventArgs.Empty);
                 }
             }
             catch (Exception e)
             {
                 Console.WriteLine(e.ToString());
+            }
+        }
+
+        private async Task<ReadOnlyCollection<WallpaperData>> RefreshWallpapersAsync()
+        {
+            await wallpaperChangedLock.WaitAsync();
+            try
+            {
+                var snapshot = (await GetWallpapers()).AsReadOnly();
+                wallpapers = snapshot;
+                return snapshot;
+            }
+            finally
+            {
+                wallpaperChangedLock.Release();
             }
         }
 

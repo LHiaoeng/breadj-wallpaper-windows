@@ -15,10 +15,7 @@ namespace Lively.Common.Factories
     {
         public LivelyInfoModel GetMetadata(string folderPath)
         {
-            if (!File.Exists(Path.Combine(folderPath, "LivelyInfo.json")))
-                throw new FileNotFoundException("LivelyInfo.json not found");
-
-            return JsonStorage<LivelyInfoModel>.LoadData(Path.Combine(folderPath, "LivelyInfo.json")) ?? throw new FileNotFoundException("Corrupted wallpaper metadata");
+            return OnlineWallpaperPackage.ReadManifest(folderPath) ?? throw new FileNotFoundException("Corrupted wallpaper metadata");
         }
 
         public LibraryModel CreateFromDirectory(string folderPath)

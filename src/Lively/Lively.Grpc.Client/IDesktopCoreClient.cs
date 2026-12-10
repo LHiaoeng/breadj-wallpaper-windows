@@ -1,5 +1,6 @@
 ﻿using Lively.Models;
 using Lively.Models.Enums;
+using Lively.Common.Helpers.Files;
 using Lively.Models.Message;
 using System;
 using System.Collections.Generic;
@@ -38,11 +39,23 @@ namespace Lively.Grpc.Client
     public class WallpaperData
     {
         public string LivelyInfoFolderPath { get; set; }
+        public string FilePath { get; set; }
         public string LivelyPropertyCopyPath { get; set; }
         public string ThumbnailPath { get; set; }
         public string PreviewPath { get; set; }
         public DisplayMonitor Display { get; set; }
         public WallpaperType Category { get; set; }
+
+        public bool MatchesWallpaper(LibraryModel model)
+        {
+            if (model == null || string.IsNullOrWhiteSpace(model.FilePath) || string.IsNullOrWhiteSpace(LivelyInfoFolderPath) ||
+                !string.Equals(LivelyInfoFolderPath, model.LivelyInfoFolderPath, StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            return string.IsNullOrEmpty(FilePath)
+                ? OnlineWallpaperPackage.GetVersionNameFromMedia(model.LivelyInfo?.FileName) == null
+                : string.Equals(FilePath, model.FilePath, StringComparison.OrdinalIgnoreCase);
+        }
     }
 
     public class WallpaperUpdatedData

@@ -44,7 +44,7 @@ namespace Lively.UI.Shared.ViewModels
     {
         public bool IsWorking => downloading.Count != 0;
         public EventHandler<string> WallpaperDeleted;
-        public event EventHandler<long> OnlineWallpaperDeleted;
+        public event EventHandler<(long RemoteId, LibraryModel Model)> OnlineWallpaperChanged;
         public event EventHandler<string> WallpaperDownloadFailed;
         public event EventHandler<string> WallpaperDownloadCompleted;
         public event EventHandler<(string, float, float, float)> WallpaperDownloadProgress;
@@ -142,7 +142,7 @@ namespace Lively.UI.Shared.ViewModels
                 {
                     var versioned = OnlineWallpaperPackage.GetVersionNameFromMedia(value.LivelyInfo.FileName) != null;
                     var wallpapers = desktopCore.Wallpapers.Where(x => x.LivelyInfoFolderPath.Equals(value.LivelyInfoFolderPath, StringComparison.OrdinalIgnoreCase) &&
-                        (!versioned || string.Equals(x.ThumbnailPath, value.ThumbnailPath, StringComparison.OrdinalIgnoreCase)));
+                        (!versioned || x.MatchesWallpaper(value)));
                     if (wallpapers.Any())
                     {
                         switch (userSettings.Settings.WallpaperArrangement)
@@ -208,7 +208,7 @@ namespace Lively.UI.Shared.ViewModels
                 return OnlineWallpaperSetResult.Failed;
 
             if (userSettings.Settings.RememberSelectedScreen)
-                SetProperty(ref _selectedItem, model);
+                SetProperty(ref _selectedItem, model, nameof(SelectedItem));
             return OnlineWallpaperSetResult.Succeeded;
         }
 
@@ -284,15 +284,17 @@ namespace Lively.UI.Shared.ViewModels
         /// </summary>
         public void UpdateSelectedWallpaper()
         {
-            if (userSettings.Settings.WallpaperArrangement == WallpaperArrangement.span && desktopCore.Wallpapers.Count > 0)
-            {
-                SelectedItem = LibraryItems.FirstOrDefault(x => x.IsReadyToSet && desktopCore.Wallpapers[0].LivelyInfoFolderPath.Equals(x.LivelyInfoFolderPath, StringComparison.OrdinalIgnoreCase));
-            }
-            else
-            {
-                var wallpaper = desktopCore.Wallpapers.FirstOrDefault(x => userSettings.Settings.SelectedDisplay.Equals(x.Display));
-                SelectedItem = LibraryItems.FirstOrDefault(x => x.IsReadyToSet && x.LivelyInfoFolderPath.Equals(wallpaper?.LivelyInfoFolderPath, StringComparison.OrdinalIgnoreCase));
-            }
+            if (!userSettings.Settings.RememberSelectedScreen)
+                return;
+
+            var wallpapers = desktopCore.Wallpapers;
+            var wallpaper = userSettings.Settings.WallpaperArrangement == WallpaperArrangement.span
+                ? wallpapers.FirstOrDefault()
+                : wallpapers.FirstOrDefault(x => userSettings.Settings.SelectedDisplay.Equals(x.Display));
+            var selected = LibraryItems.FirstOrDefault(x => x.IsReadyToSet &&
+                string.Equals(x.LivelyInfoFolderPath, wallpaper?.LivelyInfoFolderPath, StringComparison.OrdinalIgnoreCase) &&
+                (OnlineWallpaperPackage.GetVersionNameFromMedia(x.LivelyInfo.FileName) == null || wallpaper?.MatchesWallpaper(x) == true));
+            SetProperty(ref _selectedItem, selected, nameof(SelectedItem));
         }
 
         #region public methods
@@ -305,6 +307,7 @@ namespace Lively.UI.Shared.ViewModels
         /// <returns></returns>
         public async Task WallpaperDelete(LibraryModel obj, bool unsubscribe = true)
         {
+            await semaphoreSlimInstallLock.WaitAsync();
             try
             {
                 if (obj.IsDownloading && unsubscribe)
@@ -316,8 +319,14 @@ namespace Lively.UI.Shared.ViewModels
                 //close if running.
                 await desktopCore.CloseWallpaper(obj);
                 var onlineAssociation = ReadOnlineWallpaperAssociation(obj.LivelyInfoFolderPath);
-                //delete wp folder.      
-                var success = await FileUtil.TryDeleteDirectoryAsync(obj.LivelyInfoFolderPath, 1000, 4000);
+                var isOnline = onlineAssociation?.SourceId == WallpaperCatalogService.SourceId && onlineAssociation.RemoteId > 0;
+                if (isOnline)
+                    obj = LibraryItems.FirstOrDefault(x => string.Equals(x.LivelyInfoFolderPath, obj.LivelyInfoFolderPath,
+                        StringComparison.OrdinalIgnoreCase)) ?? obj;
+
+                var success = isOnline
+                    ? await TryRemoveOnlineWallpaperAsync(obj.LivelyInfoFolderPath)
+                    : await FileUtil.TryDeleteDirectoryAsync(obj.LivelyInfoFolderPath, 1000, 4000);
 
                 if (success)
                 {
@@ -327,8 +336,8 @@ namespace Lively.UI.Shared.ViewModels
                     }
                     //remove from library.
                     LibraryItems.Remove(obj);
-                    if (onlineAssociation?.SourceId == WallpaperCatalogService.SourceId && onlineAssociation.RemoteId > 0)
-                        OnlineWallpaperDeleted?.Invoke(this, onlineAssociation.RemoteId);
+                    if (isOnline)
+                        OnlineWallpaperChanged?.Invoke(this, (onlineAssociation.RemoteId, null));
                     WallpaperDeleted?.Invoke(this, obj.LivelyInfo.Id);
                     try
                     {
@@ -356,6 +365,7 @@ namespace Lively.UI.Shared.ViewModels
             }
             finally
             {
+                semaphoreSlimInstallLock.Release();
                 if (unsubscribe && !string.IsNullOrEmpty(obj.LivelyInfo.Id) && galleryClient.IsLoggedIn)
                 {
                     try
@@ -368,6 +378,40 @@ namespace Lively.UI.Shared.ViewModels
                     }
                 }
             }
+        }
+
+        private async Task<bool> TryRemoveOnlineWallpaperAsync(string folder)
+        {
+            // A retained version can still have a media handle open. Move the whole item out before deleting any files.
+            var stagingRoot = Path.Combine(userSettings.Settings.WallpaperDir,
+                Constants.CommonPartialPaths.WallpaperInstallTempDir, OnlineWallpaperPackage.StagingDirectoryName);
+            var retiredFolder = Path.Combine(stagingRoot, Guid.NewGuid().ToString("N"));
+            foreach (var delay in new[] { 1000, 4000 })
+            {
+                await Task.Delay(delay);
+                if (!Directory.Exists(folder))
+                    return true;
+
+                try
+                {
+                    Directory.CreateDirectory(stagingRoot);
+                    Directory.Move(folder, retiredFolder);
+                    _ = DeleteRetiredOnlineWallpaperAsync(retiredFolder);
+                    return true;
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    Logger.Warn($"Could not remove public wallpaper '{folder}': {ex.Message}");
+                }
+            }
+            Logger.Warn($"Public wallpaper removal retries exhausted for '{folder}'. The library item was retained.");
+            return false;
+        }
+
+        private static async Task DeleteRetiredOnlineWallpaperAsync(string folder)
+        {
+            if (!await FileUtil.TryDeleteDirectoryAsync(folder, 0, 4000))
+                Logger.Warn($"Could not delete retired public wallpaper '{folder}' after retrying.");
         }
 
         public async Task WallpaperExport(LibraryModel libraryItem, string saveFile)
@@ -961,9 +1005,10 @@ namespace Lively.UI.Shared.ViewModels
                 var existingModel = LibraryItems.FirstOrDefault(x => string.Equals(x.LivelyInfoFolderPath, targetDirectory, StringComparison.OrdinalIgnoreCase));
 
                 var temporaryRoot = Path.Combine(userSettings.Settings.WallpaperDir,
-                    Constants.CommonPartialPaths.WallpaperInstallTempDir, "online-wallpaper-staging");
+                    Constants.CommonPartialPaths.WallpaperInstallTempDir, OnlineWallpaperPackage.StagingDirectoryName);
                 Directory.CreateDirectory(temporaryRoot);
                 stagingDirectory = Path.Combine(temporaryRoot, Guid.NewGuid().ToString("N"));
+                using var stagingLease = OnlineWallpaperPackage.AcquireStagingLease(stagingDirectory);
                 var version = OnlineWallpaperPackage.GetVersionName(stagingDirectory);
                 var payloadDirectory = Path.Combine(stagingDirectory, version);
 
@@ -1008,7 +1053,7 @@ namespace Lively.UI.Shared.ViewModels
 
                 cancellationToken.ThrowIfCancellationRequested();
                 var backupDirectory = Path.Combine(userSettings.Settings.WallpaperDir,
-                    Constants.CommonPartialPaths.WallpaperInstallTempDir, OnlineWallpaperBackupDirectory, Path.GetRandomFileName());
+                    Constants.CommonPartialPaths.WallpaperInstallTempDir, OnlineWallpaperPackage.BackupDirectoryName, Path.GetRandomFileName());
                 try
                 {
                     cancellationToken.ThrowIfCancellationRequested();
@@ -1041,6 +1086,8 @@ namespace Lively.UI.Shared.ViewModels
                 if (existingModel != null)
                     LibraryItems.Remove(existingModel);
 
+                UpdateSelectedWallpaper();
+                OnlineWallpaperChanged?.Invoke(this, (remoteId, importedModel));
                 return importedModel;
             }
             finally
@@ -1060,7 +1107,6 @@ namespace Lively.UI.Shared.ViewModels
             }
         }
 
-        private const string OnlineWallpaperBackupDirectory = "online-wallpaper-backup";
 
         private string GetOnlineWallpaperFolder(long remoteId)
         {
@@ -1078,7 +1124,7 @@ namespace Lively.UI.Shared.ViewModels
         private void RecoverOnlineWallpaperBackups(string wallpaperDir, IWallpaperLibraryFactory factory)
         {
             var backupRoot = Path.Combine(wallpaperDir, Constants.CommonPartialPaths.WallpaperInstallTempDir,
-                OnlineWallpaperBackupDirectory);
+                OnlineWallpaperPackage.BackupDirectoryName);
             if (!Directory.Exists(backupRoot))
                 return;
 
@@ -1184,8 +1230,20 @@ namespace Lively.UI.Shared.ViewModels
             try
             {
                 var manifestPath = Path.Combine(folder, OnlineWallpaperPackage.ManifestName);
-                var version = File.Exists(manifestPath) ? OnlineWallpaperPackage.GetVersionNameFromMedia(
-                    JsonStorage<LivelyInfoModel>.LoadData(manifestPath).FileName) : null;
+                string version = null;
+                if (File.Exists(manifestPath))
+                {
+                    try
+                    {
+                        version = OnlineWallpaperPackage.GetVersionNameFromMedia(
+                            OnlineWallpaperPackage.ReadManifest(folder)?.FileName);
+                    }
+                    catch (Exception ex) when ((ex is Newtonsoft.Json.JsonException or ArgumentNullException) &&
+                        File.Exists(Path.Combine(folder, OnlineWallpaperPackage.AssociationName)))
+                    {
+                        // Legacy source metadata survives a damaged wallpaper manifest.
+                    }
+                }
                 var path = Path.Combine(version == null ? folder : Path.Combine(folder, version), OnlineWallpaperPackage.AssociationName);
                 return File.Exists(path) ? Newtonsoft.Json.JsonConvert.DeserializeObject<OnlineWallpaperAssociation>(File.ReadAllText(path)) : null;
             }

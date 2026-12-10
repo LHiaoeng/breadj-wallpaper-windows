@@ -2,7 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Lively.Common.Services;
 using Lively.Grpc.Client;
-using Lively.Models.Enums;
+using Lively.Models;
 using Lively.Models.OnlineWallpaper;
 using Lively.UI.Shared.Services;
 using System;
@@ -60,7 +60,7 @@ namespace Lively.UI.Shared.ViewModels
             this.onlineWallpaperViewModel = onlineWallpaperViewModel;
             this.desktopCore = desktopCore;
             this.dispatcher = dispatcher;
-            libraryViewModel.OnlineWallpaperDeleted += LibraryViewModel_OnlineWallpaperDeleted;
+            libraryViewModel.OnlineWallpaperChanged += LibraryViewModel_OnlineWallpaperChanged;
             Favorites.CollectionChanged += Favorites_CollectionChanged;
             StatusText = resources.GetString("FavoritesLoading");
             observedSessionGeneration = accountService.SessionGeneration;
@@ -76,13 +76,9 @@ namespace Lively.UI.Shared.ViewModels
         [ObservableProperty]
         private string searchText = string.Empty;
 
-        private void LibraryViewModel_OnlineWallpaperDeleted(object sender, long remoteId)
+        private void LibraryViewModel_OnlineWallpaperChanged(object sender, (long RemoteId, LibraryModel Model) change)
         {
-            foreach (var item in Favorites)
-            {
-                if (item.Id == remoteId)
-                    item.SetDownloadedWallpaper(null);
-            }
+            dispatcher.TryEnqueue(() => OnlineWallpaperViewModel.UpdateDownloadedWallpaper(Favorites, change, desktopCore));
         }
 
         [ObservableProperty]
@@ -647,7 +643,7 @@ namespace Lively.UI.Shared.ViewModels
 
                 foreach (var item in items)
                 {
-                    if (downloaded.TryGetValue(item.Id, out var model) && !item.IsDownloading)
+                    if (downloaded.TryGetValue(item.Id, out var model) && !item.IsDownloading && libraryViewModel.LibraryItems.Contains(model))
                         item.SetDownloadedWallpaper(model);
                 }
                 OnlineWallpaperViewModel.SyncActiveWallpaperStates(items, desktopCore);

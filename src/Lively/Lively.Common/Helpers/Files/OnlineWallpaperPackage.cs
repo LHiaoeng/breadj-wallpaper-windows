@@ -1,5 +1,7 @@
 using Lively.Common.Helpers.Shell;
+using Lively.Models;
 using Lively.Models.Enums;
+using Newtonsoft.Json;
 using System;
 using System.IO;
 
@@ -9,7 +11,24 @@ namespace Lively.Common.Helpers.Files
     {
         public const string ManifestName = "LivelyInfo.json";
         public const string AssociationName = "OnlineWallpaperSource.json";
+        public const string StagingDirectoryName = "online-wallpaper-staging";
+        public const string BackupDirectoryName = "online-wallpaper-backup";
         private const string VersionPrefix = "online-version-";
+
+        public static LivelyInfoModel ReadManifest(string directory)
+        {
+            using var stream = File.Open(Path.Combine(directory, ManifestName), FileMode.Open, FileAccess.Read,
+                FileShare.ReadWrite | FileShare.Delete);
+            using var reader = new JsonTextReader(new StreamReader(stream));
+            return new JsonSerializer { CheckAdditionalContent = true }.Deserialize<LivelyInfoModel>(reader);
+        }
+
+        public static FileStream AcquireStagingLease(string directory)
+        {
+            // Keep the lease beside the package so publishing can still move the directory.
+            return new FileStream(directory + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None,
+                1, FileOptions.DeleteOnClose);
+        }
 
         public static string GetVersionName(string stagingDirectory)
         {
