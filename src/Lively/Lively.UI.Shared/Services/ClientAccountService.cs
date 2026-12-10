@@ -42,6 +42,7 @@ namespace Lively.UI.Shared.Services
         private readonly HttpClient httpClient;
         private readonly Uri apiBaseAddress;
         private readonly string credentialsPath;
+        private readonly Func<ClientAccountAuthIntent, string, string, CancellationToken, Task<(string Code, Uri CallbackUri)>> authorizeInBrowser;
         private readonly SemaphoreSlim operationGate = new SemaphoreSlim(1, 1);
         private readonly SemaphoreSlim refreshGate = new SemaphoreSlim(1, 1);
         private readonly SemaphoreSlim restoreGate = new SemaphoreSlim(1, 1);
@@ -59,11 +60,13 @@ namespace Lively.UI.Shared.Services
         {
         }
 
-        internal ClientAccountService(IHttpClientFactory httpClientFactory, ClientApiEnvironment apiEnvironment, string dataDirectory)
+        internal ClientAccountService(IHttpClientFactory httpClientFactory, ClientApiEnvironment apiEnvironment, string dataDirectory,
+            Func<ClientAccountAuthIntent, string, string, CancellationToken, Task<(string Code, Uri CallbackUri)>> authorizeInBrowser = null)
         {
             httpClient = httpClientFactory.CreateClient("ClientAccount");
             httpClient.Timeout = TimeSpan.FromSeconds(15);
             apiBaseAddress = apiEnvironment.BaseAddress;
+            this.authorizeInBrowser = authorizeInBrowser ?? AuthorizeInBrowserAsync;
             var environmentHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(apiBaseAddress.AbsoluteUri)));
             credentialsPath = Path.Combine(dataDirectory, "ClientAccountTokens." + environmentHash + ".dat");
             LoadCredentials();
@@ -106,12 +109,7 @@ namespace Lively.UI.Shared.Services
                 var verifier = RandomUrlToken(32);
                 var state = RandomUrlToken(32);
                 var challenge = Base64Url(SHA256.HashData(Encoding.ASCII.GetBytes(verifier)));
-                using var callback = LoopbackCallback.Start();
-                var callbackUri = callback.CallbackUri;
-                var authorizeUri = BuildAuthorizeUri(callbackUri, state, challenge, intent);
-                Process.Start(new ProcessStartInfo(authorizeUri.AbsoluteUri) { UseShellExecute = true });
-
-                var code = await callback.WaitForCodeAsync(state, cancellationToken);
+                var (code, callbackUri) = await authorizeInBrowser(intent, state, challenge, cancellationToken);
                 var tokens = await ExchangeCodeAsync(code, verifier, callbackUri, cancellationToken);
                 if (!SetTokens(tokens, signInVersion))
                 {
@@ -324,6 +322,16 @@ namespace Lively.UI.Shared.Services
             {
                 favoriteWriteGate.Release();
             }
+        }
+
+        private async Task<(string Code, Uri CallbackUri)> AuthorizeInBrowserAsync(ClientAccountAuthIntent intent,
+            string state, string challenge, CancellationToken cancellationToken)
+        {
+            using var callback = LoopbackCallback.Start();
+            var callbackUri = callback.CallbackUri;
+            var authorizeUri = BuildAuthorizeUri(callbackUri, state, challenge, intent);
+            Process.Start(new ProcessStartInfo(authorizeUri.AbsoluteUri) { UseShellExecute = true });
+            return (await callback.WaitForCodeAsync(state, cancellationToken), callbackUri);
         }
 
         private Uri BuildAuthorizeUri(Uri callbackUri, string state, string challenge, ClientAccountAuthIntent intent)

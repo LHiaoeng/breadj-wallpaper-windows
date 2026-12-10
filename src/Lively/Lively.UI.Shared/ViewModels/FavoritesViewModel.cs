@@ -28,6 +28,7 @@ namespace Lively.UI.Shared.ViewModels
         private readonly OnlineWallpaperViewModel onlineWallpaperViewModel;
         private readonly IDesktopCoreClient desktopCore;
         private readonly IDispatcherService dispatcher;
+        private readonly TimeProvider timeProvider;
         private readonly HashSet<long> loadedIds = new();
         private readonly HashSet<long> removalsInFlight = new();
         private CancellationTokenSource request;
@@ -51,6 +52,15 @@ namespace Lively.UI.Shared.ViewModels
         public FavoritesViewModel(ClientAccountService accountService, IMainNavigator navigator,
             IResourceService resources, IDialogService dialogService, LibraryViewModel libraryViewModel,
             OnlineWallpaperViewModel onlineWallpaperViewModel, IDesktopCoreClient desktopCore, IDispatcherService dispatcher)
+            : this(accountService, navigator, resources, dialogService, libraryViewModel, onlineWallpaperViewModel,
+                desktopCore, dispatcher, TimeProvider.System)
+        {
+        }
+
+        internal FavoritesViewModel(ClientAccountService accountService, IMainNavigator navigator,
+            IResourceService resources, IDialogService dialogService, LibraryViewModel libraryViewModel,
+            OnlineWallpaperViewModel onlineWallpaperViewModel, IDesktopCoreClient desktopCore, IDispatcherService dispatcher,
+            TimeProvider timeProvider)
         {
             this.accountService = accountService;
             this.navigator = navigator;
@@ -60,6 +70,7 @@ namespace Lively.UI.Shared.ViewModels
             this.onlineWallpaperViewModel = onlineWallpaperViewModel;
             this.desktopCore = desktopCore;
             this.dispatcher = dispatcher;
+            this.timeProvider = timeProvider;
             libraryViewModel.OnlineWallpaperChanged += LibraryViewModel_OnlineWallpaperChanged;
             Favorites.CollectionChanged += Favorites_CollectionChanged;
             StatusText = resources.GetString("FavoritesLoading");
@@ -661,7 +672,7 @@ namespace Lively.UI.Shared.ViewModels
         {
             try
             {
-                await Task.Delay(UndoDelay, cancellation.Token);
+                await Task.Delay(UndoDelay, timeProvider, cancellation.Token);
                 if (pendingRemoval == item)
                     await CommitFavoriteRemovalAsync(item, index, generation);
             }
@@ -771,7 +782,10 @@ namespace Lively.UI.Shared.ViewModels
             StatusText = accountService.IsSignedIn ? resources.GetString("FavoritesLoading") :
                 resources.GetString("FavoritesSignInRequired");
             if (isPageActive && accountService.IsSignedIn)
-                _ = LoadInitialAsync();
+            {
+                loaded = true;
+                _ = RefreshFromBackgroundAsync();
+            }
         }
 
         private void CancelPendingRemoval()

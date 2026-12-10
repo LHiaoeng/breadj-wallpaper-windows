@@ -8,10 +8,12 @@ using Lively.UI.WinUI.Views;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Navigation;
 using System;
 using System.ComponentModel;
 using System.Threading.Tasks;
+using Windows.System;
 
 namespace Lively.UI.WinUI.Views.Pages
 {
@@ -34,6 +36,9 @@ namespace Lively.UI.WinUI.Views.Pages
             resources = App.Services.GetRequiredService<IResourceService>();
             FilterBar.InitializeFilters(resources, viewModel.SearchText);
             DataContext = viewModel;
+            WallpaperGrid.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler(WallpaperGrid_BrowseWithPointer), true);
+            WallpaperGrid.AddHandler(UIElement.PointerWheelChangedEvent, new PointerEventHandler(WallpaperGrid_BrowseWithPointer), true);
+            WallpaperGrid.AddHandler(UIElement.KeyDownEvent, new KeyEventHandler(WallpaperGrid_KeyDown), true);
             viewModel.PropertyChanged += ViewModel_PropertyChanged;
             actionNoticeTimer.Tick += ActionNoticeTimer_Tick;
             Loaded += OnlineWallpaperView_Loaded;
@@ -241,6 +246,18 @@ namespace Lively.UI.WinUI.Views.Pages
         {
             OnlineWallpaperLayoutHelper.UpdateAdaptiveGridItemSize(WallpaperGrid);
             QueueViewportFillCheck();
+        }
+
+        private void WallpaperGrid_BrowseWithPointer(object sender, PointerRoutedEventArgs e)
+        {
+            _ = viewModel.ConfirmBrowsingActivityAsync();
+        }
+
+        private void WallpaperGrid_KeyDown(object sender, KeyRoutedEventArgs e)
+        {
+            if (e.Key is VirtualKey.Up or VirtualKey.Down or VirtualKey.Left or VirtualKey.Right or
+                VirtualKey.PageUp or VirtualKey.PageDown or VirtualKey.Home or VirtualKey.End)
+                _ = viewModel.ConfirmBrowsingActivityAsync();
         }
 
         private void WallpaperScrollViewer_ViewChanged(object sender, ScrollViewerViewChangedEventArgs e)

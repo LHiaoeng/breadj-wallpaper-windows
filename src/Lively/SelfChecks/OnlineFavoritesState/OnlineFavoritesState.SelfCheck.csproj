@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0-windows10.0.22621.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- The console does not use WinRT marshalling for observable properties. -->
+    <NoWarn>$(NoWarn);MVVMTK0045</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Lively.UI.Shared/Services/ClientAccountService.cs" Link="ClientAccountService.cs" />
+    <Compile Include="../../Lively.UI.Shared/ViewModels/ClientAccountViewModel.cs" Link="ClientAccountViewModel.cs" />
+    <Compile Include="../../Lively.UI.Shared/ViewModels/FavoritesViewModel.cs" Link="FavoritesViewModel.cs" />
+    <Compile Include="../../Lively.UI.Shared/ViewModels/OnlineWallpaperViewModel.cs" Link="OnlineWallpaperViewModel.cs" />
+    <Compile Include="../../Lively.UI.Shared/ViewModels/OnlineWallpaperItem.cs" Link="OnlineWallpaperItem.cs" />
+    <Compile Include="../../Lively.UI.Shared/ViewModels/LibraryViewModel.cs" Link="LibraryViewModel.cs" />
+    <PackageReference Include="CommunityToolkit.WinUI.Collections" Version="8.2.250402" />
+    <!-- The real library view model uses AdvancedCollectionView, but this executable has no XAML or package resources. -->
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.7.250606001" ExcludeAssets="build;buildTransitive" />
+    <PackageReference Include="NLog" Version="6.0.3" />
+    <ProjectReference Include="../../Lively.Common.Services/Lively.Common.Services.csproj" />
+    <ProjectReference Include="../../Lively.Gallery.Client/Lively.Gallery.Client.csproj" />
+    <ProjectReference Include="../../Lively.Grpc.Client/Lively.Grpc.Client.csproj" />
+  </ItemGroup>
+</Project>

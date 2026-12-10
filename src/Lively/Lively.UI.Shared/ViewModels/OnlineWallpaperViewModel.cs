@@ -47,7 +47,9 @@ namespace Lively.UI.Shared.ViewModels
         private CancellationTokenSource favoriteStatusRequest;
         private WallpaperData[] syncedDesktopWallpapers;
         private static readonly TimeSpan FavoriteStatusRefreshInterval = TimeSpan.FromMinutes(1);
+        private const int BrowsingActivityIntervalMs = 5000;
         private long lastFavoriteCheck;
+        private long lastBrowsingActivity;
         private long observedSessionGeneration;
         private string observedUsername;
         private bool isPageActive;
@@ -290,8 +292,19 @@ namespace Lively.UI.Shared.ViewModels
         {
             if (!isPageActive || !CanLoadMore)
                 return;
-            _ = accountService.ConfirmActiveUseAsync(CancellationToken.None);
             await LoadPageAsync(false);
+        }
+
+        public Task ConfirmBrowsingActivityAsync()
+        {
+            var now = Environment.TickCount64;
+            var generation = accountService.SessionGeneration;
+            if (!isPageActive || !accountService.IsSignedIn ||
+                (lastBrowsingActivity != 0 && now - lastBrowsingActivity < BrowsingActivityIntervalMs))
+                return Task.CompletedTask;
+
+            lastBrowsingActivity = now;
+            return accountService.ConfirmActiveUseAsync(CancellationToken.None, generation);
         }
 
         public async Task RetryLoadingAsync()
@@ -870,6 +883,7 @@ namespace Lively.UI.Shared.ViewModels
             observedUsername = username;
             favoriteStatusRequest?.Cancel();
             lastFavoriteCheck = 0;
+            lastBrowsingActivity = 0;
             pendingFavoriteRemovals.Clear();
             uncheckedFavorites.Clear();
             if (accountService.IsSignedIn)
