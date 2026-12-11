@@ -8,7 +8,7 @@ Blocked by: 13, 14, 15, 17
 
 Status: claimed
 
-当前发布门槛：NO-GO。[#14 下载与本地使用](14-implement-download-import-apply-update.md#answer)及 [#15 收藏和账号浮层](15-implement-account-favorites.md#answer)的本地验收均已关闭。Release 实包、旧 Gallery 回归、正式签名、干净 Windows 安装和覆盖升级、生产远端及用户核验仍待完成。双屏仍为 #16 唯一设备例外。
+当前发布门槛：NO-GO。[#14 下载与本地使用](14-implement-download-import-apply-update.md#answer)及 [#15 收藏和账号浮层](15-implement-account-favorites.md#answer)的本地验收均已关闭。Release staging 已核对生产基址隔离及顶栏旧 Gallery 入口。安装包、正式签名、干净 Windows 安装和覆盖升级、生产远端及用户核验仍待完成。双屏仍为 #16 唯一设备例外。
 
 按首版执行规格 v2.0 和已确认决策实施。三个项目使用已有 codex/client-wallpaper-v1，不新增 Git 分支；优先复用本地与对应版本上游能力，不扩大功能。
 
@@ -32,7 +32,14 @@ Status: claimed
 - 2026-11-04 当前分支复核：#17 已 `resolved`，但 Release 实包与旧 Gallery 检查仍待本票；#19 已 `claimed` 且管理前端强初始密码未实现。#13 后端主动改密修复晚于旧验收，Windows 断网/恢复联网与新版改密仍须复验；#09/#14/#15 的当前 UI/媒体/收藏缺项也未消除。#18 只准备分发能力，不能绕过本票 NO-GO。最终实施按 [总规格工作流](../spec.md#实施工作流) 记录三端当前版本。
 - 2026-12-11 状态同步（基线 Windows `8bc8b973`、后端 `3950775`、管理前端 `c33edbf`、Web `fd3b836`）：
   - 已核销此前阻塞项：#13（M0 本地安全验收，含跨仓库独立强初始密码）、#09（公开目录与真实媒体预览）、#19（UI 重构与 880 DIP 筛选栏断点复验，保留 `200% × 2560 DIP` 与实体触屏两项硬件豁免）、以及 #18/#23 本地分发能力与门禁均已 `resolved`；#21/#22 已完成四端本地实现。
-  - 后续已补齐 #14 与 #15 的本地证据。当前剩余发布阻塞项为 #17 Release 实包目标与旧 Gallery 回归、#18/#23 正式签名与干净 Windows 安装和覆盖升级验收，以及生产远端和用户亲自核验正式关键链路。未实测清单项保持未勾选，本票维持 `claimed` / NO-GO。
+  - 后续已补齐 #14 与 #15 的本地证据。待验发布项见下方 Release staging 记录及本票清单。
+
+### Release staging 本地子集（2026-12-11）
+
+- 在 `d93b919d` 运行 `build-release-installer.ps1 -Version 2.2.2.0 -SkipInstaller` 和 `verify-release-installer.ps1 -Version 2.2.2.0 -StageOnly`，均通过。Release/x64 暂存清单记录 666 个文件，四个关键二进制的 SHA-256 与清单一致，Core 和 WinUI 程序集版本均为 `2.2.2.0`。
+- 从本次 `artifacts/release/2.2.2.0/stage` 启动核心及 WinUI。仅在测试进程注入本机 `LIGHT_SHADOW_WALLPAPER_API_BASE_URL` 覆盖值。暂存程序集仍返回 `https://api.breadj.com/`，在线页刷新实际发出 `CONNECT api.breadj.com:443`，未命中本机覆盖地址。观察代理未转发请求。
+- 同一版本的顶栏仅显示本地「图库」、「在线壁纸」和「我的收藏」，旧 Gallery 入口保持隐藏。本地「图库」正常显示本地壁纸空状态。
+- 按范围跳过 Inno Setup 安装包、正式代码签名、干净 Windows 虚拟机安装与覆盖升级。应用设置、壁纸布局、原账号缓存均已按哈希恢复。本票保留 `claimed` 和 NO-GO，综合验收项保持未勾选。
 - 2026-12-11 Release/x64 staging 门禁与本地子集检查（基线 Windows `d93b919d`，版本 `2.2.2.0`，不部署、不推送）：
   - Staging 打包与校验门禁通过：`build-release-installer.ps1 -Version 2.2.2.0 -SkipInstaller` 生成 `artifacts/release/2.2.2.0/`（666 文件）；`verify-release-installer.ps1 -Version 2.2.2.0 -StageOnly` 全部 `[PASS]`（`Lively.exe`、`Plugins/UI/Lively.UI.WinUI.exe`、`Plugins/UI/Lively.UI.WinUI.dll`、`Plugins/Mpv/mpv.exe` SHA-256 及 `Lively.dll` / `Lively.UI.WinUI.dll` 托管版本 `2.2.2.0` 一致）；核心与 UI 暂存的 `Lively.Common.Services.dll` SHA-256 一致。
   - 签名检查：`Lively.exe`、`Plugins/UI/Lively.UI.WinUI.exe`、`Plugins/UI/Lively.UI.WinUI.dll` 均为 `NotSigned`。
