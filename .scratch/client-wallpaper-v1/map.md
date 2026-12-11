@@ -16,13 +16,13 @@ Labels: wayfinder:map
 - 本地票位于 issues/，标题即名称。Type/Labels 表示类型；未写 Status 表示未领取，开始前写 claimed，完成后写 resolved；依赖使用 Blocked by 的实际文件编号。仅选所有依赖 resolved 且未领取的票。
 - [Windows 客户端生产与本地 API 环境](issues/17-implement-client-api-environments.md)作为本 effort 的增量实施票，按 [ADR 0003](../../docs/adr/0003-windows-client-api-environments.md)执行；正式包分发前必须完成。
 - [GitHub Releases 首发分发与手动更新](issues/18-publish-windows-installer-github-releases.md)的本地实现已完成。正式发布仍须通过首版验收。
-- [在线壁纸、我的收藏与账号入口 UI 重构](issues/19-redesign-online-favorites-account-ui.md)已领取，Status 为 claimed；界面有代码候选，独立强初始密码及当前版本验收仍未完成。
+- [在线壁纸、我的收藏与账号入口 UI 重构](issues/19-redesign-online-favorites-account-ui.md)已于 2026-12-11 验收关闭（`resolved`），见下方 Decisions so far；其中 `c83218fd` 账号浮层重构的实机回归与收藏端到端交互由 #15/#16 补验。
 - 研究允许并行；其他每次只解决一票。主 agent 统一写文件，子 agent 只读，不递归委派。三个项目统一使用已有 codex/client-wallpaper-v1，不额外创建 Git 分支；用户此要求覆盖技能默认的研究和原型分支规则，成果保存在当前分支并由票引用。
 - 已有 M0 进展是证据入口，需与源码核对，不因旧测试通过推定整个 M0 完成。
 - 用户于 2026-10-30 要求将账号边界和目录/本地使用两份调查报告统一保存到 `codex/client-wallpaper-v1` 并清理原调查分支；报告已纳入该分支的 `research/client-wallpaper-v1/`，以决策票中的仓库内链接为准。
 - 用户于 2026-10-31 要求简化普通账号开通：不记录新增、重置或交付业务审计；成功后一次展示账号和密码并由单个按钮一并复制，关闭后清除。用户确认全部本地测试通过，第 10 票已关闭。
 - 用户于 2026-10-31 按上游调整账号登录：管理员手动设密，不强制首次改密；Windows 普通用户登录与会话恢复由手工验收确认通过。
-- 2026-11-04 分支核对：Windows `18d55ca5`、后端 `3037fd6`、管理前端 `8149571`。#17 代码和隔离自检完成，Release 实包与旧 Gallery 回归归 #16/#18；#19 界面有候选，但管理前端仍预填 `123456`，不满足 ADR 0004。#13 的断网/恢复联网与后续改密修复的 Windows 实测、#09/#14/#15/#19 的剩余验收未关闭；#16 和生产部署继续 NO-GO。逐项见 [执行规格现状](spec.md#当前分支的实现与验收状态2026-11-04)。
+- 2026-12-11 分支核对：Windows `8bc8b973`、后端 `3950775`、管理前端 `c33edbf`、Web `fd3b836`。#09、#13（含跨仓库独立强初始密码）、#17、#18、#19、#23 的本地实现或验收已关闭，#21/#22 已完成四端本地实现；当前剩余未闭环项收敛为 #14/#15 剩余实机验证、`c83218fd` 账号浮层重构回归、#17 Release 实包与旧 Gallery 回归、#18/#23 正式签名与干净机安装升级验收，#16 和生产部署继续 NO-GO。逐项见 [执行规格现状](spec.md#当前分支的实现与验收状态2026-12-11)。
 - [在线壁纸切页后滚动闪退](issues/20-diagnose-online-page-crash.md)保留了 XAML 崩溃转储和调查记录；修复导航后一次真实跨页滚动通过，间歇性用户问题仍未定位。
 
 ## Decisions so far
@@ -43,10 +43,11 @@ Labels: wayfinder:map
 - [登录恢复、安全操作与每设备滚动续期](issues/12-implement-session-recovery-security-rolling.md)：Windows 会话恢复、安全操作和六个月滚动期限实现完成；未测边界转由第 13 票验收，不代表 M0 通过。
 - [M0 本地完整验收](issues/13-accept-m0-local-security.md#answer)：2026-12-11 通过并关闭 #13。开通与重置密码一次展示、关窗清除，旧授权失效及 Windows 断连恢复和后台刷新不延期均已验证；首版总验收和正式环境核验继续由 #16 管理。
 - [游客浏览与预览在线壁纸](issues/09-implement-public-catalog-preview.md#answer)：2026-12-11 通过并关闭 #09。真实图片和视频预览、桌面连续播放、浅色、深色、高对比度及键盘交互均已验收。
-- [在线壁纸、我的收藏与账号入口](issues/19-redesign-online-favorites-account-ui.md#answer)：2026-12-11 通过复验并关闭 #19。两页共享 880 DIP 筛选栏断点，尺寸与缩放采用 4K 上限内的正交覆盖，强初始密码复用 #13 验收证据。
 - [Windows 客户端生产与本地 API 环境](issues/17-implement-client-api-environments.md)：Release 固定生产基址，Debug 仅接受本机覆盖；一次运行共用启动时确定的基址，账号凭据按 API 环境隔离，旧未标记令牌不迁移。
 - [GitHub Releases 首发分发与手动更新](issues/18-publish-windows-installer-github-releases.md)：本地实现已 `resolved`。面包集壁纸拥有独立安装身份，更新只指向本仓库稳定 x64 完整包，旧 RPC 下载和执行入口已停用。签名、干净 Windows 安装/覆盖升级、卸载及公开发布继续受 #16 门槛约束。
+- [在线壁纸、我的收藏与账号入口 UI 重构](issues/19-redesign-online-favorites-account-ui.md#answer)：2026-12-11 验收关闭并标记 `resolved`（`8bc8b973`）。在线页与收藏页筛选栏按 880 DIP 实际宽度折行已通过 100%/200% 缩放及浅深主题 40 项复验，保留 `200% × 2560 DIP` 与实体触屏两项硬件豁免；强初始密码证据见 #13，远程预览与桌面连续播放证据见 #09。`c83218fd` 账号浮层重构的实机回归与收藏端到端交互归 #15/#16 补验。
 - [工作台普通用户统计](issues/21-implement-dashboard-customer-statistics.md)：首屏展示普通用户总数、今日注册用户及近 7 天注册折线图。总数与普通用户管理列表口径一致，注册统计按北京时间合计各来源端的自主注册账号。
+- [多端访问统计](issues/22-design-multiplatform-visit-statistics.md)：首批采集 Web 和 Windows 页面浏览，工作台按北京时间展示近 7 天各端活跃实例。现有后端和 MySQL 承担采集与查询，可信 IP 仅用于入口限流。设计与四端（后端、管理前端、Web、Windows）本地实现已完成。
 - [收口 Windows 更新交互体验与草稿发布流水线](issues/23-harden-windows-update-ux-and-release-pipeline.md)：在 `#18` 基础上完成顶栏去更新 Tab、原生 WinUI 更新卡片与按版本持久关闭横幅，并补齐参数化 Inno 打包、CI Draft Release 流水线、发布前门禁与[发版手册](../../docs/release-checklist.md)。签名、实机安装/升级验收与公开发布仍受首版门槛约束。
 
 ## Not yet specified

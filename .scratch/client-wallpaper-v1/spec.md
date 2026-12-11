@@ -2,7 +2,7 @@
 
 Status: ready-for-agent
 
-版本：v2.2 · 2026-11-04
+版本：v2.4 · 2026-12-11
 
 范围：Windows 客户端、现有 Java 后端、必要的管理端操作。
 
@@ -10,26 +10,28 @@ Status: ready-for-agent
 
 客户端生产与本地 API 环境的增量实施要求见[第 17 票](issues/17-implement-client-api-environments.md)及[对应 ADR](../../docs/adr/0003-windows-client-api-environments.md)；其完成是正式客户端分发的前提。
 
-GitHub Releases 首发分发的增量规格见[第 18 票](issues/18-publish-windows-installer-github-releases.md)；准备分发能力不改变首版上线门槛。
+GitHub Releases 首发分发与手动更新的增量规格见[第 18 票](issues/18-publish-windows-installer-github-releases.md)，后续更新交互重构、参数化打包与 CI 草稿发布门禁收口见[第 23 票](issues/23-harden-windows-update-ux-and-release-pipeline.md)与[发版手册](../../docs/release-checklist.md)。按个人开发者低维护成本方案，沿用 Inno 完整包；应用只提示新版并打开自有下载页，用户手动覆盖安装，普通更新及切换通道的自动执行入口停用。准备分发能力不改变首版上线门槛。
 
 在线壁纸、我的收藏与账号入口 UI 重构的增量执行规格见[第 19 票](issues/19-redesign-online-favorites-account-ui.md)，以已确认的 v3 设计和测试边界实施。
 
 实施顺序：允许提前开发 M1；M0 本地安全必测通过后才交付 M1，全部首版功能一次性上线，正式环境经用户核验后才宣布首版验收通过。
 
-### 当前分支的实现与验收状态（2026-11-04）
+### 当前分支的实现与验收状态（2026-12-11）
 
-以下仅表示当前三个 `codex/client-wallpaper-v1` 分支的代码与已有证据，不把代码候选、旧版本测试或构建当成首版验收。核对基点：Windows `18d55ca5`、Java 后端 `3037fd6`、管理前端 `8149571`。
+以下仅表示当前各仓库 `codex/client-wallpaper-v1`（及对应工作分支）的代码与已有证据，不把代码候选、旧版本测试或构建当成首版验收。核对基点：Windows `8bc8b973`、Java 后端 `3950775`、管理前端 `c33edbf`、Web `fd3b836`。
 
 | 范围 | 当前代码与证据 | 尚未完成 |
 | --- | --- | --- |
-| M0 账号与每设备续期（#10–13） | 2026-12-11 [#13 本地验收](issues/13-accept-m0-local-security.md#answer)通过。已验证独立强初始密码、管理端密码一次展示与关窗清除、旧授权失效和 Windows 断连恢复及后台不延期。 | 正式环境核验由 #16 负责。 |
-| 公开目录与预览（#09） | 2026-12-11 [#09 本地验收](issues/09-implement-public-catalog-preview.md#answer)通过。已验证公开目录和详情，以及真实媒体预览、关闭即停、桌面连续播放、主题与键盘。 | 首版总验收由 #16 负责。 |
-| 下载与本地使用（#14） | 下载、导入、单屏设置、取消重试与失败保留旧副本有代码和部分 Windows 实测。 | 成功替换被旧播放器文件锁阻断；其余文件失败边界、登录态活动确认及双屏例外仍按 #14 核验。 |
-| 账号收藏（#15） | 私有 HTTP/持久化接口与 Windows 列表、状态和一次续接已有代码候选，早期隔离测试通过。 | 当前 Windows 收藏交互、账号切换、不可用项及活动确认的端到端证据。 |
+| M0 账号与每设备续期（#10–13） | 2026-12-11 [#13 本地验收](issues/13-accept-m0-local-security.md#answer)通过并 `resolved`。已验证独立强初始密码、管理端密码一次展示与关窗清除、旧授权失效和 Windows 断连恢复及后台不延期。 | 正式环境核验由 #16 负责。 |
+| 公开目录与预览（#09） | 2026-12-11 [#09 本地验收](issues/09-implement-public-catalog-preview.md#answer)通过并 `resolved`。已验证公开目录和详情，以及真实媒体预览、关闭即停、桌面连续播放、主题与键盘。 | 首版总验收由 #16 负责。 |
+| 下载与本地使用（#14） | 下载、导入、单屏设置、取消重试已有代码与实测；2026-12-11 在 `a3cf7969` 实机通过卡片「重新下载」二次确认、A→B 成功替换（原 mpv 持续播放不中断）、HTTP 503 失败保留旧副本及主动设置新副本。前置 #09 与 M0（#13）已解除。 | 真实远端服务、其余文件/异常边界、登录态活动确认及双屏例外仍按 #14 核验。 |
+| 账号收藏（#15） | 私有 HTTP/持久化接口与 Windows 列表、状态、一次续接及公开收藏撤销已有代码，早期隔离测试通过。前置 #09 与 M0（#13）已解除。 | #19 新界面（含 `c83218fd` 账号浮层重构）下的 Windows 收藏交互、跨账号晚到响应、不可用项及活动确认端到端证据。 |
 | API 环境（#17） | Release/Debug 基址与令牌隔离已实现，隔离自检和受影响项目构建通过；#17 为 `resolved`。 | Release 实包目标、生产真实请求及旧 Gallery 回归仍由 #16/#18 验证。 |
-| UI 与分发（#19、#18） | 2026-12-11 [#19 验收](issues/19-redesign-online-favorites-account-ui.md#answer)通过，在线和收藏筛选栏断点已在 100% 与 200% 实测，尺寸和缩放按 4K 上限正交覆盖。独立强初始密码由 #13 验收。#18 已完成独立安装身份、自有稳定版下载入口及旧更新 RPC 停用，更新边界自检通过。 | #18 的正式签名、干净 Windows 安装/覆盖升级验收与公开发布。 |
+| UI 重构（#19） | 2026-12-11 [#19 验收](issues/19-redesign-online-favorites-account-ui.md#answer)通过并 `resolved`（`8bc8b973`）。在线和收藏筛选栏 880 DIP 断点在 100% 与 200% 实测通过，尺寸和缩放按 4K 上限正交覆盖，保留 `200% × 2560 DIP` 与实体触屏两项硬件豁免；独立强初始密码由 #13 验收，远程预览与桌面连续播放由 #09 验收。 | `c83218fd` 账号浮层 Fluent 2 改版与改密弹窗的实机回归、以及收藏端到端交互由 #15/#16 补验。 |
+| 分发与更新（#18、#23） | #18 与 #23 均已 `resolved`。独立安装身份、自有稳定版下载入口、旧更新 RPC 停用、顶栏去更新 Tab、原生 WinUI 更新卡片、可关闭横幅、Inno 打包脚本与 CI Draft Release 门禁已完成本地自检。 | 正式代码签名、干净 Windows 实机安装/覆盖升级、卸载验收与公开发布归 #16。 |
+| 统计能力（#21、#22） | #21 普通用户统计与 #22 多端访问统计（后端、管理前端、Web、Windows）本地实现均已完成。 | 生产环境部署后的真实采集与工作台核验。 |
 
-#13 已 `resolved`，M0 本地验收通过。#09 已 `resolved`，公开目录和预览验收通过。#19 已 `resolved`，界面增量验收通过。#14、#15、#16 均保持 `claimed`。#18 为 `resolved`，表示本地分发能力已实现。M1、生产部署和正式验收仍待完成。
+#09、#13、#17、#18、#19、#23 均已 `resolved`（M0 本地验收与 #19 UI 验收通过）；#14、#15、#16 保持 `claimed`。M1 完整收口、生产部署和正式验收仍待完成。
 
 ## Problem Statement
 
@@ -170,6 +172,21 @@ GitHub Releases 首发分发的增量规格见[第 18 票](issues/18-publish-win
 - 主动重新下载成功后安全替换，失败保留旧副本及关联；不自动探测或覆盖同 ID 的远端内容变化。下架、退出及换号不删有效本地公开媒体，离线可继续使用。
 - 支持现有主题、窗口缩放和键盘操作，失败不假完成，不重写播放核心。
 
+### 多端访问统计
+
+- Web 主要公开页面和 Windows「在线壁纸」首批接入。工作台按北京时间显示近 7 天各端活跃实例和浏览次数，与 [#21 的注册统计](issues/21-implement-dashboard-customer-statistics.md) 分别计算。
+- 后端在访问采集落地时引入通用 `ProductClient`，定义 `breadj_web`、`breadj_windows`、`breadj_weapp`。管理员开通的 `admin_console` 由注册模块维护，来源缺失按现有「未知」规则展示和筛选。
+- 采集模块用 `AnalyticsPage` 声明所属产品端和稳定页面编码。服务端按这两项的组合校验采集事件。数据库和 API 均使用显式字符串编码。
+- 注册沿用现有 OAuth 客户端校验。通过校验的配置值继续作为注册来源写入，历史来源继续按原字符串读取。回归覆盖自定义 OAuth 客户端 ID 及历史记录的查询。
+- 使用现有后端接口和 MySQL 存储访问事件，可信 IP 仅用于采集入口限流。端与页面映射、采集流程和验收场景见 [#22 多端访问统计](issues/22-design-multiplatform-visit-statistics.md)。
+
+### 分发与手动更新
+
+- 分发和更新的用户故事、产品身份与安全边界统一见[第 18 票](issues/18-publish-windows-installer-github-releases.md)，不另建更新后台。普通升级通过固定 `AppId` 原地覆盖并保留用户数据，沿用账号环境隔离和旧未标记令牌不迁移的既有决策；`AppUpdateServer` 保持 `StartUpdate` / `SwitchReleaseChannel` 空桩，停用应用内自动下载与执行。
+- 更新体验、打包与发布门禁收口见[第 23 票](issues/23-harden-windows-update-ux-and-release-pipeline.md)：顶栏移除独立「更新」标签，改为可按版本号持久化关闭的顶部 `InfoBar`（`SettingsModel.IgnoreUpdateTag`），「关于」页与更新页统一采用原生 WinUI 状态卡片（支持 Store / Debug / Release Inno 三态，移除 WebView2 嵌入）。
+- 参数化 `Script_x64.iss`、统一打包脚本 `scripts/build-release-installer.ps1`、发布前门禁 `scripts/verify-release-installer.ps1` 与 CI Draft Release 流水线（禁止覆盖已公开 Release）已合入当前分支；发版与人工验收步骤见[发版手册](../../docs/release-checklist.md)。
+- 用户于 2026-11-04 确认主测试边界为“旧版发现更新 → 打开自有下载页 → 手动覆盖安装 → 用户数据与壁纸恢复”，补充检查版本源过滤和旧自动执行入口停用。`#18` 与 `#23` 已完成代码与本地自检/staging 门禁，但正式代码签名、干净 Windows 实机 Inno 安装/覆盖升级验收与公开发布仍受 `#16` 首版门槛约束。
+
 ### 开发、交付与验收顺序
 
 - 三个项目统一使用已有 codex/client-wallpaper-v1 开发，不额外创建本地或远端 Git 分支；该约束覆盖技能默认的研究和原型分支规则。研究与原型成果保存在当前分支，保留其他会话工作。
@@ -224,5 +241,5 @@ GitHub Releases 首发分发的增量规格见[第 18 票](issues/18-publish-win
 - 研究依据：[账号边界](../../research/client-wallpaper-v1/account-boundaries.md)、[目录与本地使用](../../research/client-wallpaper-v1/catalog-local-seams.md)、[滚动期限调查](../../research/client-wallpaper-v1/rolling-session-feasibility.md)、[回调与浏览器调查](../../research/client-wallpaper-v1/browser-callback-session.md)。后两者是源码调查和适配建议，具体方案仍须按本规格验证，不能当已部署能力。
 - 已确认交互参考：[可操作原型](prototype-client-journeys.html)。它只做内存模拟，生产认证、媒体和多屏结果以实际验收为准。
 - 历史实现证据：[原组件验证报告](../../docs/M0账号认证验证报告.md)、[安全续期候选进展](../../docs/M0安全续期实现进展.md)。这些报告描述固定 30 天候选，不代表当前滚动实现；当前版本的验收缺项见 #13、#16 与上方状态表。生产账号功能仍默认关闭。
-- 2026-10-30，[游客浏览与预览在线壁纸](issues/09-implement-public-catalog-preview.md)已有实现候选：Windows 客户端提交 `4e79ddf0`（含后续修正 `7f0fcc0c`、`11a28164`），Java 后端公开详情提交 `a535851`。WinUI Debug/x64 构建、后端定向测试及本地真实 HTTP 验证结果见任务记录；该票仍为 `claimed`，等待 Windows 客户端真实媒体解码、视频播放生命周期、主题/键盘和桌面连续性验收，不代表 M1 或首版验收通过。
+- 2026-10-30，[游客浏览与预览在线壁纸](issues/09-implement-public-catalog-preview.md)已有实现候选：Windows 客户端提交 `4e79ddf0`（含后续修正 `7f0fcc0c`、`11a28164`），Java 后端公开详情提交 `a535851`。（2026-12-11 已完成 Windows 实机媒体解码、关闭即停、主题/键盘与桌面连续播放验收并 `resolved`，见 [#09 Answer](issues/09-implement-public-catalog-preview.md#answer)；不代表 M1 或首版总验收通过。）
 - 领域约束：[术语表](../../GLOSSARY.md)、[公开壁纸与账号边界 ADR](../../docs/adr/0001-public-wallpapers-and-account-boundaries.md)、[CUSTOMER 管理员开通 ADR](../../docs/adr/0002-customer-accounts-with-admin-provisioning.md)。技术或部署出现无法满足已确认规则的新事实时，记录证据并返回决策地图，不静默降低需求。
