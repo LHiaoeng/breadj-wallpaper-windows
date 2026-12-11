@@ -43,6 +43,7 @@ Labels: wayfinder:map
 - [登录恢复、安全操作与每设备滚动续期](issues/12-implement-session-recovery-security-rolling.md)：Windows 会话恢复、安全操作和六个月滚动期限实现完成；未测边界转由第 13 票验收，不代表 M0 通过。
 - [M0 本地完整验收](issues/13-accept-m0-local-security.md#answer)：2026-12-11 通过并关闭 #13。开通与重置密码一次展示、关窗清除，旧授权失效及 Windows 断连恢复和后台刷新不延期均已验证；首版总验收和正式环境核验继续由 #16 管理。
 - [游客浏览与预览在线壁纸](issues/09-implement-public-catalog-preview.md#answer)：2026-12-11 通过并关闭 #09。真实图片和视频预览、桌面连续播放、浅色、深色、高对比度及键盘交互均已验收。
+- [在线壁纸、我的收藏与账号入口](issues/19-redesign-online-favorites-account-ui.md#answer)：2026-12-11 通过复验并关闭 #19。两页共享 880 DIP 筛选栏断点，尺寸与缩放采用 4K 上限内的正交覆盖，强初始密码复用 #13 验收证据。
 - [Windows 客户端生产与本地 API 环境](issues/17-implement-client-api-environments.md)：Release 固定生产基址，Debug 仅接受本机覆盖；一次运行共用启动时确定的基址，账号凭据按 API 环境隔离，旧未标记令牌不迁移。
 - [GitHub Releases 首发分发与手动更新](issues/18-publish-windows-installer-github-releases.md)：本地实现已 `resolved`。面包集壁纸拥有独立安装身份，更新只指向本仓库稳定 x64 完整包，旧 RPC 下载和执行入口已停用。签名、干净 Windows 安装/覆盖升级、卸载及公开发布继续受 #16 门槛约束。
 - [工作台普通用户统计](issues/21-implement-dashboard-customer-statistics.md)：首屏展示普通用户总数、今日注册用户及近 7 天注册折线图。总数与普通用户管理列表口径一致，注册统计按北京时间合计各来源端的自主注册账号。

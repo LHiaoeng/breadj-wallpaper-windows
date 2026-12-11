@@ -29,7 +29,7 @@
 
 ### 筛选区域（`WallpaperFilterBar`）
 
-顶部工具行统一由公共组件 [`WallpaperFilterBar`](../../src/Lively/Lively.UI.WinUI/UserControls/WallpaperFilterBar.xaml) 承载，不包外层盒状托盘，采用通栏吸顶命令栏布局（上下内边距各 `12 DIP`，底部仅留一条 `1px` `DividerStrokeColorDefaultBrush` 滚动裁切边线），让下方画廊滚动时自然收进边线之下而不与筛选控件相撞。内部直接以纯原生 Fluent 2 `32 DIP` 控件平铺：左侧 `AutoSuggestBox` 占据可伸缩主要宽度，右侧依次为来源筛选 `ComboBox`、类型原生 `Segmented`（全部 / 图片 / 视频）、条件性「清除筛选」按钮与 `32×32`「刷新」图标按钮；同排控件统一 `8 DIP` 间距，与下方首行卡片保持 `12 DIP` 垂直间距，宽屏（`≥880` DIP）单行排布、窄屏自动折为两行。
+顶部工具行统一由公共组件 [`WallpaperFilterBar`](../../src/Lively/Lively.UI.WinUI/UserControls/WallpaperFilterBar.xaml) 承载。工具栏上下内边距各 `12 DIP`，底部使用 `DividerStrokeColorDefaultBrush` 分隔卡片区。以筛选栏容器的 `ActualWidth` 为断点。达到 `880 DIP` 时单行排列，左侧搜索框至少 `240 DIP`，右侧依次为来源、类型、清除筛选和刷新。低于 `880 DIP` 时搜索框单独占满第一行，筛选和操作放在第二行。两页共享相同布局，行间和控件之间留 `8 DIP`。
 
 输入尚未提交时，网格仍显示上一次查询结果，不把草稿当作已生效条件；框内清空会提交空标题（不改变来源与类型）；类型切换、来源切换与刷新立即生效并回到列表开头；「清除筛选」一次清空搜索与筛选条件。工具行及列表页空态（`StatusPlaceholder`）均复用同一重置入口。
 
@@ -87,6 +87,6 @@
 
 主要入口为 [`OnlineWallpaperView.xaml`](../../src/Lively/Lively.UI.WinUI/Views/Pages/OnlineWallpaperView.xaml)、[`OnlineWallpaperView.xaml.cs`](../../src/Lively/Lively.UI.WinUI/Views/Pages/OnlineWallpaperView.xaml.cs)、[`OnlineWallpaperViewModel.cs`](../../src/Lively/Lively.UI.Shared/ViewModels/OnlineWallpaperViewModel.cs) 和 [`OnlineWallpaperPreviewWindow.xaml`](../../src/Lively/Lively.UI.WinUI/Views/OnlineWallpaperPreviewWindow.xaml)。菜单沿用现有下载、设置、收藏和预览命令，改动限于在线页及预览呈现；本地图库的窗口和卡片无需为此改造。
 
-从主窗口检查卡片单击与菜单「预览」等价、心形与菜单收藏调用同一流程并同步状态、按钮点击不误触预览、菜单随下载和收藏状态切换、游客从两个入口收藏后的登录续接、下载中取消、失败重试、下载后明确设置及多显示器选择。在 700 DIP 最小宽度和 1200／1600／1920／2560 DIP 窗口、100%／200% 缩放、浅色／深色／高对比度下对照本地图库检查封面比例、遮罩、右上角心形、右下角按钮、菜单定位、文字和焦点。用真实图片与视频核对两个预览窗口的尺寸、背景与内容布局，并验证远程视频手动播放、失败重试和关闭即停。
+从主窗口检查卡片单击与菜单「预览」等价、心形与菜单收藏调用同一流程并同步状态、按钮点击不误触预览、菜单随下载和收藏状态切换、游客从两个入口收藏后的登录续接、下载中取消、失败重试、下载后明确设置及多显示器选择。尺寸与缩放采用正交覆盖。100% 检查 700、1200、1600、1920、2560 DIP。200% 按 4K（3840 像素）上限检查 700 至 1920 DIP。两档缩放都检查筛选栏实际宽度在 880 DIP 前后的折行。结合浅色、深色与高对比度检查封面比例、遮罩、卡片按钮、菜单定位、文字和焦点。用真实图片与视频核对两个预览窗口的尺寸、背景与内容布局，并验证远程视频手动播放、失败重试和关闭即停。
 
 本文为设计说明，尚未渲染运行截图或完成独立视觉评审。界面实现、构建、真实媒体播放与实机视觉验收应分别记录。

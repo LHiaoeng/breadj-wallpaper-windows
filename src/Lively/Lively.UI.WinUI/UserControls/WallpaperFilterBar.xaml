@@ -5,7 +5,9 @@
     xmlns:controls="using:CommunityToolkit.WinUI.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    mc:Ignorable="d">
+    mc:Ignorable="d"
+    AutomationProperties.AutomationId="WallpaperFilterBar"
+    SizeChanged="WallpaperFilterBar_SizeChanged">
     <Border
         Padding="16,12,16,12"
         BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
@@ -13,41 +15,7 @@
         <Grid
             x:Name="Toolbar"
             ColumnSpacing="8"
-            RowSpacing="0">
-            <VisualStateManager.VisualStateGroups>
-                <VisualStateGroup x:Name="ToolbarLayoutStates">
-                    <VisualState x:Name="WideState">
-                        <VisualState.StateTriggers>
-                            <AdaptiveTrigger MinWindowWidth="880" />
-                        </VisualState.StateTriggers>
-                        <VisualState.Setters>
-                            <Setter Target="Toolbar.RowSpacing" Value="0" />
-                            <Setter Target="SearchField.(Grid.Row)" Value="0" />
-                            <Setter Target="SearchField.(Grid.Column)" Value="0" />
-                            <Setter Target="SearchField.(Grid.ColumnSpan)" Value="1" />
-                            <Setter Target="ToolbarActions.(Grid.Row)" Value="0" />
-                            <Setter Target="ToolbarActions.(Grid.Column)" Value="1" />
-                            <Setter Target="ToolbarActions.(Grid.ColumnSpan)" Value="1" />
-                            <Setter Target="ToolbarActions.HorizontalAlignment" Value="Right" />
-                        </VisualState.Setters>
-                    </VisualState>
-                    <VisualState x:Name="CompactState">
-                        <VisualState.StateTriggers>
-                            <AdaptiveTrigger MinWindowWidth="0" />
-                        </VisualState.StateTriggers>
-                        <VisualState.Setters>
-                            <Setter Target="Toolbar.RowSpacing" Value="8" />
-                            <Setter Target="SearchField.(Grid.Row)" Value="0" />
-                            <Setter Target="SearchField.(Grid.Column)" Value="0" />
-                            <Setter Target="SearchField.(Grid.ColumnSpan)" Value="2" />
-                            <Setter Target="ToolbarActions.(Grid.Row)" Value="1" />
-                            <Setter Target="ToolbarActions.(Grid.Column)" Value="0" />
-                            <Setter Target="ToolbarActions.(Grid.ColumnSpan)" Value="2" />
-                            <Setter Target="ToolbarActions.HorizontalAlignment" Value="Left" />
-                        </VisualState.Setters>
-                    </VisualState>
-                </VisualStateGroup>
-            </VisualStateManager.VisualStateGroups>
+            RowSpacing="8">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
@@ -60,12 +28,10 @@
             <Grid
                 x:Name="SearchField"
                 Grid.Row="0"
-                Grid.Column="0"
-                MinWidth="160">
+                Grid.ColumnSpan="2">
                 <AutoSuggestBox
                     x:Name="SearchBox"
                     x:Uid="OnlineWallpaperSearch"
-                    MinWidth="160"
                     VerticalAlignment="Center"
                     AutomationProperties.AutomationId="OnlineWallpaperSearchBox"
                     QueryIcon="Find"
@@ -76,9 +42,9 @@
 
             <controls:WrapPanel
                 x:Name="ToolbarActions"
-                Grid.Row="0"
-                Grid.Column="1"
-                HorizontalAlignment="Right"
+                Grid.Row="1"
+                Grid.ColumnSpan="2"
+                HorizontalAlignment="Left"
                 HorizontalSpacing="8"
                 Orientation="Horizontal"
                 VerticalSpacing="8">

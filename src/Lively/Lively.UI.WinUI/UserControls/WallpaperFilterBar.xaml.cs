@@ -9,6 +9,9 @@ namespace Lively.UI.WinUI.UserControls
 {
     public sealed partial class WallpaperFilterBar : UserControl
     {
+        private const double WideLayoutMinWidth = 880;
+        private const double WideSearchMinWidth = 240;
+
         public static readonly DependencyProperty SearchTextProperty =
             DependencyProperty.Register(nameof(SearchText), typeof(string), typeof(WallpaperFilterBar),
                 new PropertyMetadata(string.Empty));
@@ -65,6 +68,23 @@ namespace Lively.UI.WinUI.UserControls
             SourceFilter.SelectedIndex = 0;
             isUpdatingTypeFilter = false;
             isUpdatingSourceFilter = false;
+        }
+
+        private void WallpaperFilterBar_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            var isCompact = ActualWidth < WideLayoutMinWidth;
+            var actionsRow = isCompact ? 1 : 0;
+            if (Grid.GetRow(ToolbarActions) == actionsRow)
+                return;
+
+            var columnSpan = isCompact ? 2 : 1;
+            Toolbar.RowSpacing = isCompact ? 8 : 0;
+            SearchField.MinWidth = isCompact ? 0 : WideSearchMinWidth;
+            Grid.SetColumnSpan(SearchField, columnSpan);
+            Grid.SetRow(ToolbarActions, actionsRow);
+            Grid.SetColumn(ToolbarActions, isCompact ? 0 : 1);
+            Grid.SetColumnSpan(ToolbarActions, columnSpan);
+            ToolbarActions.HorizontalAlignment = isCompact ? HorizontalAlignment.Left : HorizontalAlignment.Right;
         }
 
         private void SearchBox_TextChanged(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs args)

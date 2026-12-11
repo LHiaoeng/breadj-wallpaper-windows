@@ -44,5 +44,5 @@
 ## 交付与验收门禁
 
 - **静态检查**：提交前执行 `powershell -ExecutionPolicy Bypass -File scripts/check-ui-guidelines.ps1 -All`（要求退出码 `0`）。
-- **实机四维走查**：检查 `700 DIP` 最小窗与常用大窗、`100% / 200%` 缩放、`浅色 / 深色 / 高对比度`、键盘焦点与无横向滚动。
+- **实机四维走查**：检查 `700 DIP` 最小窗与常用大窗、`100% / 200%` 缩放、`浅色 / 深色 / 高对比度`、键盘焦点与无横向滚动。窗口尺寸与缩放采用正交覆盖，大窗覆盖至 100% 下的 2560 DIP，200% 以 4K（3840 像素，即 1920 DIP）为验收上限。两档缩放均复验相关布局断点。
 - **模块局部说明**：[账号浮层](account-flyout-design.md)、[本地图库](gallery-ui-design.md)、[在线壁纸](online-wallpaper-ui-design.md)。
