@@ -41,6 +41,7 @@ Labels: wayfinder:map
 - [Windows 自主注册](../../docs/adr/0005-client-self-registration.md)：与管理员开通并行，复用普通用户 PKCE 授权及自动登录。后端按可信入口记录[注册来源端和创建方式](../../docs/adr/0006-customer-registration-origin.md)，历史缺记录显示「未知」，账号可跨端登录。
 - [Windows 普通用户登录](issues/11-implement-desktop-login-password-change.md)：系统浏览器 PKCE 登录、随机 loopback 回调及本地会话安全；真实 HTTP 与 Windows 登录、取消、超时、重启恢复及退出验收通过，任务已 resolved。M0 仍待单独验收。
 - [登录恢复、安全操作与每设备滚动续期](issues/12-implement-session-recovery-security-rolling.md)：Windows 会话恢复、安全操作和六个月滚动期限实现完成；未测边界转由第 13 票验收，不代表 M0 通过。
+- [M0 本地完整验收](issues/13-accept-m0-local-security.md#answer)：2026-12-11 通过并关闭 #13。开通与重置密码一次展示、关窗清除，旧授权失效及 Windows 断连恢复和后台刷新不延期均已验证；首版总验收和正式环境核验继续由 #16 管理。
 - [Windows 客户端生产与本地 API 环境](issues/17-implement-client-api-environments.md)：Release 固定生产基址，Debug 仅接受本机覆盖；一次运行共用启动时确定的基址，账号凭据按 API 环境隔离，旧未标记令牌不迁移。
 - [GitHub Releases 首发分发与手动更新](issues/18-publish-windows-installer-github-releases.md)：本地实现已 `resolved`。面包集壁纸拥有独立安装身份，更新只指向本仓库稳定 x64 完整包，旧 RPC 下载和执行入口已停用。签名、干净 Windows 安装/覆盖升级、卸载及公开发布继续受 #16 门槛约束。
 - [工作台普通用户统计](issues/21-implement-dashboard-customer-statistics.md)：首屏展示普通用户总数、今日注册用户及近 7 天注册折线图。总数与普通用户管理列表口径一致，注册统计按北京时间合计各来源端的自主注册账号。
