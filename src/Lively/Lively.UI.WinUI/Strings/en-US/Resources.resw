@@ -1405,6 +1405,9 @@ If still not working, close &amp; start BreadJ Wallpaper again/restart Windows.
   <data name="ClientAccountNewPasswordPlaceholder" xml:space="preserve"><value>Enter new password</value></data>
   <data name="ClientAccountConfirmPasswordPlaceholder" xml:space="preserve"><value>Re-enter new password</value></data>
   <data name="ClientAccountPasswordRequired" xml:space="preserve"><value>Please enter a new password.</value></data>
+  <data name="ClientAccountPasswordRuleHint" xml:space="preserve"><value>8–64 characters with both letters and numbers</value></data>
+  <data name="ClientAccountPasswordPolicyError" xml:space="preserve"><value>Password must be 8–64 characters and include both letters and numbers.</value></data>
+  <data name="ClientAccountPasswordChangeNetworkFailed" xml:space="preserve"><value>Unable to reach the server. Check your connection and try again.</value></data>
   <data name="ClientAccountBackButton/AutomationProperties.Name" xml:space="preserve"><value>Back to account</value></data>
   <data name="ClientAccountBackButton/ToolTipService.ToolTip" xml:space="preserve"><value>Back to account</value></data>
   <data name="ClientAccountChangePasswordMenu/Text" xml:space="preserve"><value>Change password</value></data>

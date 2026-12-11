@@ -64,6 +64,7 @@ namespace Lively.UI.WinUI.Views.Pages
                 var theme = (mainWindow.Content as FrameworkElement)?.ActualTheme ?? ElementTheme.Default;
                 var isSubmitting = false;
                 var passwordChanged = false;
+                var showPolicyError = false;
 
                 var descriptionText = new TextBlock
                 {
@@ -84,13 +85,36 @@ namespace Lively.UI.WinUI.Views.Pages
                 var newPasswordBox = new PasswordBox
                 {
                     Header = resources.GetString("ClientAccountNewPasswordLabel/Text"),
-                    PlaceholderText = resources.GetString("ClientAccountNewPasswordPlaceholder")
+                    PlaceholderText = resources.GetString("ClientAccountNewPasswordPlaceholder"),
+                    MaxLength = ClientAccountViewModel.PasswordMaxLength
                 };
+
+                var passwordRuleHint = new TextBlock
+                {
+                    Text = resources.GetString("ClientAccountPasswordRuleHint"),
+                    TextWrapping = TextWrapping.WrapWholeWords
+                };
+                if (captionStyleObj is Style ruleCaptionStyle)
+                {
+                    passwordRuleHint.Style = ruleCaptionStyle;
+                }
+                if (secondaryBrushObj is Brush ruleSecondaryBrush)
+                {
+                    passwordRuleHint.Foreground = ruleSecondaryBrush;
+                }
+
+                var newPasswordGroup = new StackPanel
+                {
+                    Spacing = 4
+                };
+                newPasswordGroup.Children.Add(newPasswordBox);
+                newPasswordGroup.Children.Add(passwordRuleHint);
 
                 var confirmPasswordBox = new PasswordBox
                 {
                     Header = resources.GetString("ClientAccountConfirmPasswordLabel/Text"),
-                    PlaceholderText = resources.GetString("ClientAccountConfirmPasswordPlaceholder")
+                    PlaceholderText = resources.GetString("ClientAccountConfirmPasswordPlaceholder"),
+                    MaxLength = ClientAccountViewModel.PasswordMaxLength
                 };
 
                 var validationText = new TextBlock
@@ -130,7 +154,7 @@ namespace Lively.UI.WinUI.Views.Pages
                     Spacing = 12
                 };
                 contentPanel.Children.Add(descriptionText);
-                contentPanel.Children.Add(newPasswordBox);
+                contentPanel.Children.Add(newPasswordGroup);
                 contentPanel.Children.Add(confirmPasswordBox);
                 contentPanel.Children.Add(validationText);
                 contentPanel.Children.Add(errorBar);
@@ -148,6 +172,20 @@ namespace Lively.UI.WinUI.Views.Pages
                     XamlRoot = xamlRoot
                 };
 
+                void SetValidationMessage(string message)
+                {
+                    if (string.IsNullOrWhiteSpace(message))
+                    {
+                        validationText.Text = string.Empty;
+                        validationText.Visibility = Visibility.Collapsed;
+                    }
+                    else
+                    {
+                        validationText.Text = message;
+                        validationText.Visibility = Visibility.Visible;
+                    }
+                }
+
                 void UpdateValidationState()
                 {
                     errorBar.IsOpen = false;
@@ -157,23 +195,71 @@ namespace Lively.UI.WinUI.Views.Pages
                     var confirmPwd = confirmPasswordBox.Password;
                     var hasNew = !string.IsNullOrWhiteSpace(newPwd);
                     var hasConfirm = !string.IsNullOrEmpty(confirmPwd);
-                    var matches = hasNew && string.Equals(newPwd, confirmPwd, StringComparison.Ordinal);
+                    var policyOk = ClientAccountViewModel.IsPasswordPolicySatisfied(newPwd);
 
-                    if (hasConfirm && !string.Equals(newPwd, confirmPwd, StringComparison.Ordinal))
+                    if (policyOk)
                     {
-                        validationText.Text = resources.GetString("ClientAccountPasswordsDoNotMatch");
-                        validationText.Visibility = Visibility.Visible;
+                        showPolicyError = false;
+                    }
+
+                    if (showPolicyError && hasNew && !policyOk)
+                    {
+                        SetValidationMessage(resources.GetString("ClientAccountPasswordPolicyError"));
+                    }
+                    else if (hasConfirm && !string.Equals(newPwd, confirmPwd, StringComparison.Ordinal))
+                    {
+                        SetValidationMessage(resources.GetString("ClientAccountPasswordsDoNotMatch"));
                     }
                     else
                     {
-                        validationText.Visibility = Visibility.Collapsed;
+                        SetValidationMessage(string.Empty);
                     }
 
-                    dialog.IsPrimaryButtonEnabled = !isSubmitting && matches;
+                    dialog.IsPrimaryButtonEnabled = !isSubmitting && viewModel.IsSignedIn && hasNew && hasConfirm;
+                }
+
+                bool ValidateBeforeSubmit()
+                {
+                    var newPwd = newPasswordBox.Password;
+                    var confirmPwd = confirmPasswordBox.Password;
+
+                    if (string.IsNullOrWhiteSpace(newPwd))
+                    {
+                        SetValidationMessage(resources.GetString("ClientAccountPasswordRequired"));
+                        newPasswordBox.Focus(FocusState.Programmatic);
+                        return false;
+                    }
+
+                    if (!ClientAccountViewModel.IsPasswordPolicySatisfied(newPwd))
+                    {
+                        showPolicyError = true;
+                        SetValidationMessage(resources.GetString("ClientAccountPasswordPolicyError"));
+                        newPasswordBox.Focus(FocusState.Programmatic);
+                        return false;
+                    }
+
+                    if (!string.Equals(newPwd, confirmPwd, StringComparison.Ordinal))
+                    {
+                        SetValidationMessage(resources.GetString("ClientAccountPasswordsDoNotMatch"));
+                        confirmPasswordBox.Focus(FocusState.Programmatic);
+                        return false;
+                    }
+
+                    SetValidationMessage(string.Empty);
+                    return true;
                 }
 
                 newPasswordBox.PasswordChanged += (_, _) => UpdateValidationState();
                 confirmPasswordBox.PasswordChanged += (_, _) => UpdateValidationState();
+                newPasswordBox.LostFocus += (_, _) =>
+                {
+                    if (!string.IsNullOrWhiteSpace(newPasswordBox.Password)
+                        && !ClientAccountViewModel.IsPasswordPolicySatisfied(newPasswordBox.Password))
+                    {
+                        showPolicyError = true;
+                        UpdateValidationState();
+                    }
+                };
 
                 newPasswordBox.KeyDown += (_, keyArgs) =>
                 {
@@ -189,17 +275,7 @@ namespace Lively.UI.WinUI.Views.Pages
                     if (keyArgs.Key == VirtualKey.Enter && !dialog.IsPrimaryButtonEnabled)
                     {
                         keyArgs.Handled = true;
-                        if (string.IsNullOrWhiteSpace(newPasswordBox.Password))
-                        {
-                            validationText.Text = resources.GetString("ClientAccountPasswordRequired");
-                            validationText.Visibility = Visibility.Visible;
-                            newPasswordBox.Focus(FocusState.Programmatic);
-                        }
-                        else if (!string.Equals(newPasswordBox.Password, confirmPasswordBox.Password, StringComparison.Ordinal))
-                        {
-                            validationText.Text = resources.GetString("ClientAccountPasswordsDoNotMatch");
-                            validationText.Visibility = Visibility.Visible;
-                        }
+                        ValidateBeforeSubmit();
                     }
                 };
 
@@ -208,6 +284,12 @@ namespace Lively.UI.WinUI.Views.Pages
                 dialog.PrimaryButtonClick += async (_, args) =>
                 {
                     if (isSubmitting)
+                    {
+                        args.Cancel = true;
+                        return;
+                    }
+
+                    if (!ValidateBeforeSubmit())
                     {
                         args.Cancel = true;
                         return;
@@ -237,6 +319,7 @@ namespace Lively.UI.WinUI.Views.Pages
                         else
                         {
                             args.Cancel = true;
+                            errorBar.Severity = !viewModel.IsSignedIn ? InfoBarSeverity.Warning : InfoBarSeverity.Error;
                             errorBar.Message = string.IsNullOrWhiteSpace(errorMessage)
                                 ? resources.GetString("ClientAccountPasswordChangeFailed")
                                 : errorMessage;
@@ -247,13 +330,14 @@ namespace Lively.UI.WinUI.Views.Pages
                     finally
                     {
                         submittingBar.Visibility = Visibility.Collapsed;
-                        newPasswordBox.IsEnabled = true;
-                        confirmPasswordBox.IsEnabled = true;
+                        newPasswordBox.IsEnabled = viewModel.IsSignedIn;
+                        confirmPasswordBox.IsEnabled = viewModel.IsSignedIn;
                         isSubmitting = false;
                         if (!passwordChanged)
                         {
-                            dialog.IsPrimaryButtonEnabled = !string.IsNullOrWhiteSpace(newPasswordBox.Password)
-                                && string.Equals(newPasswordBox.Password, confirmPasswordBox.Password, StringComparison.Ordinal);
+                            dialog.IsPrimaryButtonEnabled = viewModel.IsSignedIn
+                                && !string.IsNullOrWhiteSpace(newPasswordBox.Password)
+                                && !string.IsNullOrEmpty(confirmPasswordBox.Password);
                         }
                         deferral.Complete();
                     }

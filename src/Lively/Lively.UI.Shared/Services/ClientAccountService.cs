@@ -21,6 +21,20 @@ using System.Threading.Tasks;
 
 namespace Lively.UI.Shared.Services
 {
+    public sealed class ClientAccountApiException : HttpRequestException
+    {
+        public ClientAccountApiException(HttpStatusCode statusCode, int? businessCode, string serverMessage, string message)
+            : base(message, null, statusCode)
+        {
+            BusinessCode = businessCode;
+            ServerMessage = serverMessage;
+        }
+
+        public int? BusinessCode { get; }
+
+        public string ServerMessage { get; }
+    }
+
     public enum ClientAccountAuthIntent
     {
         SignIn,
@@ -387,10 +401,42 @@ namespace Lively.UI.Shared.Services
 
         private async Task<JObject> EnsureBusinessSuccessAsync(HttpResponseMessage response, CancellationToken cancellationToken)
         {
-            response.EnsureSuccessStatusCode();
-            var json = JObject.Parse(await response.Content.ReadAsStringAsync());
-            if (json.Value<int?>("code") != 200)
-                throw new InvalidOperationException(json.Value<string>("message") ?? "The account request failed.");
+            var body = await response.Content.ReadAsStringAsync();
+            JObject json = null;
+            if (!string.IsNullOrWhiteSpace(body))
+            {
+                try
+                {
+                    json = JObject.Parse(body);
+                }
+                catch (JsonException)
+                {
+                }
+            }
+
+            var businessCode = json?.Value<int?>("code");
+            var serverMessage = json?.Value<string>("message")?.Trim();
+
+            if (!response.IsSuccessStatusCode)
+            {
+                throw new ClientAccountApiException(
+                    response.StatusCode,
+                    businessCode,
+                    serverMessage,
+                    string.IsNullOrWhiteSpace(serverMessage)
+                        ? $"Response status code does not indicate success: {(int)response.StatusCode} ({response.ReasonPhrase})."
+                        : serverMessage);
+            }
+
+            if (json == null || businessCode != 200)
+            {
+                throw new ClientAccountApiException(
+                    response.StatusCode,
+                    businessCode,
+                    serverMessage,
+                    string.IsNullOrWhiteSpace(serverMessage) ? "The account request failed." : serverMessage);
+            }
+
             return json["data"] as JObject;
         }
 

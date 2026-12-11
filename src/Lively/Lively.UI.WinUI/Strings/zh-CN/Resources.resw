@@ -1409,6 +1409,9 @@ Grid 网格：利用网格算法更精准地确定暂停时机</value>
   <data name="ClientAccountNewPasswordPlaceholder" xml:space="preserve"><value>输入新密码</value></data>
   <data name="ClientAccountConfirmPasswordPlaceholder" xml:space="preserve"><value>再次输入新密码</value></data>
   <data name="ClientAccountPasswordRequired" xml:space="preserve"><value>请输入新密码。</value></data>
+  <data name="ClientAccountPasswordRuleHint" xml:space="preserve"><value>8–64 位，至少包含字母和数字</value></data>
+  <data name="ClientAccountPasswordPolicyError" xml:space="preserve"><value>密码需为 8–64 位，且至少包含字母和数字。</value></data>
+  <data name="ClientAccountPasswordChangeNetworkFailed" xml:space="preserve"><value>无法连接到服务器，请检查网络后重试。</value></data>
   <data name="ClientAccountBackButton/AutomationProperties.Name" xml:space="preserve"><value>返回账号</value></data>
   <data name="ClientAccountBackButton/ToolTipService.ToolTip" xml:space="preserve"><value>返回账号</value></data>
   <data name="ClientAccountChangePasswordMenu/Text" xml:space="preserve"><value>修改密码</value></data>

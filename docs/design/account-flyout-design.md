@@ -19,7 +19,7 @@
 2. **语义副标题替代状态胶囊**：标题下方以单行柔和次级文案直述状态与价值（已登录：`已登录 · 云端收藏已同步`；未登录：`未登录 · 公开壁纸免费使用`；等待态：`等待浏览器登录` / `等待浏览器注册`）。
 3. **主次分明的游客引导**：1–2 句精简价值说明 + 全宽 `AccentButtonStyle` 主按钮（`通过浏览器登录` / 失败后为 `重试`）+ 底部居中的轻量行内 `HyperlinkButton`（`还没有账号？ 注册账号`；注册失败进入重试态时自动切换为 `改用已有账号登录`）。仅在警告/错误/成功时显示内联 `InfoBar`，避免幽灵留白。
 4. **Win11 原生菜单行**：已登录操作区移除 `32×32` 图标磁贴，采用 `40 DIP` 行高、`16px` 图标与 `12 DIP` 图文间距；`修改密码` 与 `退出登录` 之间以 1px 内缩分隔线（`Margin="10,4"`）隔离；`退出登录` 使用 `BreadJMenuDestructiveRowButtonStyle`（`Styles/Buttons.xaml`），确保悬停态保留 `SystemFillColorCriticalBrush` 警示色且 `IsBusy` 禁用态自动降至 `0.45` 不透明度。
-5. **独立 `ContentDialog` 修改密码**：点击「修改密码」先隐藏 Flyout，再打开原生 `ContentDialog`（内容宽 340 DIP）。支持 `Enter` 键跳转至确认框并触发提交、`Esc` 取消、实时区分空值与两次不一致并联动 `IsPrimaryButtonEnabled`、提交中显示 2px 进度条并锁定输入、失败时保留弹窗并以内联 `InfoBar` 展示错误、关闭时清空密码字段；改密成功后自动关闭弹窗、重新展开账号浮层并进入浏览器重授权等待态。
+5. **独立 `ContentDialog` 修改密码**：点击「修改密码」先隐藏 Flyout，再打开原生 `ContentDialog`（内容宽 340 DIP）。新密码框下方常驻规则说明（`8–64 位，至少包含字母和数字`，`MaxLength=64`）；支持 `Enter` 键跳转至确认框并触发提交、`Esc` 取消；采用「失焦/提交时校验、修改满足后即时消错」策略（必填项非空即可点击提交，避免静默置灰按钮，校验不通过时就地提示原因并聚焦对应输入框）；提交中显示 2px 进度条并锁定输入；服务端失败时保留弹窗并透传语义化错误（`400/422` 展示后端具体业务消息、`401` 切警告态提示会话过期并锁定继续提交、网络异常给明确连接提示）；关闭时清空密码字段；改密成功后自动关闭弹窗、重新展开账号浮层并进入浏览器重授权等待态。
 
 > 局部令牌与样式：`BrandAvatarGradientBrush` 与 `BrandAvatarForegroundBrush` 定义于 `Styles/Tokens.xaml`（覆盖 `Default`、`Light`、`HighContrast` 三套主题）；`BreadJMenuDestructiveRowButtonStyle` 与 `BreadJDestructiveButtonStyle` 定义于 `Styles/Buttons.xaml`。
 
@@ -42,7 +42,7 @@
 | 游客正文区 | `Padding="16,12,16,14"`、`Spacing=12`；主按钮 `MinHeight=36` | 全宽 `AccentButtonStyle` 主 CTA + 居中轻量 `HyperlinkButton` 注册/切换入口 |
 | 等待浏览器状态 | 顶部贴边 `2px` `ProgressBar`；正文 `Padding="16,14,16,16"`、`Spacing=12` | 头部不重复显示 `ProgressRing`；提供状态说明、待续接收藏提示与 `取消登录` 按钮 |
 | 已登录菜单区 | 容器 `Padding="6,6,6,8"`、`Spacing=2`；行高 `40`、`Padding="10,0"` | 无图标底块，直接用 `16px` Segoe Fluent Icons + `12` 间距；`退出登录` 前加 `Margin="10,4"` 内缩分隔线 |
-| 修改密码弹窗 | 原生 `ContentDialog`，内容宽 `340`，`Spacing=12` | 打开前先关闭 Flyout；含说明文案、双 `PasswordBox`、实时校验提示、内联 `InfoBar` 错误与 `2px` 提交进度条 |
+| 修改密码弹窗 | 原生 `ContentDialog`，内容宽 `340`，`Spacing=12` | 打开前先关闭 Flyout；含说明文案、双 `PasswordBox`（`MaxLength=64`）、常驻规则说明、就地校验提示、内联 `InfoBar` 语义错误与 `2px` 提交进度条 |
 
 ## 线框与状态
 
@@ -107,10 +107,11 @@
 │                                        │
 │  新密码                                │
 │  [ 输入新密码                       ]  │
+│  8–64 位，至少包含字母和数字           │  ← 常驻规则说明（Caption）
 │                                        │
 │  确认新密码                            │
 │  [ 再次输入新密码                   ]  │
-│  两次输入的新密码不一致。              │  ← 仅实时校验失败时显示
+│  密码需为 8–64 位，且至少包含字母和数字。│  ← 失焦/提交不通过时就地显示
 │                                        │
 │                   [ 更新密码 ] [ 取消 ]│
 ╰────────────────────────────────────────╯
@@ -121,13 +122,14 @@
 ## 实施入口
 
 1. `src/Lively/Lively.UI.WinUI/Styles/Buttons.xaml`：新增 `BreadJMenuDestructiveRowButtonStyle`，提供原生菜单行悬停、警示前景与禁用态降不透明度反馈。
-2. `src/Lively/Lively.UI.Shared/ViewModels/ClientAccountViewModel.cs`：维护 `AccountSubtitleText`、`IsHeaderSpinnerVisible`，并拆分 `SubmitPasswordChangeAsync` 与 `BeginPostPasswordChangeReauthorizeAsync` 以支持 `ContentDialog` 失败留窗与成功后重授权。
-3. `src/Lively/Lively.UI.WinUI/Views/MainWindow.xaml` 与 `MainWindow.xaml.cs`：配置 `ClientAccountFlyout` 继承 `DefaultFlyoutPresenterStyle`、宽 320 DIP 且保留 `OverlayCornerRadius`，暴露 `ShowClientAccountFlyout()` 与 `HideClientAccountFlyout()` 防止浮层与弹窗叠加。
-4. `src/Lively/Lively.UI.WinUI/Views/Pages/ClientAccountView.xaml` 与 `ClientAccountView.xaml.cs`：落地去重装饰头部、轻量游客引导、2px 贴边进度条、Win11 原生菜单行，以及独立 `ContentDialog` 改密和退出确认交互。
-5. `src/Lively/Lively.UI.WinUI/Strings/{zh-CN,en-US}/Resources.resw`：同步维护中英文副标题、按钮文案与改密弹窗提示键。
+2. `src/Lively/Lively.UI.Shared/Services/ClientAccountService.cs`：新增继承自 `HttpRequestException` 的 `ClientAccountApiException`，并在 `EnsureBusinessSuccessAsync` 中先解析服务端 JSON 业务 `code` / `message` 再抛出，避免非 2xx 响应吞掉后端校验原因。
+3. `src/Lively/Lively.UI.Shared/ViewModels/ClientAccountViewModel.cs`：维护 `AccountSubtitleText`、`IsHeaderSpinnerVisible` 与与后端对齐的 `IsPasswordPolicySatisfied`（8–64 位且含字母和数字），拆分 `SubmitPasswordChangeAsync` 与 `BeginPostPasswordChangeReauthorizeAsync`，并按 `401` / `400` / 网络异常分层映射改密错误。
+4. `src/Lively/Lively.UI.WinUI/Views/MainWindow.xaml` 与 `MainWindow.xaml.cs`：配置 `ClientAccountFlyout` 继承 `DefaultFlyoutPresenterStyle`、宽 320 DIP 且保留 `OverlayCornerRadius`，暴露 `ShowClientAccountFlyout()` 与 `HideClientAccountFlyout()` 防止浮层与弹窗叠加。
+5. `src/Lively/Lively.UI.WinUI/Views/Pages/ClientAccountView.xaml` 与 `ClientAccountView.xaml.cs`：落地去重装饰头部、轻量游客引导、2px 贴边进度条、Win11 原生菜单行，以及独立 `ContentDialog` 改密（含常驻规则说明、失焦/提交校验与语义错误 `InfoBar`）和退出确认交互。
+6. `src/Lively/Lively.UI.WinUI/Strings/{zh-CN,en-US}/Resources.resw`：同步维护中英文副标题、按钮文案、改密规则说明与错误提示键。
 
 ## 验收
 
 - 运行 `powershell -ExecutionPolicy Bypass -File scripts/check-ui-guidelines.ps1 -All` 退出码为 `0`（零硬编码色值、零 `<Style.Resources>`、圆角合规、中英文 `.resw` 键一致）。
 - 编译 `Lively.UI.WinUI`（Debug / x64）零错误通过。
-- 在深色 / 浅色 / 高对比度主题，以及 700 DIP 最小窗口、100% / 200% 缩放下目检游客、等待登录或注册、已登录（含短名/长名/中文/英文用户名）、修改密码弹窗（含切窗口保活、Enter 跳转/提交、不一致校验、失败留窗提示、成功后自动重授权）与退出登录确认（含 Flyout 先关再弹窗、正常与异常状态提示）。
+- 在深色 / 浅色 / 高对比度主题，以及 700 DIP 最小窗口、100% / 200% 缩放下目检游客、等待登录或注册、已登录（含短名/长名/中文/英文用户名）、修改密码弹窗（含切窗口保活、常驻规则提示、Enter 跳转/提交、规则不符/不一致就地校验与聚焦、后端 `400`/`401`/断网错误透传留窗、成功后自动重授权）与退出登录确认（含 Flyout 先关再弹窗、正常与异常状态提示）。

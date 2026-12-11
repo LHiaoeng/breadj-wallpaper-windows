@@ -4,6 +4,8 @@ using Lively.Common.Services;
 using Lively.UI.Shared.Services;
 using System;
 using System.Globalization;
+using System.Net;
+using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -11,6 +13,9 @@ namespace Lively.UI.Shared.ViewModels
 {
     public sealed partial class ClientAccountViewModel : ObservableObject
     {
+        public const int PasswordMinLength = 8;
+        public const int PasswordMaxLength = 64;
+
         private readonly ClientAccountService accountService;
         private readonly WallpaperCatalogService catalogService;
         private readonly IResourceService resources;
@@ -21,6 +26,27 @@ namespace Lively.UI.Shared.ViewModels
 
         public event Action<long, bool> PendingFavoriteCompleted;
         public event EventHandler PasswordChangeCompleted;
+
+        public static bool IsPasswordPolicySatisfied(string password)
+        {
+            if (string.IsNullOrEmpty(password) || password.Length < PasswordMinLength || password.Length > PasswordMaxLength)
+                return false;
+
+            var hasLetter = false;
+            var hasDigit = false;
+            foreach (var ch in password)
+            {
+                if ((ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z'))
+                    hasLetter = true;
+                else if (ch >= '0' && ch <= '9')
+                    hasDigit = true;
+
+                if (hasLetter && hasDigit)
+                    return true;
+            }
+
+            return false;
+        }
 
         public ClientAccountViewModel(ClientAccountService accountService, WallpaperCatalogService catalogService,
             IResourceService resources)
@@ -262,6 +288,8 @@ namespace Lively.UI.Shared.ViewModels
                 return (false, string.Empty);
             if (string.IsNullOrWhiteSpace(newPassword))
                 return (false, resources.GetString("ClientAccountPasswordRequired"));
+            if (!IsPasswordPolicySatisfied(newPassword))
+                return (false, resources.GetString("ClientAccountPasswordPolicyError"));
             if (!string.Equals(newPassword, confirmPassword, StringComparison.Ordinal))
                 return (false, resources.GetString("ClientAccountPasswordsDoNotMatch"));
 
@@ -278,17 +306,43 @@ namespace Lively.UI.Shared.ViewModels
                 PasswordChangeCompleted?.Invoke(this, EventArgs.Empty);
                 return (true, string.Empty);
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                var errorMessage = resources.GetString("ClientAccountPasswordChangeFailed");
-                SetStatus(errorMessage, "Error");
                 SyncState();
+                var (errorMessage, severity) = ResolvePasswordChangeError(ex);
+                SetStatus(errorMessage, severity);
                 return (false, errorMessage);
             }
             finally
             {
                 IsBusy = false;
             }
+        }
+
+        private (string Message, string Severity) ResolvePasswordChangeError(Exception ex)
+        {
+            if (ex is ClientAccountApiException apiEx)
+            {
+                if (apiEx.StatusCode == HttpStatusCode.Unauthorized)
+                {
+                    SetLastAuthIntent(ClientAccountAuthIntent.SignIn);
+                    IsSignInRetryAvailable = !IsSignedIn;
+                    return (resources.GetString("ClientAccountSessionExpired"), "Warning");
+                }
+
+                if (!string.IsNullOrWhiteSpace(apiEx.ServerMessage))
+                    return (apiEx.ServerMessage, "Error");
+
+                if (apiEx.StatusCode == HttpStatusCode.BadRequest || apiEx.StatusCode == HttpStatusCode.UnprocessableEntity)
+                    return (resources.GetString("ClientAccountPasswordPolicyError"), "Error");
+
+                return (resources.GetString("ClientAccountPasswordChangeFailed"), "Error");
+            }
+
+            if (ex is HttpRequestException || ex is TaskCanceledException)
+                return (resources.GetString("ClientAccountPasswordChangeNetworkFailed"), "Error");
+
+            return (resources.GetString("ClientAccountPasswordChangeFailed"), "Error");
         }
 
         public async Task BeginPostPasswordChangeReauthorizeAsync()
@@ -334,7 +388,17 @@ namespace Lively.UI.Shared.ViewModels
         {
             if (IsBusy || !IsSignedIn)
                 return;
-            if (string.IsNullOrWhiteSpace(NewPassword) || !string.Equals(NewPassword, ConfirmPassword, StringComparison.Ordinal))
+            if (string.IsNullOrWhiteSpace(NewPassword))
+            {
+                SetStatus(resources.GetString("ClientAccountPasswordRequired"), "Error");
+                return;
+            }
+            if (!IsPasswordPolicySatisfied(NewPassword))
+            {
+                SetStatus(resources.GetString("ClientAccountPasswordPolicyError"), "Error");
+                return;
+            }
+            if (!string.Equals(NewPassword, ConfirmPassword, StringComparison.Ordinal))
             {
                 SetStatus(resources.GetString("ClientAccountPasswordsDoNotMatch"), "Error");
                 return;
@@ -364,14 +428,20 @@ namespace Lively.UI.Shared.ViewModels
                 SyncState();
                 IsSignInRetryAvailable = passwordChanged;
             }
-            catch (Exception)
+            catch (Exception ex)
             {
                 ClearPendingFavorite();
-                SetStatus(resources.GetString(passwordChanged
-                    ? "ClientAccountSignInFailed"
-                    : "ClientAccountPasswordChangeFailed"), "Error");
                 SyncState();
-                IsSignInRetryAvailable = passwordChanged;
+                if (passwordChanged)
+                {
+                    SetStatus(resources.GetString("ClientAccountSignInFailed"), "Error");
+                    IsSignInRetryAvailable = true;
+                }
+                else
+                {
+                    var (errorMessage, severity) = ResolvePasswordChangeError(ex);
+                    SetStatus(errorMessage, severity);
+                }
             }
             finally
             {
