@@ -17,7 +17,7 @@
 
 1. `src/installer/Script_x64.iss` 的 `MyAppName`、`MyAppPublisher`、URL、`AppId` 仍是上游 Lively 值。Inno 的 `AppId` 决定升级和卸载身份；如果这是独立产品，应在首次正式发布前确定自己的永久 AppId，并明确已有安装用户的迁移方案。[Inno AppId](https://jrsoftware.org/ishelp/topic_setup_appid.htm)。
 2. `src/Lively/Lively.Common.Services/GithubUpdaterService.cs` 的 Release 更新检查仍读取 `rocksdanister/lively`。新产品的安装包不能引导用户下载上游包。确定自己的版本源；在其签名与完整性验证就绪前，先关闭自动下载/安装入口。
-3. `Script_x64.iss` 固定引用 .NET Desktop Runtime `9.0.11`，而核心和 WinUI 目标是 `net9.0`。微软列出的 .NET 9 支持结束日为 **2026-11-11**；应在公开发布前规划迁移到受支持的 .NET 10 LTS，或至少明确短期维护窗口与补丁更新。Framework-dependent 应用可使用同主版本的最新已安装补丁；self-contained 应用要随应用重发运行时安全补丁。[.NET 生命周期](https://learn.microsoft.com/en-us/lifecycle/products/microsoft-net-and-net-core)、[.NET 部署](https://learn.microsoft.com/en-us/dotnet/core/deploying/)。
+3. `Script_x64.iss` 固定引用 .NET Desktop Runtime `9.0.11`，而核心和 WinUI 目标是 `net9.0`。微软列出的 .NET 9 支持结束日为 **2026-11-10**（2026-11-04 核对更正）；应在公开发布前规划迁移到受支持的 .NET 10 LTS，或至少明确短期维护窗口与补丁更新。Framework-dependent 应用可使用同主版本的最新已安装补丁；self-contained 应用要随应用重发运行时安全补丁。[.NET 生命周期公告](https://devblogs.microsoft.com/dotnet/dotnet-8-9-end-of-support/)、[.NET 部署](https://learn.microsoft.com/en-us/dotnet/core/deploying/)。
 4. `docs/deployment/client-wallpaper-v1-production.md` 当前判定 **NO-GO**，包含未完成的客户端验收、管理登录 HTTP 和 API 上游 HTTP 等正式发布门槛。先关闭这些门槛，再分发正式安装包。
 
 ## 建议的发布流水线
