@@ -55,7 +55,7 @@
 - [ ] 47 上现有 wildcard 证书实际覆盖 `api.breadj.com`，已核对私钥、续期并提前处理 2026-12-16 到期日；裸域名 `breadj.com` 的证书名称问题已单独处理或确认不影响本次域名。
 - [ ] `job.breadj.com`（XXL-JOB 管理入口）保持既有路由，不在本次发布中修改；确认其账号认证和管理来源限制。
 - [ ] MySQL 备份已经完成，恢复演练或已批准的恢复证据可用；迁移状态已确认，不会重复执行已应用的脚本。
-- [ ] 后端生产凭据已从仓库和构建制品外置到现有受控配置途径。`light-shadow-wallpaper-admin/admin/src/main/resources/application-prod.yml` 含数据库、Redis、OSS 和外部 OAuth 等敏感配置项；OSS 对接文档明确记录生产配置存在明文 `access-key` / `access-secret`。父 POM 会将 YAML 资源打包进 WAR。发布前须外置真实凭据、轮换已暴露凭据，并检查最终 WAR 不含有效密钥。
+- [ ] 后端生产凭据风险确认（首版暂缓外置）：已核实 `LHiaoeng/light-shadow-wallpaper-admin` 为独立私有仓库（无上游 Git 关联）。项目负责人明确接受首版暂缓将 `application.yml` / `application-prod.yml` 中的数据库、Redis、OSS、R2 及外部 OAuth 凭据外置的风险；上线前须确保仓库严格保持私有、最终 `ROOT.war` 仅在受控本机与 117 之间传输且不外流，后续迭代再按 Tomcat 外置配置迁出并轮换密钥。
 - [ ] 前端 `.env.production` 的 `VITE_*` 配置按公开浏览器配置审查。`VITE_PASSWORD_SECRET_KEY` 被前端代码读取并编进 JS，客户端可检查到它；不得把它或其他 `VITE_*` 值当作服务器端秘密。管理后台和 API 必须走 HTTPS；若该值承担安全密钥职责，应先修正认证设计。
 - [ ] Release API 基址为 `https://api.breadj.com/`；桌面回调为 `http://127.0.0.1:<动态端口>/oauth/callback`，OAuth 注册记录使用 loopback 端口匹配模板；授权页、`/client/login` 和确认接口均在 `api.breadj.com` 同源；这些值已在实际生产配置和 117 Nginx 路由中核对。不得把带签名媒体 URL 或 token 写入日志/截图。
 - [ ] 现有 XXL-Job 调度器已核验，确保发布期间同一任务不会因多实例同时运行而重复执行。
@@ -210,4 +210,4 @@ msbuild src/Lively/Lively.sln /restore /p:RestorePackagesConfig=true /p:Configur
 
 ## 8. 发布完成条件
 
-只有在 #16 本地门槛满足、三端制品来自批准版本且可回滚、生产凭据外置、数据库迁移核验通过、三端及跨端检查通过、用户本人完成正式关键链路并明确确认后，才可将首版记录为正式验收通过。否则保持 NO-GO，并记录未通过项。
+只有在 #16 本地门槛满足、三端制品来自批准版本且可回滚、后端凭据外置或私有仓库暂缓外置风险已确认、数据库迁移核验通过、三端及跨端检查通过、用户本人完成正式关键链路并明确确认后，才可将首版记录为正式验收通过。否则保持 NO-GO，并记录未通过项。
