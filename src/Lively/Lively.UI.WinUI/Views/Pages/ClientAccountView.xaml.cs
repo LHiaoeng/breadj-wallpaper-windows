@@ -4,15 +4,18 @@ using Lively.UI.WinUI.Extensions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 using System;
 using System.ComponentModel;
+using Windows.System;
 
 namespace Lively.UI.WinUI.Views.Pages
 {
     public sealed partial class ClientAccountView : UserControl
     {
         private readonly ClientAccountViewModel viewModel;
-        private bool isPasswordPanelOpen;
+        private bool isChangePasswordDialogOpen;
         private bool isSignOutConfirmOpen;
 
         public ClientAccountView()
@@ -26,7 +29,6 @@ namespace Lively.UI.WinUI.Views.Pages
         private void ClientAccountView_Loaded(object sender, RoutedEventArgs e)
         {
             viewModel.PropertyChanged += ViewModel_PropertyChanged;
-            viewModel.PasswordChangeCompleted += ViewModel_PasswordChangeCompleted;
             UpdatePresentation();
             _ = viewModel.RestoreAsync();
         }
@@ -35,30 +37,249 @@ namespace Lively.UI.WinUI.Views.Pages
         {
             ClearSensitiveInputs();
             viewModel.PropertyChanged -= ViewModel_PropertyChanged;
-            viewModel.PasswordChangeCompleted -= ViewModel_PasswordChangeCompleted;
         }
 
         public void ClearSensitiveInputs()
         {
-            isPasswordPanelOpen = false;
             viewModel.NewPassword = string.Empty;
             viewModel.ConfirmPassword = string.Empty;
-            NewPasswordBox.Password = string.Empty;
-            ConfirmPasswordBox.Password = string.Empty;
-            PasswordMismatchBanner.Visibility = Visibility.Collapsed;
-            UpdatePresentation();
         }
 
-        private void ChangePasswordButton_Click(object sender, RoutedEventArgs e)
+        private async void ChangePasswordButton_Click(object sender, RoutedEventArgs e)
         {
-            if (viewModel.IsBusy || !viewModel.IsSignedIn)
+            if (isChangePasswordDialogOpen || viewModel.IsBusy || !viewModel.IsSignedIn)
                 return;
 
-            ClearSensitiveInputs();
-            viewModel.ClearStatus();
-            isPasswordPanelOpen = true;
-            UpdatePresentation();
-            NewPasswordBox.Focus(FocusState.Programmatic);
+            isChangePasswordDialogOpen = true;
+            try
+            {
+                var resources = App.Services.GetRequiredService<IResourceService>();
+                var mainWindow = App.Services.GetRequiredService<MainWindow>();
+                mainWindow.HideClientAccountFlyout();
+
+                var xamlRoot = mainWindow.Content?.XamlRoot ?? XamlRoot;
+                if (xamlRoot == null)
+                    return;
+
+                var theme = (mainWindow.Content as FrameworkElement)?.ActualTheme ?? ElementTheme.Default;
+                var isSubmitting = false;
+                var passwordChanged = false;
+
+                var descriptionText = new TextBlock
+                {
+                    Text = resources.GetString("ClientAccountPasswordChangeDescription"),
+                    TextWrapping = TextWrapping.WrapWholeWords
+                };
+                if (Application.Current.Resources.TryGetValue("CaptionTextBlockStyle", out var captionStyleObj)
+                    && captionStyleObj is Style captionStyle)
+                {
+                    descriptionText.Style = captionStyle;
+                }
+                if (Application.Current.Resources.TryGetValue("TextFillColorSecondaryBrush", out var secondaryBrushObj)
+                    && secondaryBrushObj is Brush secondaryBrush)
+                {
+                    descriptionText.Foreground = secondaryBrush;
+                }
+
+                var newPasswordBox = new PasswordBox
+                {
+                    Header = resources.GetString("ClientAccountNewPasswordLabel/Text"),
+                    PlaceholderText = resources.GetString("ClientAccountNewPasswordPlaceholder")
+                };
+
+                var confirmPasswordBox = new PasswordBox
+                {
+                    Header = resources.GetString("ClientAccountConfirmPasswordLabel/Text"),
+                    PlaceholderText = resources.GetString("ClientAccountConfirmPasswordPlaceholder")
+                };
+
+                var validationText = new TextBlock
+                {
+                    TextWrapping = TextWrapping.WrapWholeWords,
+                    Visibility = Visibility.Collapsed
+                };
+                if (captionStyleObj is Style validationCaptionStyle)
+                {
+                    validationText.Style = validationCaptionStyle;
+                }
+                if (Application.Current.Resources.TryGetValue("SystemFillColorCriticalBrush", out var criticalBrushObj)
+                    && criticalBrushObj is Brush criticalBrush)
+                {
+                    validationText.Foreground = criticalBrush;
+                }
+
+                var errorBar = new InfoBar
+                {
+                    IsClosable = false,
+                    IsOpen = false,
+                    Severity = InfoBarSeverity.Error,
+                    Visibility = Visibility.Collapsed
+                };
+
+                var submittingBar = new ProgressBar
+                {
+                    Height = 2,
+                    MinHeight = 2,
+                    IsIndeterminate = true,
+                    Visibility = Visibility.Collapsed
+                };
+
+                var contentPanel = new StackPanel
+                {
+                    Width = 340,
+                    Spacing = 12
+                };
+                contentPanel.Children.Add(descriptionText);
+                contentPanel.Children.Add(newPasswordBox);
+                contentPanel.Children.Add(confirmPasswordBox);
+                contentPanel.Children.Add(validationText);
+                contentPanel.Children.Add(errorBar);
+                contentPanel.Children.Add(submittingBar);
+
+                var dialog = new ContentDialog
+                {
+                    Title = resources.GetString("ClientAccountPasswordChangeTitle/Text"),
+                    Content = contentPanel,
+                    PrimaryButtonText = resources.GetString("ClientAccountUpdatePassword/Content"),
+                    CloseButtonText = resources.GetString("Cancel/Content"),
+                    DefaultButton = ContentDialogButton.Primary,
+                    IsPrimaryButtonEnabled = false,
+                    RequestedTheme = theme,
+                    XamlRoot = xamlRoot
+                };
+
+                void UpdateValidationState()
+                {
+                    errorBar.IsOpen = false;
+                    errorBar.Visibility = Visibility.Collapsed;
+
+                    var newPwd = newPasswordBox.Password;
+                    var confirmPwd = confirmPasswordBox.Password;
+                    var hasNew = !string.IsNullOrWhiteSpace(newPwd);
+                    var hasConfirm = !string.IsNullOrEmpty(confirmPwd);
+                    var matches = hasNew && string.Equals(newPwd, confirmPwd, StringComparison.Ordinal);
+
+                    if (hasConfirm && !string.Equals(newPwd, confirmPwd, StringComparison.Ordinal))
+                    {
+                        validationText.Text = resources.GetString("ClientAccountPasswordsDoNotMatch");
+                        validationText.Visibility = Visibility.Visible;
+                    }
+                    else
+                    {
+                        validationText.Visibility = Visibility.Collapsed;
+                    }
+
+                    dialog.IsPrimaryButtonEnabled = !isSubmitting && matches;
+                }
+
+                newPasswordBox.PasswordChanged += (_, _) => UpdateValidationState();
+                confirmPasswordBox.PasswordChanged += (_, _) => UpdateValidationState();
+
+                newPasswordBox.KeyDown += (_, keyArgs) =>
+                {
+                    if (keyArgs.Key == VirtualKey.Enter)
+                    {
+                        keyArgs.Handled = true;
+                        confirmPasswordBox.Focus(FocusState.Programmatic);
+                    }
+                };
+
+                confirmPasswordBox.KeyDown += (_, keyArgs) =>
+                {
+                    if (keyArgs.Key == VirtualKey.Enter && !dialog.IsPrimaryButtonEnabled)
+                    {
+                        keyArgs.Handled = true;
+                        if (string.IsNullOrWhiteSpace(newPasswordBox.Password))
+                        {
+                            validationText.Text = resources.GetString("ClientAccountPasswordRequired");
+                            validationText.Visibility = Visibility.Visible;
+                            newPasswordBox.Focus(FocusState.Programmatic);
+                        }
+                        else if (!string.Equals(newPasswordBox.Password, confirmPasswordBox.Password, StringComparison.Ordinal))
+                        {
+                            validationText.Text = resources.GetString("ClientAccountPasswordsDoNotMatch");
+                            validationText.Visibility = Visibility.Visible;
+                        }
+                    }
+                };
+
+                dialog.Opened += (_, _) => newPasswordBox.Focus(FocusState.Programmatic);
+
+                dialog.PrimaryButtonClick += async (_, args) =>
+                {
+                    if (isSubmitting)
+                    {
+                        args.Cancel = true;
+                        return;
+                    }
+
+                    var deferral = args.GetDeferral();
+                    isSubmitting = true;
+                    newPasswordBox.IsEnabled = false;
+                    confirmPasswordBox.IsEnabled = false;
+                    dialog.IsPrimaryButtonEnabled = false;
+                    errorBar.IsOpen = false;
+                    errorBar.Visibility = Visibility.Collapsed;
+                    submittingBar.Visibility = Visibility.Visible;
+
+                    try
+                    {
+                        var (succeeded, errorMessage) = await viewModel.SubmitPasswordChangeAsync(
+                            newPasswordBox.Password,
+                            confirmPasswordBox.Password);
+
+                        if (succeeded)
+                        {
+                            passwordChanged = true;
+                            newPasswordBox.Password = string.Empty;
+                            confirmPasswordBox.Password = string.Empty;
+                        }
+                        else
+                        {
+                            args.Cancel = true;
+                            errorBar.Message = string.IsNullOrWhiteSpace(errorMessage)
+                                ? resources.GetString("ClientAccountPasswordChangeFailed")
+                                : errorMessage;
+                            errorBar.IsOpen = true;
+                            errorBar.Visibility = Visibility.Visible;
+                        }
+                    }
+                    finally
+                    {
+                        submittingBar.Visibility = Visibility.Collapsed;
+                        newPasswordBox.IsEnabled = true;
+                        confirmPasswordBox.IsEnabled = true;
+                        isSubmitting = false;
+                        if (!passwordChanged)
+                        {
+                            dialog.IsPrimaryButtonEnabled = !string.IsNullOrWhiteSpace(newPasswordBox.Password)
+                                && string.Equals(newPasswordBox.Password, confirmPasswordBox.Password, StringComparison.Ordinal);
+                        }
+                        deferral.Complete();
+                    }
+                };
+
+                try
+                {
+                    await dialog.ShowAsyncQueue();
+                }
+                finally
+                {
+                    newPasswordBox.Password = string.Empty;
+                    confirmPasswordBox.Password = string.Empty;
+                    ClearSensitiveInputs();
+                }
+
+                if (passwordChanged)
+                {
+                    mainWindow.ShowClientAccountFlyout();
+                    await viewModel.BeginPostPasswordChangeReauthorizeAsync();
+                }
+            }
+            finally
+            {
+                isChangePasswordDialogOpen = false;
+            }
         }
 
         private async void SignOutButton_Click(object sender, RoutedEventArgs e)
@@ -71,6 +292,8 @@ namespace Lively.UI.WinUI.Views.Pages
             {
                 var resources = App.Services.GetRequiredService<IResourceService>();
                 var mainWindow = App.Services.GetRequiredService<MainWindow>();
+                mainWindow.HideClientAccountFlyout();
+
                 var xamlRoot = mainWindow.Content?.XamlRoot ?? XamlRoot;
                 if (xamlRoot == null)
                     return;
@@ -98,7 +321,15 @@ namespace Lively.UI.WinUI.Views.Pages
 
                 var result = await dialog.ShowAsyncQueue();
                 if (result == ContentDialogResult.Primary && viewModel.IsSignedIn && !viewModel.IsBusy)
+                {
                     await viewModel.SignOutCommand.ExecuteAsync(null);
+                    if (viewModel.HasBannerStatus
+                        && (string.Equals(viewModel.StatusSeverity, "Warning", StringComparison.Ordinal)
+                            || string.Equals(viewModel.StatusSeverity, "Error", StringComparison.Ordinal)))
+                    {
+                        mainWindow.ShowClientAccountFlyout();
+                    }
+                }
             }
             finally
             {
@@ -106,72 +337,13 @@ namespace Lively.UI.WinUI.Views.Pages
             }
         }
 
-        private void BackButton_Click(object sender, RoutedEventArgs e)
-        {
-            if (viewModel.IsBusy)
-                return;
-
-            ClearSensitiveInputs();
-            viewModel.ClearStatus();
-            ChangePasswordButton.Focus(FocusState.Programmatic);
-        }
-
-        private void UpdatePasswordButton_Click(object sender, RoutedEventArgs e)
-        {
-            if (viewModel.IsBusy)
-                return;
-
-            PasswordMismatchBanner.Visibility = Visibility.Collapsed;
-            if (string.IsNullOrWhiteSpace(NewPasswordBox.Password)
-                || !string.Equals(NewPasswordBox.Password, ConfirmPasswordBox.Password, StringComparison.Ordinal))
-            {
-                PasswordMismatchBanner.Visibility = Visibility.Visible;
-                ConfirmPasswordBox.Focus(FocusState.Programmatic);
-                return;
-            }
-
-            viewModel.NewPassword = NewPasswordBox.Password;
-            viewModel.ConfirmPassword = ConfirmPasswordBox.Password;
-            viewModel.ChangePasswordCommand.Execute(null);
-        }
-
-        private void NewPasswordBox_PasswordChanged(object sender, RoutedEventArgs e)
-        {
-            viewModel.NewPassword = NewPasswordBox.Password;
-            PasswordMismatchBanner.Visibility = Visibility.Collapsed;
-        }
-
-        private void ConfirmPasswordBox_PasswordChanged(object sender, RoutedEventArgs e)
-        {
-            viewModel.ConfirmPassword = ConfirmPasswordBox.Password;
-            PasswordMismatchBanner.Visibility = Visibility.Collapsed;
-        }
-
-        private void ViewModel_PasswordChangeCompleted(object sender, EventArgs e)
-        {
-            ClearSensitiveInputs();
-        }
-
         private void ViewModel_PropertyChanged(object sender, PropertyChangedEventArgs e)
         {
-            if (e.PropertyName == nameof(ClientAccountViewModel.NewPassword) && string.IsNullOrEmpty(viewModel.NewPassword))
-                NewPasswordBox.Password = string.Empty;
-            if (e.PropertyName == nameof(ClientAccountViewModel.ConfirmPassword) && string.IsNullOrEmpty(viewModel.ConfirmPassword))
-                ConfirmPasswordBox.Password = string.Empty;
-
             UpdatePresentation();
         }
 
         private void UpdatePresentation()
         {
-            AccountPanel.Visibility = isPasswordPanelOpen ? Visibility.Collapsed : Visibility.Visible;
-            PasswordPanel.Visibility = isPasswordPanelOpen ? Visibility.Visible : Visibility.Collapsed;
-            BackButton.IsEnabled = !viewModel.IsBusy;
-            UpdatePasswordButton.IsEnabled = !viewModel.IsBusy;
-
-            if (isPasswordPanelOpen)
-                return;
-
             GuestPanel.Visibility = !viewModel.IsSignedIn && !viewModel.IsWaitingForBrowser
                 ? Visibility.Visible
                 : Visibility.Collapsed;

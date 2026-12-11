@@ -63,6 +63,26 @@ namespace Lively.UI.Shared.ViewModels
             }
         }
 
+        public string AccountSubtitleText
+        {
+            get
+            {
+                if (IsWaitingForBrowser && !IsSignedIn)
+                    return resources.GetString(lastAuthIntent == ClientAccountAuthIntent.Register
+                        ? "ClientAccountWaitingForBrowserRegistration"
+                        : "ClientAccountWaitingForBrowser");
+                if (IsRestoring)
+                    return resources.GetString("ClientAccountRestoring");
+                if (IsSignedIn)
+                    return string.IsNullOrWhiteSpace(Username)
+                        ? resources.GetString("ClientAccountUsernameUnavailable")
+                        : resources.GetString("ClientAccountSignedInSubtitle");
+                return resources.GetString("ClientAccountGuestSubtitle");
+            }
+        }
+
+        public bool IsHeaderSpinnerVisible => IsBusy && !IsWaitingForBrowser;
+
         [ObservableProperty]
         private string username;
 
@@ -122,6 +142,7 @@ namespace Lively.UI.Shared.ViewModels
             OnPropertyChanged(nameof(HasAccountInitial));
             OnPropertyChanged(nameof(AccountInitial));
             OnPropertyChanged(nameof(AccountStateText));
+            OnPropertyChanged(nameof(AccountSubtitleText));
         }
 
         partial void OnIsSignedInChanged(bool value)
@@ -130,6 +151,7 @@ namespace Lively.UI.Shared.ViewModels
             OnPropertyChanged(nameof(HasAccountInitial));
             OnPropertyChanged(nameof(AccountInitial));
             OnPropertyChanged(nameof(AccountStateText));
+            OnPropertyChanged(nameof(AccountSubtitleText));
         }
 
         partial void OnIsSignInRetryAvailableChanged(bool value) => NotifyGuestActionVisibility();
@@ -142,6 +164,7 @@ namespace Lively.UI.Shared.ViewModels
         {
             lastAuthIntent = intent;
             OnPropertyChanged(nameof(AccountStateText));
+            OnPropertyChanged(nameof(AccountSubtitleText));
             NotifyGuestActionVisibility();
         }
 
@@ -151,9 +174,20 @@ namespace Lively.UI.Shared.ViewModels
             OnPropertyChanged(nameof(IsSignInSecondaryActionVisible));
         }
 
-        partial void OnIsWaitingForBrowserChanged(bool value) => OnPropertyChanged(nameof(AccountStateText));
+        partial void OnIsBusyChanged(bool value) => OnPropertyChanged(nameof(IsHeaderSpinnerVisible));
 
-        partial void OnIsRestoringChanged(bool value) => OnPropertyChanged(nameof(AccountStateText));
+        partial void OnIsWaitingForBrowserChanged(bool value)
+        {
+            OnPropertyChanged(nameof(AccountStateText));
+            OnPropertyChanged(nameof(AccountSubtitleText));
+            OnPropertyChanged(nameof(IsHeaderSpinnerVisible));
+        }
+
+        partial void OnIsRestoringChanged(bool value)
+        {
+            OnPropertyChanged(nameof(AccountStateText));
+            OnPropertyChanged(nameof(AccountSubtitleText));
+        }
 
         [RelayCommand]
         private async Task SignIn()
@@ -220,6 +254,79 @@ namespace Lively.UI.Shared.ViewModels
         {
             ClearPendingFavorite();
             loginCancellation?.Cancel();
+        }
+
+        public async Task<(bool Succeeded, string ErrorMessage)> SubmitPasswordChangeAsync(string newPassword, string confirmPassword)
+        {
+            if (IsBusy || !IsSignedIn)
+                return (false, string.Empty);
+            if (string.IsNullOrWhiteSpace(newPassword))
+                return (false, resources.GetString("ClientAccountPasswordRequired"));
+            if (!string.Equals(newPassword, confirmPassword, StringComparison.Ordinal))
+                return (false, resources.GetString("ClientAccountPasswordsDoNotMatch"));
+
+            IsBusy = true;
+            SetStatus(resources.GetString("ClientAccountChangingPassword"));
+            try
+            {
+                await accountService.ChangePasswordAsync(newPassword, CancellationToken.None);
+                ClearPasswordFields();
+                SyncState();
+                SetStatus(resources.GetString("ClientAccountPasswordChangedReauthorize"), "Warning");
+                SetLastAuthIntent(ClientAccountAuthIntent.SignIn);
+                IsSignInRetryAvailable = false;
+                PasswordChangeCompleted?.Invoke(this, EventArgs.Empty);
+                return (true, string.Empty);
+            }
+            catch (Exception)
+            {
+                var errorMessage = resources.GetString("ClientAccountPasswordChangeFailed");
+                SetStatus(errorMessage, "Error");
+                SyncState();
+                return (false, errorMessage);
+            }
+            finally
+            {
+                IsBusy = false;
+            }
+        }
+
+        public async Task BeginPostPasswordChangeReauthorizeAsync()
+        {
+            if (IsBusy)
+                return;
+
+            loginCancellation = new CancellationTokenSource();
+            IsBusy = true;
+            SetLastAuthIntent(ClientAccountAuthIntent.SignIn);
+            IsSignInRetryAvailable = false;
+            IsWaitingForBrowser = true;
+            SetStatus(resources.GetString("ClientAccountPasswordChangedReauthorize"), "Warning");
+            try
+            {
+                await SignInCoreAsync(loginCancellation.Token, ClientAccountAuthIntent.SignIn);
+            }
+            catch (OperationCanceledException)
+            {
+                ClearPendingFavorite();
+                SetStatus(resources.GetString("ClientAccountSignInCancelled"), "Warning");
+                SyncState();
+                IsSignInRetryAvailable = true;
+            }
+            catch (Exception)
+            {
+                ClearPendingFavorite();
+                SetStatus(resources.GetString("ClientAccountSignInFailed"), "Error");
+                SyncState();
+                IsSignInRetryAvailable = true;
+            }
+            finally
+            {
+                IsWaitingForBrowser = false;
+                loginCancellation?.Dispose();
+                loginCancellation = null;
+                IsBusy = false;
+            }
         }
 
         [RelayCommand]

@@ -14,165 +14,167 @@
         <converters:StringToInfoBarSeverityConverter x:Key="InfoBarSeverityConverter" />
         <toolkitConverters:BoolNegationConverter x:Key="BoolNegationConverter" />
     </UserControl.Resources>
-    <Grid MaxWidth="344" HorizontalAlignment="Stretch">
-        <StackPanel x:Name="AccountPanel" Spacing="0">
+    <StackPanel
+        x:Name="AccountPanel"
+        MaxWidth="344"
+        HorizontalAlignment="Stretch"
+        Spacing="0">
+        <!--  Fluent 2 native identity header (single warm BreadJ focal point: 44x44 avatar)  -->
+        <Grid Padding="16,16,16,14" ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
             <Grid
-                Padding="18,18,16,16"
-                Background="{ThemeResource BrandHeaderGradientBrush}"
-                ColumnSpacing="14">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <Grid
-                    Width="48"
-                    Height="48"
-                    VerticalAlignment="Center">
-                    <Border
-                        Width="48"
-                        Height="48"
-                        Background="{ThemeResource BrandAvatarGradientBrush}"
-                        CornerRadius="24"
-                        Visibility="{Binding HasAccountInitial, Converter={StaticResource VisibilityConverter}}">
-                        <TextBlock
-                            HorizontalAlignment="Center"
-                            VerticalAlignment="Center"
-                            FontSize="20"
-                            FontWeight="SemiBold"
-                            Foreground="{ThemeResource BrandAvatarForegroundBrush}"
-                            Text="{Binding AccountInitial}" />
-                    </Border>
-                    <Border
-                        Width="48"
-                        Height="48"
-                        Background="{ThemeResource BrandSubtleFillBrush}"
-                        CornerRadius="24"
-                        Visibility="{Binding HasAccountInitial, Converter={StaticResource VisibilityConverter}, ConverterParameter=Reverse}">
-                        <FontIcon
-                            HorizontalAlignment="Center"
-                            VerticalAlignment="Center"
-                            FontSize="20"
-                            Foreground="{ThemeResource BrandForegroundBrush}"
-                            Glyph="&#xE77B;" />
-                    </Border>
-                </Grid>
-                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="5">
+                Width="44"
+                Height="44"
+                VerticalAlignment="Center">
+                <Border
+                    Width="44"
+                    Height="44"
+                    Background="{ThemeResource BrandAvatarGradientBrush}"
+                    CornerRadius="24"
+                    Visibility="{Binding HasAccountInitial, Converter={StaticResource VisibilityConverter}}">
                     <TextBlock
-                        x:Name="AccountIdentityText"
-                        FontSize="16"
-                        Style="{ThemeResource BodyStrongTextBlockStyle}"
-                        Text="{Binding AccountIdentity}"
-                        TextWrapping="WrapWholeWords" />
-                    <Border
-                        Padding="8,2"
-                        HorizontalAlignment="Left"
-                        Background="{ThemeResource SystemFillColorSuccessBackgroundBrush}"
-                        CornerRadius="10"
-                        Visibility="{Binding IsSignedIn, Converter={StaticResource VisibilityConverter}}">
-                        <StackPanel Orientation="Horizontal" Spacing="5">
-                            <Ellipse
-                                Width="6"
-                                Height="6"
-                                VerticalAlignment="Center"
-                                Fill="{ThemeResource SystemFillColorSuccessBrush}" />
-                            <TextBlock
-                                FontWeight="SemiBold"
-                                Foreground="{ThemeResource SystemFillColorSuccessBrush}"
-                                Style="{ThemeResource CaptionTextBlockStyle}"
-                                Text="{Binding AccountStateText}"
-                                TextWrapping="WrapWholeWords" />
-                        </StackPanel>
-                    </Border>
-                    <Border
-                        Padding="8,2"
-                        HorizontalAlignment="Left"
-                        Background="{ThemeResource SubtleFillColorSecondaryBrush}"
-                        CornerRadius="10"
-                        Visibility="{Binding IsSignedIn, Converter={StaticResource VisibilityConverter}, ConverterParameter=Reverse}">
-                        <TextBlock
-                            x:Name="AccountStateText"
-                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                            Style="{ThemeResource CaptionTextBlockStyle}"
-                            Text="{Binding AccountStateText}"
-                            TextWrapping="WrapWholeWords" />
-                    </Border>
-                </StackPanel>
-                <ProgressRing
-                    Grid.Column="2"
-                    Width="16"
-                    Height="16"
-                    VerticalAlignment="Center"
-                    IsActive="{Binding IsBusy}"
-                    Visibility="{Binding IsBusy, Converter={StaticResource VisibilityConverter}}" />
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        FontSize="18"
+                        FontWeight="SemiBold"
+                        Foreground="{ThemeResource BrandAvatarForegroundBrush}"
+                        Text="{Binding AccountInitial}" />
+                </Border>
+                <Border
+                    Width="44"
+                    Height="44"
+                    Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                    CornerRadius="24"
+                    Visibility="{Binding HasAccountInitial, Converter={StaticResource VisibilityConverter}, ConverterParameter=Reverse}">
+                    <FontIcon
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        FontSize="18"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Glyph="&#xE77B;" />
+                </Border>
+                <Border
+                    Width="12"
+                    Height="12"
+                    Padding="2"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Bottom"
+                    Background="{ThemeResource SolidBackgroundFillColorBaseBrush}"
+                    CornerRadius="6"
+                    Visibility="{Binding IsSignedIn, Converter={StaticResource VisibilityConverter}}">
+                    <Ellipse Fill="{ThemeResource SystemFillColorSuccessBrush}" />
+                </Border>
             </Grid>
-
-            <Border
-                Height="1"
-                Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
-
             <StackPanel
-                x:Name="GuestPanel"
-                Padding="16,14,16,16"
-                Spacing="14"
-                Visibility="Collapsed">
-                <InfoBar
-                    AutomationProperties.LiveSetting="Polite"
-                    IsClosable="False"
-                    IsOpen="{Binding HasBannerStatus}"
-                    Message="{Binding StatusText}"
-                    Severity="{Binding StatusSeverity, Converter={StaticResource InfoBarSeverityConverter}}"
-                    Visibility="{Binding HasBannerStatus, Converter={StaticResource VisibilityConverter}}" />
+                Grid.Column="1"
+                VerticalAlignment="Center"
+                Spacing="2">
                 <TextBlock
-                    AutomationProperties.LiveSetting="Polite"
+                    x:Name="AccountIdentityText"
+                    FontSize="15"
+                    MaxLines="2"
+                    Style="{ThemeResource BodyStrongTextBlockStyle}"
+                    Text="{Binding AccountIdentity}"
+                    TextTrimming="CharacterEllipsis"
+                    TextWrapping="WrapWholeWords" />
+                <TextBlock
+                    x:Name="AccountSubtitleText"
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                    LineHeight="20"
                     Style="{ThemeResource CaptionTextBlockStyle}"
-                    Text="{Binding StatusText}"
-                    TextWrapping="WrapWholeWords"
-                    Visibility="{Binding HasPlainStatus, Converter={StaticResource VisibilityConverter}}" />
-                <Button
-                    x:Uid="ClientAccountSignIn"
-                    MinHeight="40"
-                    HorizontalAlignment="Stretch"
-                    Command="{Binding SignInCommand}"
-                    IsEnabled="{Binding IsBusy, Converter={StaticResource BoolNegationConverter}}"
-                    Style="{StaticResource AccentButtonStyle}"
-                    Visibility="{Binding IsSignInRetryAvailable, Converter={StaticResource VisibilityConverter}, ConverterParameter=Reverse}" />
-                <Button
-                    x:Uid="ClientAccountRetrySignIn"
-                    MinHeight="40"
-                    HorizontalAlignment="Stretch"
-                    Command="{Binding RetryCommand}"
-                    IsEnabled="{Binding IsBusy, Converter={StaticResource BoolNegationConverter}}"
-                    Style="{StaticResource AccentButtonStyle}"
-                    Visibility="{Binding IsSignInRetryAvailable, Converter={StaticResource VisibilityConverter}}" />
-                <Button
-                    x:Uid="ClientAccountRegister"
-                    MinHeight="40"
-                    HorizontalAlignment="Stretch"
-                    Command="{Binding RegisterCommand}"
-                    IsEnabled="{Binding IsBusy, Converter={StaticResource BoolNegationConverter}}"
-                    Visibility="{Binding IsRegisterActionVisible, Converter={StaticResource VisibilityConverter}}" />
-                <Button
-                    x:Uid="ClientAccountSignIn"
-                    MinHeight="40"
-                    HorizontalAlignment="Stretch"
-                    Command="{Binding SignInCommand}"
-                    IsEnabled="{Binding IsBusy, Converter={StaticResource BoolNegationConverter}}"
-                    Visibility="{Binding IsSignInSecondaryActionVisible, Converter={StaticResource VisibilityConverter}}" />
+                    Text="{Binding AccountSubtitleText}"
+                    TextWrapping="WrapWholeWords" />
             </StackPanel>
+            <ProgressRing
+                Grid.Column="2"
+                Width="16"
+                Height="16"
+                VerticalAlignment="Center"
+                IsActive="{Binding IsHeaderSpinnerVisible}"
+                Visibility="{Binding IsHeaderSpinnerVisible, Converter={StaticResource VisibilityConverter}}" />
+        </Grid>
 
+        <Border Height="1" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+
+        <!--  Guest state: concise value copy + Accent primary CTA + lightweight inline link  -->
+        <StackPanel
+            x:Name="GuestPanel"
+            Padding="16,12,16,14"
+            Spacing="12"
+            Visibility="Collapsed">
+            <InfoBar
+                AutomationProperties.LiveSetting="Polite"
+                IsClosable="False"
+                IsOpen="{Binding HasBannerStatus}"
+                Message="{Binding StatusText}"
+                Severity="{Binding StatusSeverity, Converter={StaticResource InfoBarSeverityConverter}}"
+                Visibility="{Binding HasBannerStatus, Converter={StaticResource VisibilityConverter}}" />
+            <TextBlock
+                AutomationProperties.LiveSetting="Polite"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                LineHeight="18"
+                Style="{ThemeResource CaptionTextBlockStyle}"
+                Text="{Binding StatusText}"
+                TextWrapping="WrapWholeWords"
+                Visibility="{Binding HasPlainStatus, Converter={StaticResource VisibilityConverter}}" />
+            <Button
+                x:Uid="ClientAccountSignIn"
+                MinHeight="36"
+                HorizontalAlignment="Stretch"
+                Command="{Binding SignInCommand}"
+                IsEnabled="{Binding IsBusy, Converter={StaticResource BoolNegationConverter}}"
+                Style="{StaticResource AccentButtonStyle}"
+                Visibility="{Binding IsSignInRetryAvailable, Converter={StaticResource VisibilityConverter}, ConverterParameter=Reverse}" />
+            <Button
+                x:Uid="ClientAccountRetrySignIn"
+                MinHeight="36"
+                HorizontalAlignment="Stretch"
+                Command="{Binding RetryCommand}"
+                IsEnabled="{Binding IsBusy, Converter={StaticResource BoolNegationConverter}}"
+                Style="{StaticResource AccentButtonStyle}"
+                Visibility="{Binding IsSignInRetryAvailable, Converter={StaticResource VisibilityConverter}}" />
             <StackPanel
-                x:Name="WaitingPanel"
-                Padding="16,14,16,16"
-                Spacing="12"
-                Visibility="Collapsed">
-                <ProgressBar
-                    Height="3"
-                    MinHeight="3"
-                    CornerRadius="2"
-                    IsIndeterminate="{Binding IsWaitingForBrowser}" />
+                HorizontalAlignment="Center"
+                Orientation="Horizontal"
+                Spacing="2"
+                Visibility="{Binding IsRegisterActionVisible, Converter={StaticResource VisibilityConverter}}">
+                <TextBlock
+                    x:Uid="ClientAccountNoAccountPrompt"
+                    VerticalAlignment="Center"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Style="{ThemeResource CaptionTextBlockStyle}" />
+                <HyperlinkButton
+                    x:Uid="ClientAccountRegister"
+                    Padding="4,2"
+                    VerticalAlignment="Center"
+                    Command="{Binding RegisterCommand}"
+                    FontSize="12"
+                    IsEnabled="{Binding IsBusy, Converter={StaticResource BoolNegationConverter}}" />
+            </StackPanel>
+            <HyperlinkButton
+                x:Uid="ClientAccountSwitchToSignIn"
+                Padding="4,2"
+                HorizontalAlignment="Center"
+                Command="{Binding SignInCommand}"
+                FontSize="12"
+                IsEnabled="{Binding IsBusy, Converter={StaticResource BoolNegationConverter}}"
+                Visibility="{Binding IsSignInSecondaryActionVisible, Converter={StaticResource VisibilityConverter}}" />
+        </StackPanel>
+
+        <!--  Waiting for browser OAuth state  -->
+        <StackPanel
+            x:Name="WaitingPanel"
+            Spacing="0"
+            Visibility="Collapsed">
+            <ProgressBar
+                Height="2"
+                MinHeight="2"
+                CornerRadius="0"
+                IsIndeterminate="{Binding IsWaitingForBrowser}" />
+            <StackPanel Padding="16,14,16,16" Spacing="12">
                 <InfoBar
                     AutomationProperties.LiveSetting="Polite"
                     IsClosable="False"
@@ -183,7 +185,7 @@
                 <TextBlock
                     AutomationProperties.LiveSetting="Polite"
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                    LineHeight="20"
+                    LineHeight="18"
                     Style="{ThemeResource CaptionTextBlockStyle}"
                     Text="{Binding StatusText}"
                     TextWrapping="WrapWholeWords"
@@ -191,212 +193,92 @@
                 <TextBlock
                     x:Uid="ClientAccountPendingFavorite"
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                    LineHeight="20"
+                    LineHeight="18"
                     Style="{ThemeResource CaptionTextBlockStyle}"
                     TextWrapping="WrapWholeWords"
                     Visibility="{Binding HasPendingFavorite, Converter={StaticResource VisibilityConverter}}" />
                 <Button
                     x:Uid="ClientAccountCancel"
-                    MinHeight="40"
+                    MinHeight="36"
                     HorizontalAlignment="Stretch"
                     Command="{Binding CancelSignInCommand}" />
             </StackPanel>
-
-            <StackPanel
-                x:Name="SignedInPanel"
-                Spacing="0"
-                Visibility="Collapsed">
-                <InfoBar
-                    Margin="12,10,12,0"
-                    AutomationProperties.LiveSetting="Polite"
-                    IsClosable="False"
-                    IsOpen="{Binding HasBannerStatus}"
-                    Message="{Binding StatusText}"
-                    Severity="{Binding StatusSeverity, Converter={StaticResource InfoBarSeverityConverter}}"
-                    Visibility="{Binding HasBannerStatus, Converter={StaticResource VisibilityConverter}}" />
-                <TextBlock
-                    Margin="16,10,16,0"
-                    AutomationProperties.LiveSetting="Polite"
-                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                    LineHeight="20"
-                    Style="{ThemeResource CaptionTextBlockStyle}"
-                    Text="{Binding StatusText}"
-                    TextWrapping="WrapWholeWords"
-                    Visibility="{Binding HasPlainStatus, Converter={StaticResource VisibilityConverter}}" />
-                <StackPanel Padding="10" Spacing="4">
-                    <Button
-                        x:Name="ChangePasswordButton"
-                        MinHeight="46"
-                        Padding="10,6"
-                        HorizontalAlignment="Stretch"
-                        HorizontalContentAlignment="Stretch"
-                        Background="Transparent"
-                        BorderThickness="0"
-                        Click="ChangePasswordButton_Click"
-                        CornerRadius="{ThemeResource ControlCornerRadius}"
-                        IsEnabled="{Binding IsBusy, Converter={StaticResource BoolNegationConverter}}">
-                        <Grid ColumnSpacing="12">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <Border
-                                Width="32"
-                                Height="32"
-                                Background="{ThemeResource SurfaceActionTileBackgroundBrush}"
-                                CornerRadius="6">
-                                <FontIcon
-                                    HorizontalAlignment="Center"
-                                    VerticalAlignment="Center"
-                                    FontSize="15"
-                                    Foreground="{ThemeResource TextFillColorPrimaryBrush}"
-                                    Glyph="&#xE8D7;" />
-                            </Border>
-                            <TextBlock
-                                x:Uid="ClientAccountChangePasswordMenu"
-                                Grid.Column="1"
-                                VerticalAlignment="Center" />
-                            <FontIcon
-                                Grid.Column="2"
-                                VerticalAlignment="Center"
-                                FontSize="11"
-                                Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                                Glyph="&#xE76C;" />
-                        </Grid>
-                    </Button>
-                    <Button
-                        x:Name="SignOutButton"
-                        MinHeight="46"
-                        Padding="10,6"
-                        HorizontalAlignment="Stretch"
-                        HorizontalContentAlignment="Stretch"
-                        Background="Transparent"
-                        BorderThickness="0"
-                        Click="SignOutButton_Click"
-                        CornerRadius="{ThemeResource ControlCornerRadius}"
-                        IsEnabled="{Binding IsBusy, Converter={StaticResource BoolNegationConverter}}">
-                        <Grid ColumnSpacing="12">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <Border
-                                Width="32"
-                                Height="32"
-                                Background="{ThemeResource SystemFillColorCriticalBackgroundBrush}"
-                                CornerRadius="6">
-                                <FontIcon
-                                    HorizontalAlignment="Center"
-                                    VerticalAlignment="Center"
-                                    FontSize="15"
-                                    Foreground="{ThemeResource SystemFillColorCriticalBrush}"
-                                    Glyph="&#xF3B1;" />
-                            </Border>
-                            <TextBlock
-                                x:Uid="ClientAccountSignOutMenu"
-                                Grid.Column="1"
-                                VerticalAlignment="Center"
-                                Foreground="{ThemeResource SystemFillColorCriticalBrush}" />
-                        </Grid>
-                    </Button>
-                </StackPanel>
-            </StackPanel>
         </StackPanel>
 
-        <StackPanel x:Name="PasswordPanel" Spacing="0" Visibility="Collapsed">
-            <Grid
-                Padding="8,10,16,10"
-                Background="{ThemeResource BrandHeaderGradientBrush}"
-                ColumnSpacing="4">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="40" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
+        <!--  Signed-in state: Win11 native Fluent 2 menu rows + inset divider  -->
+        <StackPanel
+            x:Name="SignedInPanel"
+            Spacing="0"
+            Visibility="Collapsed">
+            <InfoBar
+                Margin="12,10,12,0"
+                AutomationProperties.LiveSetting="Polite"
+                IsClosable="False"
+                IsOpen="{Binding HasBannerStatus}"
+                Message="{Binding StatusText}"
+                Severity="{Binding StatusSeverity, Converter={StaticResource InfoBarSeverityConverter}}"
+                Visibility="{Binding HasBannerStatus, Converter={StaticResource VisibilityConverter}}" />
+            <TextBlock
+                Margin="16,10,16,0"
+                AutomationProperties.LiveSetting="Polite"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                LineHeight="18"
+                Style="{ThemeResource CaptionTextBlockStyle}"
+                Text="{Binding StatusText}"
+                TextWrapping="WrapWholeWords"
+                Visibility="{Binding HasPlainStatus, Converter={StaticResource VisibilityConverter}}" />
+            <StackPanel Padding="6,6,6,8" Spacing="2">
                 <Button
-                    x:Name="BackButton"
-                    x:Uid="ClientAccountBackButton"
-                    MinWidth="40"
+                    x:Name="ChangePasswordButton"
                     MinHeight="40"
-                    Padding="0"
+                    Padding="10,0"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Stretch"
                     Background="Transparent"
                     BorderThickness="0"
-                    Click="BackButton_Click"
-                    CornerRadius="{ThemeResource ControlCornerRadius}">
-                    <FontIcon FontSize="15" Glyph="&#xE72B;" />
+                    Click="ChangePasswordButton_Click"
+                    CornerRadius="{ThemeResource ControlCornerRadius}"
+                    IsEnabled="{Binding IsBusy, Converter={StaticResource BoolNegationConverter}}">
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <FontIcon
+                            VerticalAlignment="Center"
+                            FontSize="16"
+                            Glyph="&#xE8D7;" />
+                        <TextBlock
+                            x:Uid="ClientAccountChangePasswordMenu"
+                            Grid.Column="1"
+                            VerticalAlignment="Center" />
+                    </Grid>
                 </Button>
-                <TextBlock
-                    x:Uid="ClientAccountPasswordChangeTitle"
-                    Grid.Column="1"
-                    VerticalAlignment="Center"
-                    FontSize="15"
-                    Style="{ThemeResource BodyStrongTextBlockStyle}"
-                    TextWrapping="WrapWholeWords" />
-            </Grid>
-            <Border
-                Height="1"
-                Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
-            <StackPanel Padding="16,14,16,16" Spacing="12">
-                <StackPanel Spacing="4">
-                    <TextBlock x:Uid="ClientAccountNewPasswordLabel" />
-                    <PasswordBox
-                        x:Name="NewPasswordBox"
-                        MinHeight="40"
-                        AllowFocusOnInteraction="True"
-                        PasswordChanged="NewPasswordBox_PasswordChanged" />
-                </StackPanel>
-                <StackPanel Spacing="4">
-                    <TextBlock x:Uid="ClientAccountConfirmPasswordLabel" />
-                    <PasswordBox
-                        x:Name="ConfirmPasswordBox"
-                        MinHeight="40"
-                        AllowFocusOnInteraction="True"
-                        PasswordChanged="ConfirmPasswordBox_PasswordChanged" />
-                </StackPanel>
-                <Grid
-                    x:Name="PasswordMismatchBanner"
-                    ColumnSpacing="6"
-                    Visibility="Collapsed">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <FontIcon
-                        VerticalAlignment="Center"
-                        FontSize="12"
-                        Foreground="{ThemeResource SystemFillColorCriticalBrush}"
-                        Glyph="&#xEA39;" />
-                    <TextBlock
-                        x:Name="PasswordMismatchText"
-                        x:Uid="ClientAccountPasswordMismatch"
-                        Grid.Column="1"
-                        Foreground="{ThemeResource SystemFillColorCriticalBrush}"
-                        Style="{ThemeResource CaptionTextBlockStyle}"
-                        TextWrapping="WrapWholeWords" />
-                </Grid>
-                <InfoBar
-                    AutomationProperties.LiveSetting="Polite"
-                    IsClosable="False"
-                    IsOpen="{Binding HasBannerStatus}"
-                    Message="{Binding StatusText}"
-                    Severity="{Binding StatusSeverity, Converter={StaticResource InfoBarSeverityConverter}}"
-                    Visibility="{Binding HasBannerStatus, Converter={StaticResource VisibilityConverter}}" />
-                <TextBlock
-                    AutomationProperties.LiveSetting="Polite"
-                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                    Style="{ThemeResource CaptionTextBlockStyle}"
-                    Text="{Binding StatusText}"
-                    TextWrapping="WrapWholeWords"
-                    Visibility="{Binding HasPlainStatus, Converter={StaticResource VisibilityConverter}}" />
+                <Border
+                    Height="1"
+                    Margin="10,4"
+                    Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
                 <Button
-                    x:Name="UpdatePasswordButton"
-                    x:Uid="ClientAccountUpdatePassword"
-                    MinHeight="40"
-                    Margin="0,2,0,0"
-                    HorizontalAlignment="Stretch"
-                    Click="UpdatePasswordButton_Click"
-                    Style="{StaticResource AccentButtonStyle}" />
+                    x:Name="SignOutButton"
+                    Click="SignOutButton_Click"
+                    IsEnabled="{Binding IsBusy, Converter={StaticResource BoolNegationConverter}}"
+                    Style="{StaticResource BreadJMenuDestructiveRowButtonStyle}">
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <FontIcon
+                            VerticalAlignment="Center"
+                            FontSize="16"
+                            Glyph="&#xF3B1;" />
+                        <TextBlock
+                            x:Uid="ClientAccountSignOutMenu"
+                            Grid.Column="1"
+                            VerticalAlignment="Center" />
+                    </Grid>
+                </Button>
             </StackPanel>
         </StackPanel>
-    </Grid>
+    </StackPanel>
 </UserControl>

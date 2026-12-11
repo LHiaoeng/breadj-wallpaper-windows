@@ -245,7 +245,18 @@ namespace Lively.UI.WinUI
 
         private void Navigator_AccountRequested(object sender, EventArgs e)
         {
+            ShowClientAccountFlyout();
+        }
+
+        public void ShowClientAccountFlyout()
+        {
             DispatcherQueue.TryEnqueue(() => ClientAccountFlyout.ShowAt(ClientAccountButton));
+        }
+
+        public void HideClientAccountFlyout()
+        {
+            if (ClientAccountFlyout.IsOpen)
+                ClientAccountFlyout.Hide();
         }
 
         private void ClientAccountFlyout_Closed(object sender, object e)

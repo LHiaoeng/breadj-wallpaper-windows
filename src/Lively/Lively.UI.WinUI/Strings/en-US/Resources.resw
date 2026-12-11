@@ -1363,11 +1363,13 @@ If still not working, close &amp; start BreadJ Wallpaper again/restart Windows.
   <data name="ClientAccountTitle/Text" xml:space="preserve"><value>Wallpaper account</value></data>
   <data name="ClientAccountIdentityTitle" xml:space="preserve"><value>Wallpaper account</value></data>
   <data name="ClientAccountGuestState" xml:space="preserve"><value>Signed out</value></data>
+  <data name="ClientAccountGuestSubtitle" xml:space="preserve"><value>Signed out · Public wallpapers are free</value></data>
+  <data name="ClientAccountSignedInSubtitle" xml:space="preserve"><value>Signed in · Cloud favorites synced</value></data>
   <data name="ClientAccountWaitingForBrowser" xml:space="preserve"><value>Waiting for browser sign-in</value></data>
   <data name="ClientAccountWaitingForBrowserRegistration" xml:space="preserve"><value>Waiting for browser registration</value></data>
   <data name="ClientAccountRestoring" xml:space="preserve"><value>Restoring account status…</value></data>
   <data name="ClientAccountUsernameUnavailable" xml:space="preserve"><value>Account details are temporarily unavailable</value></data>
-  <data name="ClientAccountGuest" xml:space="preserve"><value>Sign in or create an account to view favorites across devices. Public wallpapers remain available without an account. After an upgrade or API environment switch, sign in again to restore account features.</value></data>
+  <data name="ClientAccountGuest" xml:space="preserve"><value>Sign in to sync your favorites across devices. Public wallpapers are always available without an account.</value></data>
   <data name="ClientAccountOpeningBrowser" xml:space="preserve"><value>Complete sign-in in your browser.</value></data>
   <data name="ClientAccountOpeningBrowserRegistration" xml:space="preserve"><value>Complete registration in your browser.</value></data>
   <data name="ClientAccountSignInCancelled" xml:space="preserve"><value>Sign-in was cancelled.</value></data>
@@ -1389,14 +1391,20 @@ If still not working, close &amp; start BreadJ Wallpaper again/restart Windows.
   <data name="ClientAccountMustChangePassword" xml:space="preserve"><value>Sign in as {0} and change the temporary password to continue.</value></data>
   <data name="ClientAccountSignedIn" xml:space="preserve"><value>Signed in</value></data>
   <data name="ClientAccountUsername/Text" xml:space="preserve"><value>Username</value></data>
-  <data name="ClientAccountSignIn/Content" xml:space="preserve"><value>Sign in</value></data>
+  <data name="ClientAccountSignIn/Content" xml:space="preserve"><value>Sign in via browser</value></data>
+  <data name="ClientAccountNoAccountPrompt/Text" xml:space="preserve"><value>No account yet?</value></data>
+  <data name="ClientAccountSwitchToSignIn/Content" xml:space="preserve"><value>Sign in with an existing account</value></data>
   <data name="ClientAccountRegister/Content" xml:space="preserve"><value>Create account</value></data>
   <data name="ClientAccountRetrySignIn/Content" xml:space="preserve"><value>Retry</value></data>
-  <data name="ClientAccountCancel/Content" xml:space="preserve"><value>Cancel</value></data>
+  <data name="ClientAccountCancel/Content" xml:space="preserve"><value>Cancel sign-in</value></data>
   <data name="ClientAccountPendingFavorite/Text" xml:space="preserve"><value>After sign-in, BreadJ Wallpaper will continue your last favorite request.</value></data>
   <data name="ClientAccountNewPasswordLabel/Text" xml:space="preserve"><value>New password</value></data>
   <data name="ClientAccountConfirmPasswordLabel/Text" xml:space="preserve"><value>Confirm new password</value></data>
   <data name="ClientAccountPasswordChangeTitle/Text" xml:space="preserve"><value>Change password</value></data>
+  <data name="ClientAccountPasswordChangeDescription" xml:space="preserve"><value>After updating your password, your browser will open to sign in again and refresh this device.</value></data>
+  <data name="ClientAccountNewPasswordPlaceholder" xml:space="preserve"><value>Enter new password</value></data>
+  <data name="ClientAccountConfirmPasswordPlaceholder" xml:space="preserve"><value>Re-enter new password</value></data>
+  <data name="ClientAccountPasswordRequired" xml:space="preserve"><value>Please enter a new password.</value></data>
   <data name="ClientAccountBackButton/AutomationProperties.Name" xml:space="preserve"><value>Back to account</value></data>
   <data name="ClientAccountBackButton/ToolTipService.ToolTip" xml:space="preserve"><value>Back to account</value></data>
   <data name="ClientAccountChangePasswordMenu/Text" xml:space="preserve"><value>Change password</value></data>
