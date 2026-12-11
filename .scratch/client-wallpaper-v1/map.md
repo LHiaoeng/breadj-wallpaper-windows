@@ -43,6 +43,7 @@ Labels: wayfinder:map
 - [登录恢复、安全操作与每设备滚动续期](issues/12-implement-session-recovery-security-rolling.md)：Windows 会话恢复、安全操作和六个月滚动期限实现完成；未测边界转由第 13 票验收，不代表 M0 通过。
 - [M0 本地完整验收](issues/13-accept-m0-local-security.md#answer)：2026-12-11 通过并关闭 #13。开通与重置密码一次展示、关窗清除，旧授权失效及 Windows 断连恢复和后台刷新不延期均已验证；首版总验收和正式环境核验继续由 #16 管理。
 - [游客浏览与预览在线壁纸](issues/09-implement-public-catalog-preview.md#answer)：2026-12-11 通过并关闭 #09。真实图片和视频预览、桌面连续播放、浅色、深色、高对比度及键盘交互均已验收。
+- [下载、导入、设置桌面与安全重新下载](issues/14-implement-download-import-apply-update.md#answer)：#14 本地验收已关闭，复用真实媒体、单屏设置、mpv 连续播放和失败保留证据。Release 实包、正式远端服务及双屏设备例外归 #16。
 - [Windows 客户端生产与本地 API 环境](issues/17-implement-client-api-environments.md)：Release 固定生产基址，Debug 仅接受本机覆盖；一次运行共用启动时确定的基址，账号凭据按 API 环境隔离，旧未标记令牌不迁移。
 - [GitHub Releases 首发分发与手动更新](issues/18-publish-windows-installer-github-releases.md)：本地实现已 `resolved`。面包集壁纸拥有独立安装身份，更新只指向本仓库稳定 x64 完整包，旧 RPC 下载和执行入口已停用。签名、干净 Windows 安装/覆盖升级、卸载及公开发布继续受 #16 门槛约束。
 - [在线壁纸、我的收藏与账号入口 UI 重构](issues/19-redesign-online-favorites-account-ui.md#answer)：2026-12-11 验收关闭并标记 `resolved`（`8bc8b973`）。在线页与收藏页筛选栏按 880 DIP 实际宽度折行已通过 100%/200% 缩放及浅深主题 40 项复验，保留 `200% × 2560 DIP` 与实体触屏两项硬件豁免；强初始密码证据见 #13，远程预览与桌面连续播放证据见 #09。`c83218fd` 账号浮层重构的实机回归与收藏端到端交互归 #15/#16 补验。
