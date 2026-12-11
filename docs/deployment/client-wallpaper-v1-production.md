@@ -2,7 +2,7 @@
 
 **文档状态：受门槛约束的上线手册，当前 NO-GO。** 本手册记录当前已知生产拓扑、构建物和部署顺序，不表示获得生产发布批准，也不表示本手册已在生产环境执行。
 
-截至 2026-11-04，#16 本地发布门槛仍为 **NO-GO**：#13 的 Windows 断网/恢复联网不延期和新版初始密码安全验收、#14 的重下载边界、#15 的 Windows 收藏交互及 #19 的当前界面回归仍缺有效证据；#17 已完成代码与隔离自检，Release 实包目标和旧 Gallery 回归仍待核验。正式客户端构建尚未发布，且当前管理登录和 47 到 117 的 API 上游包含明文 HTTP 链路。以上问题关闭前不得正式发布。
+截至 2026-12-11，#09、#13（含跨仓库独立强初始密码）、#14、#15、#17、#18、#19、#23 的本地实现或验收已关闭，#21/#22 已完成四端本地实现，且 `2.2.2.0` Release/x64 staging 门禁已通过；但 #16 发布门槛仍为 **NO-GO**：Release 实窗的旧 Gallery 目视回归与生产 HTTPS 实际请求、Inno 安装包编译与正式代码签名、干净 Windows 首次安装/覆盖升级、上线后生产关键链路人工核验，以及当前管理登录 HTTP 和 47 到 117 API 上游明文 HTTP 链路均未关闭（双屏实机未测试仍为唯一设备例外）。以上问题关闭前不得正式发布。
 
 目前已知生产拓扑为：`admin.breadj.com` 指向 117 并由 HTTP Nginx 服务；`api.breadj.com` 指向 47，由 HTTPS Nginx 转发至 117 的 API 虚拟主机，再到本机 Tomcat；现有 `www`、`i`、`lj`、`baby`、`job` 和 OSS 域名保持原有用途。以下路由是生产目标配置，尚未在服务器更新。完整执行前仍需确认服务控制命令、配置注入、备份路径、回滚责任人和线上实际配置。
 
@@ -104,10 +104,12 @@ mvn -pl admin -am clean verify
 
 以下文件由 Java 后端版本管理，应在部署启用相应功能的 WAR 前，由 DBA 在目标生产数据库执行一次：
 
-1. `light-shadow-wallpaper-admin/docs/sql/client-wallpaper-v1-account-m0.sql`：启用桌面账号登录前执行，提供刷新令牌历史和账号安全修订支持；不新增 `sys_user` 账号字段，也不初始化管理员或普通用户账号。
+1. `light-shadow-wallpaper-admin/docs/sql/client-wallpaper-v1-account-m0.sql`：启用桌面账号登录前执行，提供刷新令牌历史和账号安全修订支持；不新增 `sys_user` 账号字段，也不初始化管理员或普通用户账号（非幂等，严禁重复执行）。
 2. `light-shadow-wallpaper-admin/docs/sql/client-wallpaper-v1-prod-oauth-client.sql`：首次启用桌面登录时执行，向 `oauth2_registered_client` 注册生产公共客户端 `breadj_windows`。仅当该 `client_id` 不存在时运行；已有记录须先核对，脚本不会覆盖它。
-3. `light-shadow-wallpaper-admin/docs/sql/client-wallpaper-v1-favorites.sql`：启用桌面收藏 API 前执行。
-4. `light-shadow-wallpaper-admin/docs/sql/client-wallpaper-v1-analytics.sql`：发布包含 #22 的 WAR 前执行并核对 `client_analytics_event` 已创建。工作台统计接口会查询此表，首批客户端发布前也需要该表。
+3. `light-shadow-wallpaper-admin/docs/sql/client-wallpaper-v1-customer-registration-origin.sql`：启用普通账号开通或 Windows 自主注册前执行，创建 `customer_account_profile` 表以记录注册来源端、创建方式、注册 IP 与开通人，不修改上游 `sys_user` 表结构（幂等，`CREATE TABLE IF NOT EXISTS`）。
+4. `light-shadow-wallpaper-admin/docs/sql/client-wallpaper-v1-favorites.sql`：启用桌面收藏 API 前执行（非幂等，严禁重复执行）。
+5. `light-shadow-wallpaper-admin/docs/sql/client-wallpaper-v1-analytics.sql`：发布包含 #22 的 WAR 前执行并核对 `client_analytics_event` 已创建（幂等）。工作台统计接口会查询此表，首批客户端发布前也需要该表。
+6. `light-shadow-wallpaper-admin/docs/sql/普通用户管理菜单权限.sql`：在 `sys_menu` 中于「系统用户」同级新增「普通用户管理」菜单并授予 `ROLE_ADMIN`（`system:customer:manage`），用于管理前端动态加载普通用户管理页（幂等；首次执行后管理员须重新登录以刷新权限）。
 
 Java 后端的本次客户端 SQL 文件统一放在 `light-shadow-wallpaper-admin/docs/sql/`，并以 `client-wallpaper-v1-` 前缀区分需求。执行生产迁移前完成数据库备份；文件若已应用，不要重复执行。
 
@@ -118,7 +120,7 @@ Java 后端的本次客户端 SQL 文件统一放在 `light-shadow-wallpaper-adm
 确认 Go/No-Go 门槛通过、数据库备份可恢复后，按以下步骤配置桌面 OAuth 并发布 WAR：
 
 1. 备份当前 WAR 和对应外置配置。
-2. 由 DBA 备份并核对生产数据库后，按 4.2 运行尚未应用的 `client-wallpaper-v1-account-m0.sql`；首次启用时运行 `client-wallpaper-v1-prod-oauth-client.sql`。启用收藏 API 时执行 `client-wallpaper-v1-favorites.sql`；包含 #22 的 WAR 必须先执行 `client-wallpaper-v1-analytics.sql`。
+2. 由 DBA 备份并核对生产数据库后，按 4.2 顺序运行尚未应用的 `client-wallpaper-v1-account-m0.sql`、`client-wallpaper-v1-prod-oauth-client.sql`（仅首次启用）、`client-wallpaper-v1-customer-registration-origin.sql`、`client-wallpaper-v1-favorites.sql`、`client-wallpaper-v1-analytics.sql` 与 `普通用户管理菜单权限.sql`（执行后管理员须重新登录加载 `system:customer:manage` 权限）。
 3. Java 后端仓库 `admin/src/main/resources/application-prod.yml` 已写入 `client-id=breadj_windows`、`login-page-url=https://api.breadj.com/client/login` 与 `registration-enabled=true`；当前 `enabled=false`，保持桌面账号功能关闭。上述 Go/No-Go 门槛通过后，在本次批准的发布版本中将该 YAML 的 `breadj.client-account.enabled` 改为 `true`，构建 WAR 并核对 `prod` profile 实际加载。`login-page-url` 使用 API 同源地址，让授权页、登录页和确认/注册接口共享会话 Cookie；运营如需紧急关闭自主注册，可将 `breadj.client-account.registration-enabled` 外置覆盖为 `false`（IP 限流可通过 `breadj.client-account.registration.ip-*` 调整）。第 1 节 `/api/` 转发同时覆盖 `/api/client/v1/authorization/{options,register}` 与天爱滑块验证码 `/api/captcha/tianai/**`。
 4. 按本手册第 1 节目标路由更新两台服务器的完整 Nginx 配置，确认前端 `dist/` 含 `/client/login` 路由且 `VITE_API_URL=/api`；先备份、检查并重载，再验证静态页、`/api/` 前缀和直通 API 路径。
 5. 按现有 Tomcat 流程将批准的 `ROOT.war` 先放到暂存位置，核对 SHA-256 后替换并启动。启动日志必须确认桌面账号功能启用成功；缺少迁移表、触发器或有效 `breadj_windows` 记录时，后端会拒绝启动相关功能。
