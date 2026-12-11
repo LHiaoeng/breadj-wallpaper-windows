@@ -33,3 +33,8 @@ Status: claimed
 - 2026-12-11 状态同步（基线 Windows `8bc8b973`、后端 `3950775`、管理前端 `c33edbf`、Web `fd3b836`）：
   - 已核销此前阻塞项：#13（M0 本地安全验收，含跨仓库独立强初始密码）、#09（公开目录与真实媒体预览）、#19（UI 重构与 880 DIP 筛选栏断点复验，保留 `200% × 2560 DIP` 与实体触屏两项硬件豁免）、以及 #18/#23 本地分发能力与门禁均已 `resolved`；#21/#22 已完成四端本地实现。
   - 后续已补齐 #14 与 #15 的本地证据。当前剩余发布阻塞项为 #17 Release 实包目标与旧 Gallery 回归、#18/#23 正式签名与干净 Windows 安装和覆盖升级验收，以及生产远端和用户亲自核验正式关键链路。未实测清单项保持未勾选，本票维持 `claimed` / NO-GO。
+- 2026-12-11 Release/x64 staging 门禁与本地子集检查（基线 Windows `d93b919d`，版本 `2.2.2.0`，不部署、不推送）：
+  - Staging 打包与校验门禁通过：`build-release-installer.ps1 -Version 2.2.2.0 -SkipInstaller` 生成 `artifacts/release/2.2.2.0/`（666 文件）；`verify-release-installer.ps1 -Version 2.2.2.0 -StageOnly` 全部 `[PASS]`（`Lively.exe`、`Plugins/UI/Lively.UI.WinUI.exe`、`Plugins/UI/Lively.UI.WinUI.dll`、`Plugins/Mpv/mpv.exe` SHA-256 及 `Lively.dll` / `Lively.UI.WinUI.dll` 托管版本 `2.2.2.0` 一致）；核心与 UI 暂存的 `Lively.Common.Services.dll` SHA-256 一致。
+  - 签名检查：`Lively.exe`、`Plugins/UI/Lively.UI.WinUI.exe`、`Plugins/UI/Lively.UI.WinUI.dll` 均为 `NotSigned`。
+  - 环境隔离与旧 Gallery 核查：注入本机 loopback 地址至 `LIGHT_SHADOW_WALLPAPER_API_BASE_URL` 启动 `stage/Lively.exe`（日志确认 `Lively v2.2.2.0 x64 desktop-native zh-CN`），本机监听命中 `0`；测试后 `Settings.json` 已恢复并验证 SHA-256，`WallpaperLayout.json` 保持未变。源码核对确认 `ClientApiEnvironment.Create()` 非 Debug 分支固定返回 `https://api.breadj.com/`，`MainViewModel.GetPages()` 不含 `ContentPageType.gallery`。但本次自动化拉起在 20 秒内未检测到 `Lively.UI.WinUI` 主窗口出现，故 Release 实窗旧 Gallery 目视回归与生产 HTTPS 实际请求仍保留为未完成项。
+  - 本次明确跳过：Inno Setup 安装包编译、正式代码签名、干净 Windows 首次安装与覆盖升级验收。本票继续保持 `claimed` / NO-GO，未勾选任何未实测清单项。
