@@ -11,4 +11,4 @@
     dotnet run --project src/Lively/SelfChecks/DesktopSettings -- --probe
     dotnet run --project src/Lively/SelfChecks/DesktopSettings -- --probe 1234
 
-只有壁纸发声时，预期依次为 True 和 False。其他应用同时输出声音时均为 True。此结果仅代表采样当时的声音归属，完整验收见[演示方案](../../../../.scratch/upstream-taskbar-screensaver/spec.md)。
+只有壁纸发声时，预期依次为 True 和 False。其他应用同时输出声音时均为 True。复用缓存的 WebView2 浏览器时，探针无法自行读取壁纸窗口句柄，需要额外传入已从该窗口确认的浏览器 PID。此结果仅代表采样当时的声音归属，完整验收见[演示方案](../../../../.scratch/upstream-taskbar-screensaver/spec.md)。
