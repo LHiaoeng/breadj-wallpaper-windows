@@ -31,8 +31,8 @@ namespace Lively.Common.Helpers
                     Marshal.ThrowExceptionForHR(sessions.GetSession(i, out var session));
                     try
                     {
-                        if (session.GetProcessId(out int pid) == 0 && pid > 0 &&
-                            session.GetSessionInstanceIdentifier(out var id) == 0 && id != null)
+                        if (session is IAudioSessionControl2 control && control.GetProcessId(out int pid) == 0 && pid > 0 &&
+                            control.GetSessionInstanceIdentifier(out var id) == 0 && id != null)
                             result[id] = pid;
                     }
                     finally
@@ -128,10 +128,9 @@ namespace Lively.Common.Helpers
             ISimpleAudioVolume volumeControl = null;
             for (int i = 0; i < count; i++)
             {
-                IAudioSessionControl2 ctl;
-                sessionEnumerator.GetSession(i, out ctl);
+                sessionEnumerator.GetSession(i, out var ctl);
                 int cpid;
-                ctl.GetProcessId(out cpid);
+                ((IAudioSessionControl2)ctl).GetProcessId(out cpid);
 
                 if (cpid == pid)
                 {
@@ -212,7 +211,12 @@ namespace Lively.Common.Helpers
         int GetCount(out int SessionCount);
 
         [PreserveSig]
-        int GetSession(int SessionCount, out IAudioSessionControl2 Session);
+        int GetSession(int SessionCount, out IAudioSessionControl Session);
+    }
+
+    [ComImport, Guid("F4B1A599-7266-4319-A8CA-E70ACB11E8CD"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    internal interface IAudioSessionControl
+    {
     }
 
     [Guid("87CE5498-68D6-44E5-9215-6DA47EF883D8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]

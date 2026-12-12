@@ -42,6 +42,8 @@ namespace Lively.Services
         private DwmThumbnailWindow dwmThumbnailWindow;
         private volatile uint idleWaitTime;
         private readonly ScreensaverIdleCheck idleCheck;
+        private volatile TaskCompletionSource automaticTransition;
+        private bool manualTakeover;
         private bool startAsyncExecuting, stopAsyncExecuting;
         private DateTime? startTime;
 
@@ -87,6 +89,12 @@ namespace Lively.Services
         {
             await Application.Current.Dispatcher.InvokeAsync(async () =>
             {
+                if (!automatic && automaticTransition is { } transition)
+                {
+                    manualTakeover = true;
+                    transition.TrySetResult();
+                    return;
+                }
                 if (IsRunning || startAsyncExecuting || stopAsyncExecuting)
                     return;
 
@@ -102,7 +110,8 @@ namespace Lively.Services
                     if (isFadeIn)
                     {
                         Logger.Info("Showing screensaver transition..");
-                        var tcs = new TaskCompletionSource<bool>();
+                        var faded = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                        var interrupted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
                         fadeInWindow = new BlankWindow(fadeInDuration: 10000, fadeOutDuration: 500)
                         {
                             WindowStartupLocation = WindowStartupLocation.CenterScreen,
@@ -117,25 +126,42 @@ namespace Lively.Services
                             fadeInWindow.WindowStyle = WindowStyle.None;
                             fadeInWindow.ResizeMode = ResizeMode.NoResize;
                         };
-                        fadeInWindow.FadeInAnimationCompleted += (s, e) => tcs.TrySetResult(true);
+                        fadeInWindow.FadeInAnimationCompleted += (s, e) => faded.TrySetResult();
                         fadeInWindow.Show();
 
-                        void RawInput_UserInput(object sender, object e) => tcs.TrySetResult(false);
+                        void RawInput_UserInput(object sender, object e) => interrupted.TrySetResult();
                         rawInput.MouseMoveRaw += RawInput_UserInput;
                         rawInput.MouseDownRaw += RawInput_UserInput;
                         rawInput.KeyboardClickRaw += RawInput_UserInput;
 
-                        await tcs.Task;
-                        rawInput.MouseMoveRaw -= RawInput_UserInput;
-                        rawInput.MouseDownRaw -= RawInput_UserInput;
-                        rawInput.KeyboardClickRaw -= RawInput_UserInput;
-
-                        if (!tcs.Task.Result)
-                            return;
-
-                        // Music may have started without keyboard/mouse input during the fade.
-                        if (automatic && (!await Task.Run(idleCheck.CanFinishTransitionAsync) || !CanStartAutomatically()))
-                            return;
+                        try
+                        {
+                            if (automatic)
+                            {
+                                automaticTransition = interrupted;
+                                if (!CanStartAutomatically())
+                                    return;
+                            }
+                            await Task.WhenAny(faded.Task, interrupted.Task);
+                            if (automatic && !interrupted.Task.IsCompleted)
+                            {
+                                // Keep listening during the final audio check so input can dismiss the black window.
+                                var playbackCheck = Task.Run(RecheckPlaybackAsync);
+                                await Task.WhenAny(playbackCheck, interrupted.Task);
+                                if (!interrupted.Task.IsCompleted && (!await playbackCheck || !CanStartAutomatically()))
+                                    return;
+                            }
+                            if (interrupted.Task.IsCompleted && !manualTakeover)
+                                return;
+                        }
+                        finally
+                        {
+                            automaticTransition = null;
+                            manualTakeover = false;
+                            rawInput.MouseMoveRaw -= RawInput_UserInput;
+                            rawInput.MouseDownRaw -= RawInput_UserInput;
+                            rawInput.KeyboardClickRaw -= RawInput_UserInput;
+                        }
                     }
 
                     IsRunning = true;
@@ -201,6 +227,7 @@ namespace Lively.Services
         public void StopIdleTimer()
         {
             idleWaitTime = 0;
+            automaticTransition?.TrySetResult();
             if (idleTimer.Enabled)
             {
                 Logger.Info("Stopping screensaver idle wait..");
@@ -469,6 +496,20 @@ namespace Lively.Services
         {
             uint delay = idleWaitTime;
             return delay != 0 && !IsRunning && GetLastInputTime() >= delay && !IsExclusiveFullScreenAppRunning();
+        }
+
+        private async Task<bool> RecheckPlaybackAsync()
+        {
+            // A manual takeover or user input may finish the transition before this probe returns.
+            try
+            {
+                return await idleCheck.CanFinishTransitionAsync();
+            }
+            catch (Exception ex)
+            {
+                Logger.Warn(ex, "Unable to confirm idle state after screensaver fade.");
+                return false;
+            }
         }
 
         private async void IdleCheckTimer(object sender, ElapsedEventArgs e)
