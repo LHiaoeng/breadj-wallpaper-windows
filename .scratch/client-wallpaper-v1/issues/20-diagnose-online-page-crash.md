@@ -3,6 +3,8 @@
 Status: needs-triage
 Type: research
 
+2026-12-12：按用户决定，首版暂时豁免此项，不阻塞 #16 推进。闪退根因仍未定位，保留排查记录和 `needs-triage` 状态。再次复现或取得可用原生栈后恢复排查。
+
 日期：2026-11-04
 
 ## Problem Statement
