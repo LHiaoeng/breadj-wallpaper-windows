@@ -24,6 +24,12 @@ msbuild src/Lively/Lively.sln /restore /p:RestorePackagesConfig=true /p:Configur
 
 本地调试时，打开解决方案，选择 **Debug / x64**，将 **Lively** 设为启动项目，按 **F5**。该配置会先构建 WinUI 项目，核心构建随后自动把完整 UI 运行输出暂存到核心 `bin` 目录的 `Plugins/UI/`；无需手动复制 UI 文件。确保 `src/Lively/Lively/Plugins/Mpv/` 已有 mpv 运行文件，核心现有内容规则会将其复制到输出目录。重新构建前关闭正在运行且占用输出 DLL 的 Lively 实例。启动与插件缺失排查见 `项目启动与问题排查.md`。
 
+## 临时文件与发布归档
+
+- 不在 D 盘根目录新建临时文件或任务目录。验收数据放在仓库的 `.scratch/tmp/<任务>/`，构建和打包中间产物放在 `artifacts/<任务>/`。
+- 任务结束后恢复用户配置，核对路径和占用，只清理本次生成的临时文件。将必要结论写入验收记录，默认不留临时截图、日志、补丁或账号备份。
+- 正式版在 `D:\breadj\releases\<版本>\` 仅保留安装包、`SHA256SUMS.txt` 和发布记录。可复用工具统一放在 `D:\breadj\tools\`。
+
 ## 编码风格与命名规范
 
 遵循相邻 C# 与 XAML 文件的风格：使用四个空格缩进，C# 大括号单独成行。类型、方法与属性使用 PascalCase，参数与局部变量使用 camelCase，接口以 `I` 开头。沿用现有字段命名与模块边界。仓库未统一配置格式化工具、静态检查工具或 `.editorconfig`；提交时避免无关的格式调整。
