@@ -44,6 +44,9 @@ namespace Lively.Core.Wallpapers
 
         public IntPtr InputHandle { get; private set; }
 
+        // A cached WebView2 browser can outlive the host that originally spawned it.
+        public int BrowserPid { get; private set; }
+
         public int? Pid { get; private set; } = null;
 
         public DisplayMonitor Screen { get; set; }
@@ -282,6 +285,9 @@ namespace Lively.Core.Wallpapers
 
                                 if (IntPtr.Equals(Handle, IntPtr.Zero) || IntPtr.Equals(InputHandle, IntPtr.Zero))
                                     throw new Exception("Browser input/window handle NULL.");
+
+                                NativeMethods.GetWindowThreadProcessId(InputHandle, out int browserPid);
+                                BrowserPid = browserPid;
 
                                 // We are doing this player side.
                                 // WindowUtil.RemoveWindowFromTaskbar(Handle);

@@ -238,8 +238,10 @@ namespace Lively
                     // Resolve lazily: desktop core -> playback -> screensaver.
                     var sources = services.GetRequiredService<IDesktopCore>().Wallpapers
                         .Where(w => !w.IsExited && w.Pid > 0).ToArray();
-                    return new WallpaperAudioSources(sources.Select(w => w.Pid.Value).ToHashSet(),
-                        sources.Where(w => w is WebWebView2 or WebCefSharpProcess).Select(w => w.Pid.Value).ToHashSet());
+                    var browsers = sources.Where(w => w is WebWebView2 or WebCefSharpProcess)
+                        .Select(w => w.Pid.Value).ToHashSet();
+                    browsers.UnionWith(sources.OfType<WebWebView2>().Select(w => w.BrowserPid).Where(pid => pid > 0));
+                    return new WallpaperAudioSources(sources.Select(w => w.Pid.Value).ToHashSet(), browsers);
                 })
                 .AddSingleton<IWatchdogService, WatchdogProcess>()
                 .AddSingleton<IDisplayManager, DisplayManager>()

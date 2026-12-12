@@ -10,6 +10,50 @@ namespace Lively.Common.Helpers
     //credit: https://stackoverflow.com/questions/14306048/controlling-volume-mixer
     public class VolumeMixerUtil
     {
+        // GetProcessId also succeeds for shared sessions, but then the returned PID
+        // identifies only the creator. Confirm S_OK before excluding a session.
+        public static Dictionary<string, int> GetSingleProcessSessions(string deviceId)
+        {
+            var result = new Dictionary<string, int>();
+            var devices = CreateDeviceEnumerator();
+            IMMDevice device = null;
+            object manager = null;
+            IAudioSessionEnumerator sessions = null;
+            try
+            {
+                Marshal.ThrowExceptionForHR(devices.GetDevice(deviceId, out device));
+                var iid = typeof(IAudioSessionManager2).GUID;
+                Marshal.ThrowExceptionForHR(device.Activate(ref iid, 1, IntPtr.Zero, out manager));
+                Marshal.ThrowExceptionForHR(((IAudioSessionManager2)manager).GetSessionEnumerator(out sessions));
+                Marshal.ThrowExceptionForHR(sessions.GetCount(out int count));
+                for (int i = 0; i < count; i++)
+                {
+                    Marshal.ThrowExceptionForHR(sessions.GetSession(i, out var session));
+                    try
+                    {
+                        if (session.GetProcessId(out int pid) == 0 && pid > 0 &&
+                            session.GetSessionInstanceIdentifier(out var id) == 0 && id != null)
+                            result[id] = pid;
+                    }
+                    finally
+                    {
+                        Marshal.ReleaseComObject(session);
+                    }
+                }
+                return result;
+            }
+            finally
+            {
+                if (sessions != null)
+                    Marshal.ReleaseComObject(sessions);
+                if (manager != null)
+                    Marshal.ReleaseComObject(manager);
+                if (device != null)
+                    Marshal.ReleaseComObject(device);
+                Marshal.ReleaseComObject(devices);
+            }
+        }
+
         public static float? GetApplicationVolume(int pid)
         {
             ISimpleAudioVolume volume = GetVolumeObject(pid);
@@ -56,10 +100,14 @@ namespace Lively.Common.Helpers
             Marshal.ReleaseComObject(volume);
         }
 
+        // NAudio may already have created the same COM singleton with a different RCW type.
+        private static IMMDeviceEnumerator CreateDeviceEnumerator() =>
+            (IMMDeviceEnumerator)Activator.CreateInstance(Type.GetTypeFromCLSID(typeof(MMDeviceEnumerator).GUID));
+
         private static ISimpleAudioVolume GetVolumeObject(int pid)
         {
             // get the speakers (1st render + multimedia) device
-            IMMDeviceEnumerator deviceEnumerator = (IMMDeviceEnumerator)new MMDeviceEnumerator();
+            IMMDeviceEnumerator deviceEnumerator = CreateDeviceEnumerator();
             IMMDevice speakers;
             deviceEnumerator.GetDefaultAudioEndpoint(EDataFlow.eRender, ERole.eMultimedia, out speakers);
 
@@ -129,6 +177,9 @@ namespace Lively.Common.Helpers
 
         [PreserveSig]
         int GetDefaultAudioEndpoint(EDataFlow dataFlow, ERole role, out IMMDevice ppDevice);
+
+        [PreserveSig]
+        int GetDevice([MarshalAs(UnmanagedType.LPWStr)] string id, out IMMDevice device);
 
         // the rest is not implemented
     }

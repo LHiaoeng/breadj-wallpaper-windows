@@ -85,12 +85,12 @@ namespace Lively.Services
 
         private async Task StartAsync(bool isFadeIn, bool automatic)
         {
-            if (IsRunning || startAsyncExecuting || stopAsyncExecuting)
-                return;
-
-            startAsyncExecuting = true;
-            await Application.Current.Dispatcher.BeginInvoke(DispatcherPriority.Normal, async () =>
+            await Application.Current.Dispatcher.InvokeAsync(async () =>
             {
+                if (IsRunning || startAsyncExecuting || stopAsyncExecuting)
+                    return;
+
+                startAsyncExecuting = true;
                 // Fade-in
                 // Ref: https://github.com/rocksdanister/lively/issues/2736
                 BlankWindow fadeInWindow = null;
@@ -130,7 +130,11 @@ namespace Lively.Services
                         rawInput.MouseDownRaw -= RawInput_UserInput;
                         rawInput.KeyboardClickRaw -= RawInput_UserInput;
 
-                        if (!tcs.Task.Result || (automatic && !CanStartAutomatically()))
+                        if (!tcs.Task.Result)
+                            return;
+
+                        // Music may have started without keyboard/mouse input during the fade.
+                        if (automatic && (!await Task.Run(idleCheck.CanFinishTransitionAsync) || !CanStartAutomatically()))
                             return;
                     }
 
@@ -147,7 +151,7 @@ namespace Lively.Services
                     startAsyncExecuting = false;
                     fadeInWindow?.Close();
                 }
-            });
+            }).Task.Unwrap();
         }
 
         public async Task StopAsync()

@@ -16,13 +16,19 @@ namespace Lively.Helpers
             {
                 using (device)
                 {
+                    Dictionary<string, int> owners = null;
                     var sessions = device.AudioSessionManager.Sessions;
                     for (int i = 0; i < sessions.Count; i++)
                     {
                         using var session = sessions[i];
-                        if (session.State == AudioSessionState.AudioSessionStateActive &&
-                            !session.SimpleAudioVolume.Mute && session.AudioMeterInformation.MasterPeakValue > 0.001f)
-                            audible.Add((int)session.GetProcessID);
+                        if (session.State != AudioSessionState.AudioSessionStateActive ||
+                            session.SimpleAudioVolume.Mute || session.AudioMeterInformation.MasterPeakValue <= 0.001f)
+                            continue;
+
+                        owners ??= Common.Helpers.VolumeMixerUtil.GetSingleProcessSessions(device.ID);
+                        if (!owners.TryGetValue(session.GetSessionInstanceIdentifier, out int pid))
+                            return true;
+                        audible.Add(pid);
                     }
                 }
             }

@@ -4,7 +4,7 @@ using System.Threading.Tasks;
 
 namespace Lively.Helpers
 {
-    public sealed class ScreensaverIdleCheck(Func<bool> isIdle, Func<Task<bool>> isMediaPlaying,
+    public sealed class ScreensaverIdleCheck(Func<bool> canStartAutomatically, Func<Task<bool>> isMediaPlaying,
         Func<bool> hasExternalAudio, Action<Exception> logAudioFailure, Func<Task> start)
     {
         private int checking;
@@ -16,26 +16,31 @@ namespace Lively.Helpers
 
             try
             {
-                if (!isIdle() || await isMediaPlaying())
-                    return;
-
-                try
-                {
-                    if (hasExternalAudio())
-                        return;
-                }
-                catch (Exception ex)
-                {
-                    logAudioFailure(ex);
-                }
-
-                if (isIdle())
+                if (await CanFinishTransitionAsync())
                     await start();
             }
             finally
             {
                 Volatile.Write(ref checking, 0);
             }
+        }
+
+        public async Task<bool> CanFinishTransitionAsync()
+        {
+            if (!canStartAutomatically() || await isMediaPlaying() || !canStartAutomatically())
+                return false;
+
+            try
+            {
+                if (hasExternalAudio())
+                    return false;
+            }
+            catch (Exception ex)
+            {
+                logAudioFailure(ex);
+            }
+
+            return canStartAutomatically();
         }
     }
 }

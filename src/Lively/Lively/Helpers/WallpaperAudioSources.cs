@@ -9,7 +9,7 @@ namespace Lively.Helpers
 
         public bool HasExternalAudio(IEnumerable<int> audibleProcesses, IReadOnlyDictionary<int, int> browserParents)
         {
-            return audibleProcesses.Any(pid => !players.Contains(pid) && !IsBrowserAudio(pid, browserParents));
+            return audibleProcesses.Any(pid => !players.Contains(pid) && !browserHosts.Contains(pid) && !IsBrowserAudio(pid, browserParents));
         }
 
         private bool IsBrowserAudio(int pid, IReadOnlyDictionary<int, int> parents)
