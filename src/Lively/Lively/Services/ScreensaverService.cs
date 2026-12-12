@@ -6,6 +6,7 @@ using Lively.Common.Helpers.Storage;
 using Lively.Common.Services;
 using Lively.Core.Display;
 using Lively.Extensions;
+using Lively.Helpers;
 using Lively.Models;
 using Lively.Models.Enums;
 using Lively.Views;
@@ -39,7 +40,8 @@ namespace Lively.Services
         private readonly List<WallpaperPreview> screensaverWindows = [];
         private readonly Timer idleTimer = new();
         private DwmThumbnailWindow dwmThumbnailWindow;
-        private uint idleWaitTime = 300000;
+        private volatile uint idleWaitTime;
+        private readonly ScreensaverIdleCheck idleCheck;
         private bool startAsyncExecuting, stopAsyncExecuting;
         private DateTime? startTime;
 
@@ -53,12 +55,23 @@ namespace Lively.Services
         public ScreensaverService(IUserSettingsService userSettings,
             RawInputMsgWindow rawInput,
             IDisplayManager displayManager,
-            IWallpaperLibraryFactory wallpaperLibraryFactory)
+            IWallpaperLibraryFactory wallpaperLibraryFactory,
+            Func<WallpaperAudioSources> getWallpaperAudioSources)
         {
             this.userSettings = userSettings;
             this.displayManager = displayManager;
             this.rawInput = rawInput;
             this.wallpaperLibraryFactory = wallpaperLibraryFactory;
+            idleCheck = new ScreensaverIdleCheck(CanStartAutomatically, IsSmtcPlayingAsync,
+                () =>
+                {
+                    bool external = SystemAudioUtil.HasExternalAudio(getWallpaperAudioSources);
+                    if (external)
+                        Logger.Info("Skipping automatic screensaver: SMTC inactive, external audio detected.");
+                    return external;
+                },
+                ex => Logger.Warn(ex, "Audio check failed, using existing screensaver idle rules."),
+                () => StartAsync(userSettings.Settings.ScreensaverFadeIn, automatic: true));
 
             displayManager.DisplayUpdated += DisplayManager_DisplayUpdated;
             idleTimer.Elapsed += IdleCheckTimer;
@@ -68,7 +81,9 @@ namespace Lively.Services
                 StartIdleTimer(userSettings.Settings.ScreensaverIdleDelay.ToMilliseconds());
         }
 
-        public async Task StartAsync(bool isFadeIn)
+        public Task StartAsync(bool isFadeIn) => StartAsync(isFadeIn, automatic: false);
+
+        private async Task StartAsync(bool isFadeIn, bool automatic)
         {
             if (IsRunning || startAsyncExecuting || stopAsyncExecuting)
                 return;
@@ -81,6 +96,9 @@ namespace Lively.Services
                 BlankWindow fadeInWindow = null;
                 try
                 {
+                    if (automatic && !CanStartAutomatically())
+                        return;
+
                     if (isFadeIn)
                     {
                         Logger.Info("Showing screensaver transition..");
@@ -112,7 +130,7 @@ namespace Lively.Services
                         rawInput.MouseDownRaw -= RawInput_UserInput;
                         rawInput.KeyboardClickRaw -= RawInput_UserInput;
 
-                        if (!tcs.Task.Result)
+                        if (!tcs.Task.Result || (automatic && !CanStartAutomatically()))
                             return;
                     }
 
@@ -178,6 +196,7 @@ namespace Lively.Services
 
         public void StopIdleTimer()
         {
+            idleWaitTime = 0;
             if (idleTimer.Enabled)
             {
                 Logger.Info("Stopping screensaver idle wait..");
@@ -442,23 +461,21 @@ namespace Lively.Services
             dwmThumbnailWindow = null;
         }
 
+        private bool CanStartAutomatically()
+        {
+            uint delay = idleWaitTime;
+            return delay != 0 && !IsRunning && GetLastInputTime() >= delay && !IsExclusiveFullScreenAppRunning();
+        }
+
         private async void IdleCheckTimer(object sender, ElapsedEventArgs e)
         {
             try
             {
-                // Only start if input idle, non exclusive window and smtc media playback.
-                // For future improvement can also use naudio WASAPI to check for active audio sessions (skip wallpaper.)
-                if (GetLastInputTime() >= idleWaitTime 
-                    && !IsExclusiveFullScreenAppRunning() 
-                    && !await IsSmtcPlayingAsync())
-                {
-                    await StartAsync(userSettings.Settings.ScreensaverFadeIn);
-                }
+                await idleCheck.RunAsync();
             }
             catch (Exception ex)
             {
                 Logger.Error(ex.ToString());
-                //StopIdleTimer();
             }
         }
 
@@ -581,13 +598,11 @@ namespace Lively.Services
             lastInputInfo.cbSize = (uint)Marshal.SizeOf(lastInputInfo);
             lastInputInfo.dwTime = 0;
 
-            uint envTicks = (uint)Environment.TickCount;
-
             if (NativeMethods.GetLastInputInfo(ref lastInputInfo))
             {
                 uint lastInputTick = lastInputInfo.dwTime;
 
-                return (envTicks - lastInputTick);
+                return unchecked((uint)Environment.TickCount - lastInputTick);
             }
             else
             {

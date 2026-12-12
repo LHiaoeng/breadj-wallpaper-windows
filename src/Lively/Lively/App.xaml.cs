@@ -10,6 +10,7 @@ using Lively.Core;
 using Lively.Core.Display;
 using Lively.Core.Suspend;
 using Lively.Core.Watchdog;
+using Lively.Core.Wallpapers;
 using Lively.Factories;
 using Lively.Grpc.Common.Proto.Commands;
 using Lively.Grpc.Common.Proto.Desktop;
@@ -232,6 +233,14 @@ namespace Lively
                 // Singleton
                 .AddSingleton<IUserSettingsService, UserSettingsService>()
                 .AddSingleton<IDesktopCore, WinDesktopCore>()
+                .AddSingleton<Func<WallpaperAudioSources>>(services => () =>
+                {
+                    // Resolve lazily: desktop core -> playback -> screensaver.
+                    var sources = services.GetRequiredService<IDesktopCore>().Wallpapers
+                        .Where(w => !w.IsExited && w.Pid > 0).ToArray();
+                    return new WallpaperAudioSources(sources.Select(w => w.Pid.Value).ToHashSet(),
+                        sources.Where(w => w is WebWebView2 or WebCefSharpProcess).Select(w => w.Pid.Value).ToHashSet());
+                })
                 .AddSingleton<IWatchdogService, WatchdogProcess>()
                 .AddSingleton<IDisplayManager, DisplayManager>()
                 .AddSingleton<IScreensaverService, ScreensaverService>()

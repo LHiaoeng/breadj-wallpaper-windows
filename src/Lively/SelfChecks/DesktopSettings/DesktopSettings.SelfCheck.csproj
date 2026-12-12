@@ -4,6 +4,10 @@
     <TargetFramework>net9.0-windows</TargetFramework>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../Lively/Helpers/WallpaperAudioSources.cs" Link="WallpaperAudioSources.cs" />
+    <Compile Include="../../Lively/Helpers/ScreensaverIdleCheck.cs" Link="ScreensaverIdleCheck.cs" />
+    <Compile Include="../../Lively/Helpers/SystemAudioUtil.cs" Link="SystemAudioUtil.cs" />
+    <PackageReference Include="NAudio" Version="2.2.1" />
     <ProjectReference Include="../../Lively.Common/Lively.Common.csproj" />
   </ItemGroup>
 </Project>
