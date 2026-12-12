@@ -40,6 +40,7 @@ namespace Lively.UI.Shared.ViewModels
         }
 
         public bool IsWinStore => PackageUtil.IsRunningAsPackaged;
+        public bool IsTaskbarThemeSupported => TaskbarThemeUtil.IsSupportedOnCurrentSystem;
 
         private int _selectedTaskbarThemeIndex;
         public int SelectedTaskbarThemeIndex

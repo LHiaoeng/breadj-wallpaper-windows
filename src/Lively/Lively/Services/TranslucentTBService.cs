@@ -1,4 +1,5 @@
 ﻿using ImageMagick;
+using Lively.Common.Helpers;
 using Lively.Common.Helpers.Pinvoke;
 using Lively.Common.Services;
 using Lively.Models.Enums;
@@ -55,7 +56,7 @@ namespace Lively.Services
 
         public void Start(TaskbarTheme theme)
         {
-            if (incompatibleProgramFound || !IsSupportedWindows11)
+            if (incompatibleProgramFound || !TaskbarThemeUtil.IsSupportedOnCurrentSystem)
                 return;
 
             if (theme == TaskbarTheme.none)
@@ -221,7 +222,7 @@ namespace Lively.Services
 
         private void ResetTaskbar()
         {
-            if (incompatibleProgramFound || !IsSupportedWindows11)
+            if (incompatibleProgramFound || !TaskbarThemeUtil.IsSupportedOnCurrentSystem)
                 return;
 
             foreach (var taskbar in GetTaskbars())
@@ -289,8 +290,6 @@ namespace Lively.Services
             //ImageMagick Q8 color range is 0 - 255.
             return Color.FromArgb(255 * color.R / 255, 255 * color.G / 255, 255 * color.B / 255);
         }
-
-        private static bool IsSupportedWindows11 => Environment.OSVersion.Version < new Version(10, 0, 22621, 1343);
 
         #endregion //helpers
 
