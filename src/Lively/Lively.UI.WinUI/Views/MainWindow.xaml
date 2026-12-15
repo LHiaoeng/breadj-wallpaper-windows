@@ -467,37 +467,43 @@
         </InfoBar>
         <!--  Updated notification.  -->
         <TeachingTip
+            x:Name="UpdatedNotifyTeachingTip"
             Grid.Row="1"
-            BorderBrush="{ThemeResource SystemControlBackgroundAccentBrush}"
-            BorderThickness="0,3,0,0"
-            IsOpen="{Binding IsUpdatedNotify, Mode=OneWay}"
-            PlacementMargin="0,55,0,0"
+            Closed="UpdatedNotifyTeachingTip_Closed"
+            IsOpen="{Binding IsUpdatedNotify, Mode=TwoWay}"
+            PlacementMargin="0,56,16,0"
             PreferredPlacement="TopRight">
-            <Grid>
+            <Grid ColumnSpacing="12">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="45" />
                     <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <Image ui:VisualExtensions.CenterPoint="22.5,22.5,0" Source="ms-appx:///Assets/icon-lively-48.png">
-                    <animations:Implicit.ShowAnimations>
-                        <animations:RotationInDegreesAnimation
-                            From="0"
-                            To="0"
-                            Duration="0:0:1.2">
-                            <animations:ScalarKeyFrame Value="-360" />
-                        </animations:RotationInDegreesAnimation>
-                        <animations:OpacityAnimation
-                            From="0"
-                            To="1.0"
-                            Duration="0:0:0.5" />
-                    </animations:Implicit.ShowAnimations>
+                <Image
+                    Width="36"
+                    Height="36"
+                    VerticalAlignment="Top">
+                    <Image.Source>
+                        <BitmapImage DecodePixelWidth="72" UriSource="ms-appx:///Assets/icon-lively-48.png" />
+                    </Image.Source>
                 </Image>
                 <StackPanel
                     Grid.Column="1"
-                    Margin="7.5,-2.5,0,0"
-                    VerticalAlignment="Center">
-                    <TextBlock x:Uid="UpdateCompleted" FontWeight="SemiBold" />
-                    <HyperlinkButton Command="{Binding OpenUpdateCommand}">
+                    VerticalAlignment="Center"
+                    Spacing="4">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock
+                            x:Uid="UpdateCompleted"
+                            Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Style="{ThemeResource CaptionTextBlockStyle}"
+                            Text="{Binding UpdatedVersionText, Mode=OneWay}" />
+                    </StackPanel>
+                    <HyperlinkButton
+                        Padding="0"
+                        HorizontalAlignment="Left"
+                        Command="{Binding OpenUpdateCommand}">
                         <TextBlock x:Uid="UpdateWhatsNew" />
                     </HyperlinkButton>
                 </StackPanel>

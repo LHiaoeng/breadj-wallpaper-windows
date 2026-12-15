@@ -19,6 +19,9 @@ message UpdateResponse {
 	string changelog = 4;
 	google.protobuf.Timestamp time = 5;
 	string file_name = 6;
+	string sha256 = 7;
+	int64 file_size_bytes = 8;
+	string fallback_url = 9;
 }
 
 enum UpdateStatus {

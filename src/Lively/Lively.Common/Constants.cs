@@ -13,6 +13,7 @@ namespace Lively.Common
             public static string LogDir { get; } = Path.Combine(AppDataDir, "logs");
             public static string LogDirUI { get; } = Path.Combine(AppDataDir, "UI"); //temp use..
             public static string TempDir { get; } = Path.Combine(AppDataDir, "temp");
+            public static string TempUpdatesDir { get; } = Path.Combine(TempDir, "updates");
             public static string TempCefDir { get; } = Path.Combine(AppDataDir, "Cef");
             public static string TempWebView2Dir { get; } = Path.Combine(AppDataDir, "WebView2");
             public static string TempVideoDir { get; } = Path.Combine(AppDataDir, "Mpv");
@@ -80,6 +81,9 @@ namespace Lively.Common
         {
             public static string Name { get; } = "Lively Wallpaper"; // Preserve the existing user-data directory.
             public const string DisplayName = "BreadJ Wallpaper";
+            public const string WebsiteUrl = "https://wallpaper.breadj.com/";
+            public const string DownloadPageUrl = "https://wallpaper.breadj.com/#download";
+            public const string OssLatestManifestUrl = "https://oss.breadj.com/apps/wallpaper-windows/releases/latest.json";
             public const string RepositoryOwner = "LHiaoeng";
             public const string RepositoryName = "breadj-wallpaper-windows";
             public const string RepositoryUrl = "https://github.com/LHiaoeng/breadj-wallpaper-windows";

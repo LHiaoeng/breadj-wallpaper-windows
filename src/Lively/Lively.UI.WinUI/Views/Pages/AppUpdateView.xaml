@@ -45,11 +45,23 @@
                     <ImageIcon Source="{Binding UpdateStatusSeverity, Converter={StaticResource StringToInfoBarSeverityIconConverter}, Mode=OneWay}" />
                 </controls:SettingsCard.HeaderIcon>
                 <controls:SettingsCard.Description>
-                    <StackPanel Spacing="2">
+                    <StackPanel Spacing="4">
                         <TextBlock
                             Style="{ThemeResource BodyTextBlockStyle}"
                             Text="{Binding UpdateStatusText}"
                             TextWrapping="WrapWholeWords" />
+                        <ProgressBar
+                            Margin="0,4,0,0"
+                            IsIndeterminate="{Binding IsDownloadIndeterminate, Mode=OneWay}"
+                            Maximum="100"
+                            Minimum="0"
+                            Value="{Binding DownloadProgress, Mode=OneWay}"
+                            Visibility="{Binding ShowDownloadProgress, Mode=OneWay, Converter={StaticResource VisibilityConverter}}" />
+                        <TextBlock
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Style="{ThemeResource CaptionTextBlockStyle}"
+                            Text="{Binding DownloadProgressText}"
+                            Visibility="{Binding HasDownloadProgressText, Mode=OneWay, Converter={StaticResource VisibilityConverter}}" />
                         <TextBlock
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                             Style="{ThemeResource CaptionTextBlockStyle}"
@@ -64,10 +76,20 @@
                         IsActive="{Binding IsUpdateChecking, Mode=OneWay}"
                         Visibility="{Binding IsUpdateChecking, Mode=OneWay, Converter={StaticResource VisibilityConverter}}" />
                     <Button
+                        x:Uid="TextUpdateDownloadAndInstall"
+                        MinWidth="104"
+                        Command="{Binding DownloadAndInstallUpdateCommand}"
+                        Style="{ThemeResource AccentButtonStyle}"
+                        Visibility="{Binding ShowInstallUpdateButton, Mode=OneWay, Converter={StaticResource VisibilityConverter}}" />
+                    <Button
+                        x:Uid="TextUpdateCancel"
+                        MinWidth="88"
+                        Command="{Binding CancelDownloadCommand}"
+                        Visibility="{Binding ShowCancelDownloadButton, Mode=OneWay, Converter={StaticResource VisibilityConverter}}" />
+                    <Button
                         x:Uid="TextOpenDownloadPage"
                         MinWidth="104"
                         Command="{Binding OpenReleasePageCommand}"
-                        Style="{ThemeResource AccentButtonStyle}"
                         Visibility="{Binding ShowOpenDownloadButton, Mode=OneWay, Converter={StaticResource VisibilityConverter}}" />
                     <Button
                         x:Uid="TextUpdateCheck"

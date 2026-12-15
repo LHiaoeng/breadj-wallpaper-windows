@@ -4,8 +4,14 @@ using Lively.Common;
 using Lively.Common.Helpers;
 using Lively.Common.Services;
 using Lively.Grpc.Client;
+using Lively.Models;
 using Lively.Models.Services;
 using System;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Lively.UI.Shared.ViewModels
@@ -17,23 +23,35 @@ namespace Lively.UI.Shared.ViewModels
         private readonly IResourceService i18n;
         private readonly IAppUpdaterClient appUpdater;
         private readonly IDesktopCoreClient desktopCore;
+        private readonly IUserSettingsClient userSettings;
+        private readonly ICommandsClient commands;
+        private readonly AppUpdateDownloadService updateDownloadService;
         private readonly IDispatcherService dispatcher;
+        private CancellationTokenSource downloadCts;
 
-        public AppUpdateViewModel(IAppUpdaterClient appUpdater,
+        public AppUpdateViewModel(
+            IAppUpdaterClient appUpdater,
             IDesktopCoreClient desktopCore,
+            IUserSettingsClient userSettings,
+            ICommandsClient commands,
+            AppUpdateDownloadService updateDownloadService,
             IDispatcherService dispatcher,
             IResourceService i18n)
         {
             this.appUpdater = appUpdater;
             this.desktopCore = desktopCore;
+            this.userSettings = userSettings;
+            this.commands = commands;
+            this.updateDownloadService = updateDownloadService;
             this.dispatcher = dispatcher;
             this.i18n = i18n;
 
-            UpdateState(appUpdater.Status, appUpdater.LastCheckTime, appUpdater.LastCheckVersion);
+            var snapshot = appUpdater.LastCheckSnapshot;
+            UpdateState(snapshot);
             appUpdater.UpdateChecked += AppUpdater_UpdateChecked;
             i18n.CultureChanged += I18n_CultureChanged;
 
-            if (appUpdater.Status == AppUpdateStatus.notchecked && CanCheckUpdates)
+            if (snapshot.UpdateStatus == AppUpdateStatus.notchecked && CanCheckUpdates)
                 _ = CheckUpdate();
         }
 
@@ -47,15 +65,37 @@ namespace Lively.UI.Shared.ViewModels
 
         public string ReleasesPageUrl => Constants.ApplicationType.ReleasesPageUrl;
 
-        public bool ShowCheckUpdateButton => CanCheckUpdates && !IsUpdateAvailable;
+        public bool CanInAppUpdate
+        {
+            get
+            {
+                var snapshot = appUpdater.LastCheckSnapshot;
+                return CanDownloadUpdate(snapshot);
+            }
+        }
 
-        public bool ShowOpenDownloadButton => CanCheckUpdates && IsUpdateAvailable;
+        public bool ShowCheckUpdateButton => CanCheckUpdates && !IsUpdateAvailable && !IsDownloading && !IsInstalling;
+
+        public bool ShowInstallUpdateButton => CanInAppUpdate && !IsDownloading && !IsInstalling;
+
+        public bool ShowCancelDownloadButton => IsDownloading;
+
+        public bool ShowOpenDownloadButton =>
+            CanCheckUpdates &&
+            IsUpdateAvailable &&
+            !IsDownloading &&
+            !IsInstalling &&
+            (!CanInAppUpdate || HasDownloadError);
 
         public bool ShowOpenStoreButton => IsPackaged;
 
         public bool ShowOpenReleasesButton => IsDebugBuild;
 
         public bool HasUpdateDateText => !string.IsNullOrEmpty(UpdateDateText);
+
+        public bool ShowDownloadProgress => IsDownloading || IsInstalling;
+
+        public bool HasDownloadProgressText => !string.IsNullOrEmpty(DownloadProgressText);
 
         public string AppVersionText
         {
@@ -72,9 +112,41 @@ namespace Lively.UI.Shared.ViewModels
         private bool isUpdateChecking;
 
         [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(CanInAppUpdate))]
         [NotifyPropertyChangedFor(nameof(ShowCheckUpdateButton))]
+        [NotifyPropertyChangedFor(nameof(ShowInstallUpdateButton))]
         [NotifyPropertyChangedFor(nameof(ShowOpenDownloadButton))]
         private bool isUpdateAvailable;
+
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(ShowCheckUpdateButton))]
+        [NotifyPropertyChangedFor(nameof(ShowInstallUpdateButton))]
+        [NotifyPropertyChangedFor(nameof(ShowCancelDownloadButton))]
+        [NotifyPropertyChangedFor(nameof(ShowOpenDownloadButton))]
+        [NotifyPropertyChangedFor(nameof(ShowDownloadProgress))]
+        private bool isDownloading;
+
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(ShowCheckUpdateButton))]
+        [NotifyPropertyChangedFor(nameof(ShowInstallUpdateButton))]
+        [NotifyPropertyChangedFor(nameof(ShowCancelDownloadButton))]
+        [NotifyPropertyChangedFor(nameof(ShowOpenDownloadButton))]
+        [NotifyPropertyChangedFor(nameof(ShowDownloadProgress))]
+        private bool isInstalling;
+
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(ShowOpenDownloadButton))]
+        private bool hasDownloadError;
+
+        [ObservableProperty]
+        private double downloadProgress;
+
+        [ObservableProperty]
+        private bool isDownloadIndeterminate;
+
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasDownloadProgressText))]
+        private string downloadProgressText;
 
         [ObservableProperty]
         private string updateStatusText;
@@ -92,13 +164,15 @@ namespace Lively.UI.Shared.ViewModels
         [RelayCommand]
         private async Task CheckUpdate()
         {
-            if (!CanCheckUpdates || IsUpdateChecking)
+            if (!CanCheckUpdates || IsUpdateChecking || IsDownloading || IsInstalling)
                 return;
 
             var failed = false;
             try
             {
                 IsUpdateChecking = true;
+                HasDownloadError = false;
+                DownloadProgressText = string.Empty;
                 UpdateStatusSeverity = "Informational";
                 UpdateStatusText = i18n.GetString("TextUpdateChecking");
                 await appUpdater.CheckUpdate();
@@ -115,14 +189,179 @@ namespace Lively.UI.Shared.ViewModels
             {
                 IsUpdateChecking = false;
                 if (!failed)
-                    UpdateState(appUpdater.Status, appUpdater.LastCheckTime, appUpdater.LastCheckVersion);
+                    UpdateState(appUpdater.LastCheckSnapshot);
             }
+        }
+
+        [RelayCommand]
+        private async Task DownloadAndInstallUpdate()
+        {
+            var snapshot = appUpdater.LastCheckSnapshot;
+            if (IsDownloading || IsInstalling)
+                return;
+
+            if (!CanDownloadUpdate(snapshot))
+            {
+                OpenReleasePage();
+                return;
+            }
+
+            var sessionCts = new CancellationTokenSource();
+            try
+            {
+                downloadCts?.Cancel();
+            }
+            catch (ObjectDisposedException)
+            {
+            }
+            downloadCts = sessionCts;
+            var token = sessionCts.Token;
+
+            var expectedTotalMb = snapshot.FileSizeBytes > 0
+                ? snapshot.FileSizeBytes / 1024d / 1024d
+                : -1d;
+
+            try
+            {
+                HasDownloadError = false;
+                IsDownloading = true;
+                DownloadProgress = 0;
+                IsDownloadIndeterminate = expectedTotalMb <= 0;
+                UpdateStatusSeverity = "Informational";
+                UpdateStatusText = i18n.GetString("TextUpdateDownloading");
+                DownloadProgressText = expectedTotalMb > 0
+                    ? FormatProgressText(0, expectedTotalMb)
+                    : i18n.GetString("TextUpdateDownloading");
+
+                var progress = new Progress<(double downloadedMb, double totalMb)>(p =>
+                {
+                    dispatcher.TryEnqueue(() =>
+                    {
+                        if (!IsDownloading || !ReferenceEquals(downloadCts, sessionCts) || token.IsCancellationRequested)
+                            return;
+
+                        var effectiveTotal = p.totalMb > 0 ? p.totalMb : expectedTotalMb;
+                        if (effectiveTotal > 0)
+                        {
+                            var percent = Math.Min(100d, Math.Max(0d, p.downloadedMb / effectiveTotal * 100d));
+                            IsDownloadIndeterminate = false;
+                            DownloadProgress = percent;
+                            DownloadProgressText = percent >= 99.9
+                                ? i18n.GetString("TextUpdateVerifying")
+                                : FormatProgressText(p.downloadedMb, effectiveTotal);
+                        }
+                        else
+                        {
+                            IsDownloadIndeterminate = true;
+                            DownloadProgressText = $"{p.downloadedMb.ToString("0.0", CultureInfo.InvariantCulture)} MB";
+                        }
+                    });
+                });
+
+                var installerPath = await updateDownloadService.DownloadAndVerifyAsync(
+                    snapshot.UpdateUri,
+                    snapshot.FallbackUri,
+                    Constants.CommonPaths.TempUpdatesDir,
+                    snapshot.FileName,
+                    snapshot.Sha256,
+                    progress,
+                    token);
+
+                if (!ReferenceEquals(downloadCts, sessionCts))
+                    return;
+
+                token.ThrowIfCancellationRequested();
+                IsInstalling = true;
+                IsDownloading = false;
+                IsDownloadIndeterminate = true;
+                DownloadProgress = 100;
+                UpdateStatusSeverity = "Success";
+                UpdateStatusText = i18n.GetString("TextUpdateLaunchingInstaller");
+                DownloadProgressText = i18n.GetString("TextUpdateLaunchingInstaller");
+
+                var previousUpdatedNotify = userSettings?.Settings?.IsUpdatedNotify ?? false;
+                PersistUpdatedNotifyFlag(true);
+                try
+                {
+                    LaunchInstallerAfterAppExit(installerPath, snapshot.Sha256);
+                }
+                catch
+                {
+                    PersistUpdatedNotifyFlag(previousUpdatedNotify);
+                    throw;
+                }
+                try
+                {
+                    await commands.ShutDown();
+                }
+                catch
+                {
+                    // Named pipe may close as core exits; installer launcher is already active.
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                if (!ReferenceEquals(downloadCts, sessionCts))
+                    return;
+
+                ResetDownloadState(false);
+                UpdateState(appUpdater.LastCheckSnapshot);
+            }
+            catch (InvalidDataException)
+            {
+                if (!ReferenceEquals(downloadCts, sessionCts))
+                    return;
+
+                ResetDownloadState(true, "Error", i18n.GetString("TextUpdateVerifyFail"));
+            }
+            catch (Exception)
+            {
+                if (!ReferenceEquals(downloadCts, sessionCts))
+                    return;
+
+                ResetDownloadState(true, "Error", i18n.GetString("TextUpdateDownloadFail"));
+            }
+            finally
+            {
+                if (ReferenceEquals(downloadCts, sessionCts))
+                    downloadCts = null;
+                sessionCts.Dispose();
+            }
+        }
+
+        private bool CanDownloadUpdate(AppUpdaterEventArgs snapshot) =>
+            CanCheckUpdates &&
+            IsUpdateAvailable &&
+            snapshot?.UpdateStatus == AppUpdateStatus.available &&
+            GithubUpdaterService.IsAllowedDownloadUri(snapshot.UpdateUri) &&
+            GithubUpdaterService.IsValidSha256(snapshot.Sha256) &&
+            !string.IsNullOrWhiteSpace(snapshot.FileName);
+
+        private void ResetDownloadState(bool hasError, string statusSeverity = null, string statusText = null)
+        {
+            IsDownloading = false;
+            IsInstalling = false;
+            HasDownloadError = hasError;
+            DownloadProgress = 0;
+            IsDownloadIndeterminate = false;
+            DownloadProgressText = string.Empty;
+            if (statusSeverity != null)
+                UpdateStatusSeverity = statusSeverity;
+            if (statusText != null)
+                UpdateStatusText = statusText;
+        }
+
+        [RelayCommand]
+        private void CancelDownload()
+        {
+            if (IsDownloading)
+                downloadCts?.Cancel();
         }
 
         [RelayCommand]
         private void OpenReleasePage()
         {
-            LinkUtil.OpenBrowser(Constants.ApplicationType.ReleasePageUrl);
+            LinkUtil.OpenBrowser(Constants.ApplicationType.DownloadPageUrl);
         }
 
         [RelayCommand]
@@ -137,11 +376,64 @@ namespace Lively.UI.Shared.ViewModels
             LinkUtil.OpenBrowser(StoreUpdatesUri);
         }
 
+        private void PersistUpdatedNotifyFlag(bool value)
+        {
+            try
+            {
+                if (userSettings?.Settings == null)
+                    return;
+
+                userSettings.Settings.IsUpdatedNotify = value;
+                userSettings.Save<SettingsModel>();
+            }
+            catch
+            {
+                // Best effort before launching installer.
+            }
+        }
+
+        private static string FormatProgressText(double downloadedMb, double totalMb)
+        {
+            var percent = Math.Min(100, Math.Max(0, (int)Math.Round(downloadedMb / totalMb * 100d)));
+            return $"{downloadedMb.ToString("0.0", CultureInfo.InvariantCulture)} / {totalMb.ToString("0.0", CultureInfo.InvariantCulture)} MB ({percent}%)";
+        }
+
+        private static void LaunchInstallerAfterAppExit(string installerPath, string expectedSha256)
+        {
+            const string script =
+                "$installer = $env:BREADJ_UPDATE_INSTALLER; " +
+                "$expected = ([string]$env:BREADJ_UPDATE_SHA256).Trim(); " +
+                "$processNames = 'Lively','Lively.UI.WinUI','Lively.Player.WebView2','Lively.Player.CefSharp','Lively.Player.Wmf','Lively.Player.Vlc','mpv'; " +
+                "for ($i = 0; $i -lt 30; $i++) { " +
+                "if (-not (Get-Process -Name $processNames -ErrorAction SilentlyContinue)) { break }; " +
+                "Start-Sleep -Milliseconds 500 " +
+                "}; " +
+                "if (-not (Test-Path -LiteralPath $installer -PathType Leaf)) { exit 1 }; " +
+                "$actual = (Get-FileHash -LiteralPath $installer -Algorithm SHA256 -ErrorAction Stop).Hash; " +
+                "if ($actual -ine $expected) { exit 1 }; " +
+                "Start-Process -FilePath $installer -ArgumentList '/SILENT','/CLOSEAPPLICATIONS'";
+
+            var encodedScript = Convert.ToBase64String(Encoding.Unicode.GetBytes(script));
+            var startInfo = new ProcessStartInfo
+            {
+                FileName = "powershell.exe",
+                Arguments = $"-NoProfile -NonInteractive -WindowStyle Hidden -EncodedCommand {encodedScript}",
+                UseShellExecute = false,
+                CreateNoWindow = true,
+            };
+            startInfo.EnvironmentVariables["BREADJ_UPDATE_INSTALLER"] = installerPath;
+            startInfo.EnvironmentVariables["BREADJ_UPDATE_SHA256"] = expectedSha256;
+            using var process = Process.Start(startInfo);
+            if (process == null)
+                throw new InvalidOperationException("Failed to launch installer helper process.");
+        }
+
         private void AppUpdater_UpdateChecked(object sender, AppUpdaterEventArgs e)
         {
             dispatcher.TryEnqueue(() =>
             {
-                UpdateState(e.UpdateStatus, e.UpdateDate, e.UpdateVersion);
+                if (!IsDownloading && !IsInstalling)
+                    UpdateState(e);
             });
         }
 
@@ -149,13 +441,18 @@ namespace Lively.UI.Shared.ViewModels
         {
             dispatcher.TryEnqueue(() =>
             {
-                UpdateState(appUpdater.Status, appUpdater.LastCheckTime, appUpdater.LastCheckVersion);
+                if (!IsDownloading && !IsInstalling)
+                    UpdateState(appUpdater.LastCheckSnapshot);
             });
         }
 
-        private void UpdateState(AppUpdateStatus status, DateTime date, Version version)
+        private void UpdateState(AppUpdaterEventArgs snapshot)
         {
+            var status = snapshot.UpdateStatus;
+            var date = snapshot.UpdateDate;
+            var version = snapshot.UpdateVersion;
             UpdateStatus = status;
+            HasDownloadError = false;
 
             if (IsPackaged)
             {
@@ -205,6 +502,10 @@ namespace Lively.UI.Shared.ViewModels
                     UpdateStatusText = i18n.GetString("TextupdateCheckFail");
                     break;
             }
+
+            OnPropertyChanged(nameof(CanInAppUpdate));
+            OnPropertyChanged(nameof(ShowInstallUpdateButton));
+            OnPropertyChanged(nameof(ShowOpenDownloadButton));
 
             UpdateDateText = status == AppUpdateStatus.notchecked || date == DateTime.MinValue
                 ? string.Empty

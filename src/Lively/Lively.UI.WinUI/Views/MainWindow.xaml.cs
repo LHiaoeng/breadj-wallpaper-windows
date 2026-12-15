@@ -26,10 +26,12 @@ namespace Lively.UI.WinUI
         private readonly MainViewModel mainVm;
         private readonly IUserSettingsClient userSettings;
         private readonly LibraryViewModel libraryVm;
+        private readonly AppUpdateViewModel appUpdateVm;
         private readonly IDialogService dialogService;
         private readonly ICommandsClient commands;
         private readonly IMainNavigator navigator;
         private readonly IResourceService i18n;
+        private bool isConfirmingUpdateCancellation;
 
         public MainWindow(IDesktopCoreClient desktopCore,
             MainViewModel mainVm,
@@ -37,12 +39,14 @@ namespace Lively.UI.WinUI
             ICommandsClient commands,
             IUserSettingsClient userSettings,
             LibraryViewModel libraryVm,
+            AppUpdateViewModel appUpdateVm,
             IResourceService i18n,
             IMainNavigator navigator)
         {
             this.desktopCore = desktopCore;
             this.mainVm = mainVm;
             this.libraryVm = libraryVm;
+            this.appUpdateVm = appUpdateVm;
             this.userSettings = userSettings;
             this.dialogService = dialogService;
             this.commands = commands;
@@ -99,6 +103,18 @@ namespace Lively.UI.WinUI
         // Issue: https://github.com/microsoft/microsoft-ui-xaml/issues/5454
         private async void Window_Closed(object sender, WindowEventArgs args)
         {
+            if (appUpdateVm.IsInstalling)
+            {
+                args.Handled = true;
+                return;
+            }
+
+            if (isConfirmingUpdateCancellation)
+            {
+                args.Handled = true;
+                return;
+            }
+
             if (userSettings.Settings.IsFirstRun)
             {
                 args.Handled = true;
@@ -115,6 +131,32 @@ namespace Lively.UI.WinUI
 
                 userSettings.Settings.IsUpdatedNotify = false;
                 userSettings.Save<SettingsModel>();
+
+                this.Close();
+            }
+            else if (appUpdateVm.IsDownloading)
+            {
+                args.Handled = true;
+                isConfirmingUpdateCancellation = true;
+                try
+                {
+                    var result = await dialogService.ShowDialogAsync(i18n.GetString("TextConfirmCancel/Text"),
+                                                                    i18n.GetString("TitleDownloadProgress/Text"),
+                                                                    i18n.GetString("TextYes"),
+                                                                    i18n.GetString("TextWait/Text"),
+                                                                    false);
+                    if (result != DialogResult.primary)
+                        return;
+
+                    appUpdateVm.CancelDownloadCommand.Execute(null);
+                    var downloadTask = appUpdateVm.DownloadAndInstallUpdateCommand.ExecutionTask;
+                    if (downloadTask != null && !appUpdateVm.IsInstalling)
+                        await downloadTask;
+                }
+                finally
+                {
+                    isConfirmingUpdateCancellation = false;
+                }
 
                 this.Close();
             }
@@ -312,6 +354,11 @@ namespace Lively.UI.WinUI
         {
             if (args.Reason == InfoBarCloseReason.CloseButton)
                 mainVm.DismissUpdateBanner();
+        }
+
+        private void UpdatedNotifyTeachingTip_Closed(TeachingTip sender, TeachingTipClosedEventArgs args)
+        {
+            mainVm.DismissUpdatedNotify();
         }
 
         private void WebViewRequired_InfoBar_Closed(InfoBar sender, InfoBarClosedEventArgs args) => sender.IsOpen = false;

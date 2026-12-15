@@ -6,9 +6,14 @@ namespace Lively.Common.Services
 {
     public interface IAppUpdaterService
     {
+        AppUpdaterEventArgs LastCheckSnapshot { get; }
         DateTime LastCheckTime { get; }
         Uri LastCheckUri { get; }
-        string LastCheckFileName {get;}
+        Uri LastCheckFallbackUri { get; }
+        string LastCheckFileName { get; }
+        string LastCheckSha256 { get; }
+        long LastCheckFileSizeBytes { get; }
+        string LastCheckChangelog { get; }
         Version LastCheckVersion { get; }
         AppUpdateStatus Status { get; }
 

@@ -141,6 +141,25 @@ namespace Lively.UI.Shared.ViewModels
         [ObservableProperty]
         private bool isUpdatedNotify;
 
+        public string UpdatedVersionText => desktopCore.AssemblyVersion != null ? "v" + desktopCore.AssemblyVersion : string.Empty;
+
+        public void DismissUpdatedNotify()
+        {
+            IsUpdatedNotify = false;
+            if (!userSettings.Settings.IsUpdatedNotify)
+                return;
+
+            try
+            {
+                userSettings.Settings.IsUpdatedNotify = false;
+                userSettings.Save<SettingsModel>();
+            }
+            catch (Exception ex)
+            {
+                Logger.Error(ex);
+            }
+        }
+
         [ObservableProperty]
         private bool isUpdateAvailable;
 
@@ -356,6 +375,7 @@ namespace Lively.UI.Shared.ViewModels
         private async Task OpenUpdate()
         {
             IsUpdateBannerOpen = false;
+            DismissUpdatedNotify();
             await dialogService.ShowAboutDialogAsync();
         }
 

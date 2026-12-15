@@ -30,11 +30,13 @@ namespace Lively.RPC
             try
             {
                 var setupVersion = await updater.GetLatestReleaseVersion();
+                var snapshot = updater.LastCheckSnapshot;
+                var matchingRelease = setupVersion == snapshot.UpdateVersion;
 
                 return await Task.FromResult(new GetLatestReleaseResponse()
                 {
-                    Url = Constants.ApplicationType.ReleasePageUrl,
-                    FileName = string.Empty,
+                    Url = (matchingRelease ? snapshot.UpdateUri?.OriginalString : null) ?? Constants.ApplicationType.DownloadPageUrl,
+                    FileName = (matchingRelease ? snapshot.FileName : null) ?? string.Empty,
                     Version = setupVersion?.ToString() ?? string.Empty
                 });
             }
@@ -44,7 +46,7 @@ namespace Lively.RPC
             }
         }
 
-        // Keep the RPC for older UI builds; updates are installed manually from the release page.
+        // Keep the RPC for older UI builds; updates are downloaded and verified by the UI updater flow.
         public override Task<Empty> StartUpdate(Empty _, ServerCallContext context) => Task.FromResult(new Empty());
 
         // Keep the RPC for older UI builds; release-channel switching is disabled.
@@ -52,14 +54,18 @@ namespace Lively.RPC
 
         public override Task<UpdateResponse> GetUpdateStatus(Empty _, ServerCallContext context)
         {
+            var snapshot = updater.LastCheckSnapshot;
             return Task.FromResult(new UpdateResponse()
             {
-                Status = (UpdateStatus)((int)updater.Status),
-                Changelog = string.Empty,
-                Url = updater.LastCheckUri?.OriginalString ?? string.Empty,
-                FileName = updater.LastCheckFileName ?? string.Empty,
-                Version = updater.LastCheckVersion?.ToString() ?? string.Empty,
-                Time = Timestamp.FromDateTime(updater.LastCheckTime.ToUniversalTime()),
+                Status = (UpdateStatus)((int)snapshot.UpdateStatus),
+                Changelog = snapshot.Changelog ?? string.Empty,
+                Url = snapshot.UpdateUri?.OriginalString ?? string.Empty,
+                FileName = snapshot.FileName ?? string.Empty,
+                Version = snapshot.UpdateVersion?.ToString() ?? string.Empty,
+                Time = Timestamp.FromDateTime(snapshot.UpdateDate.ToUniversalTime()),
+                Sha256 = snapshot.Sha256 ?? string.Empty,
+                FileSizeBytes = snapshot.FileSizeBytes,
+                FallbackUrl = snapshot.FallbackUri?.OriginalString ?? string.Empty,
             });
         }
 

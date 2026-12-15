@@ -13,12 +13,19 @@ namespace Lively.Grpc.Client
 {
     public class AppUpdaterClient : IAppUpdaterClient
     {
-        public AppUpdateStatus Status { get; private set; } = AppUpdateStatus.notchecked;
-        public DateTime LastCheckTime { get; private set; } = DateTime.MinValue;
-        public Version LastCheckVersion { get; private set; } = new Version(0, 0, 0, 0);
-        public string LastCheckChangelog { get; private set; }
-        public Uri LastCheckUri { get; private set; }
-        public string LastCheckFileName { get; private set; }
+        private volatile AppUpdaterEventArgs currentSnapshot = new AppUpdaterEventArgs(
+            AppUpdateStatus.notchecked, new Version(0, 0, 0, 0), DateTime.MinValue, null, null);
+
+        public AppUpdaterEventArgs LastCheckSnapshot => currentSnapshot;
+        public AppUpdateStatus Status => currentSnapshot.UpdateStatus;
+        public DateTime LastCheckTime => currentSnapshot.UpdateDate;
+        public Version LastCheckVersion => currentSnapshot.UpdateVersion;
+        public string LastCheckChangelog => currentSnapshot.Changelog;
+        public Uri LastCheckUri => currentSnapshot.UpdateUri;
+        public Uri LastCheckFallbackUri => currentSnapshot.FallbackUri;
+        public string LastCheckFileName => currentSnapshot.FileName;
+        public string LastCheckSha256 => currentSnapshot.Sha256;
+        public long LastCheckFileSizeBytes => currentSnapshot.FileSizeBytes;
 
         public event EventHandler<AppUpdaterEventArgs> UpdateChecked;
 
@@ -46,19 +53,22 @@ namespace Lively.Grpc.Client
             await client.CheckUpdateAsync(new Empty());
         }
 
-        private async Task UpdateStatusRefresh()
+        private async Task<AppUpdaterEventArgs> UpdateStatusRefresh()
         {
             var resp = await client.GetUpdateStatusAsync(new Empty());
-            Status = (AppUpdateStatus)((int)resp.Status);
-            LastCheckTime = resp.Time.ToDateTime().ToLocalTime();
-            LastCheckChangelog = resp.Changelog;
-            try
-            {
-                LastCheckVersion = string.IsNullOrEmpty(resp.Version) ? null : new Version(resp.Version);
-                LastCheckUri = string.IsNullOrEmpty(resp.Url) ? null : new Uri(resp.Url);
-                LastCheckFileName = string.IsNullOrEmpty(resp.FileName) ? null : resp.FileName;
-            }
-            catch { /* TODO */ }
+            var status = (AppUpdateStatus)((int)resp.Status);
+            var checkTime = resp.Time.ToDateTime().ToLocalTime();
+            var changelog = resp.Changelog;
+            var fileName = string.IsNullOrEmpty(resp.FileName) ? null : resp.FileName;
+            var sha256 = string.IsNullOrEmpty(resp.Sha256) ? null : resp.Sha256;
+            var fileSizeBytes = Math.Max(resp.FileSizeBytes, 0);
+            Version.TryParse(resp.Version, out var version);
+            Uri.TryCreate(resp.Url, UriKind.Absolute, out var uri);
+            Uri.TryCreate(resp.FallbackUrl, UriKind.Absolute, out var fallbackUri);
+
+            var snapshot = new AppUpdaterEventArgs(status, version, checkTime, uri, fileName, sha256, fileSizeBytes, fallbackUri, changelog);
+            currentSnapshot = snapshot;
+            return snapshot;
         }
 
         private async Task SubscribeUpdateCheckedStream(CancellationToken token)
@@ -71,14 +81,8 @@ namespace Lively.Grpc.Client
                     await updateCheckedLock.WaitAsync();
                     try
                     {
-                        var resp = call.ResponseStream.Current;
-                        await UpdateStatusRefresh();
-                        UpdateChecked?.Invoke(this,
-                            new AppUpdaterEventArgs(Status,
-                                LastCheckVersion,
-                                LastCheckTime,
-                                LastCheckUri,
-                                LastCheckFileName));
+                        var snapshot = await UpdateStatusRefresh();
+                        UpdateChecked?.Invoke(this, snapshot);
                     }
                     finally
                     {
@@ -102,22 +106,12 @@ namespace Lively.Grpc.Client
                     updateCheckedChangedTask?.Wait();
                 }
 
-                // TODO: free unmanaged resources (unmanaged objects) and override finalizer
-                // TODO: set large fields to null
                 disposedValue = true;
             }
         }
 
-        // // TODO: override finalizer only if 'Dispose(bool disposing)' has code to free unmanaged resources
-        // ~AppUpdaterClient()
-        // {
-        //     // Do not change this code. Put cleanup code in 'Dispose(bool disposing)' method
-        //     Dispose(disposing: false);
-        // }
-
         public void Dispose()
         {
-            // Do not change this code. Put cleanup code in 'Dispose(bool disposing)' method
             Dispose(disposing: true);
             GC.SuppressFinalize(this);
         }

@@ -49,10 +49,313 @@ try
 #endif
 
     await CheckClientAccountIsolationAsync(variableName);
+    await CheckAppUpdaterAndDownloadVerificationAsync();
 }
 finally
 {
     Environment.SetEnvironmentVariable(variableName, originalValue);
+}
+
+static async Task CheckAppUpdaterAndDownloadVerificationAsync()
+{
+    var samplePayload = Encoding.UTF8.GetBytes("breadj-wallpaper-installer-payload-v2.2.3.0");
+    var sampleSha256 = Convert.ToHexString(SHA256.HashData(samplePayload)).ToLowerInvariant();
+    var r2DownloadHost = string.Join(".", "dl", "chromaart", "lol");
+    var ossHost = string.Join(".", "oss", "breadj", "com");
+    var imgHost = string.Join(".", "img", "chromaart", "lol");
+    var githubHost = string.Join(".", "github", "com");
+    var evilHost = string.Join(".", "evil", "example", "com");
+    var assetFileName = "BreadJWallpaper_2.2.3.0_x64.exe";
+
+    static string BuildHttpsUrl(string host, string path) => new UriBuilder(Uri.UriSchemeHttps, host) { Path = path }.Uri.AbsoluteUri;
+
+    var r2DownloadUrl = BuildHttpsUrl(r2DownloadHost, "/apps/wallpaper-windows/releases/v2.2.3.0/" + assetFileName);
+    var githubDownloadUrl = BuildHttpsUrl(githubHost, "/LHiaoeng/breadj-wallpaper-windows/releases/download/v2.2.3.0/" + assetFileName);
+    var shaSumsUrl = BuildHttpsUrl(githubHost, "/LHiaoeng/breadj-wallpaper-windows/releases/download/v2.2.3.0/SHA256SUMS.txt");
+
+    // 1. Domain whitelist checks
+    if (!GithubUpdaterService.IsAllowedDownloadUri(new Uri(BuildHttpsUrl(ossHost, "/test.exe"))) ||
+        !GithubUpdaterService.IsAllowedDownloadUri(new Uri(r2DownloadUrl)) ||
+        !GithubUpdaterService.IsAllowedDownloadUri(new Uri(BuildHttpsUrl(imgHost, "/test.exe"))) ||
+        !GithubUpdaterService.IsAllowedDownloadUri(new Uri(githubDownloadUrl)))
+    {
+        throw new InvalidOperationException("Expected first-party and GitHub HTTPS URLs to be allowed.");
+    }
+
+    if (GithubUpdaterService.IsAllowedDownloadUri(new UriBuilder(Uri.UriSchemeHttp, ossHost) { Path = "/test.exe" }.Uri) ||
+        GithubUpdaterService.IsAllowedDownloadUri(new Uri(BuildHttpsUrl(evilHost, "/test.exe"))) ||
+        GithubUpdaterService.IsAllowedDownloadUri(new Uri(BuildHttpsUrl(ossHost + ".evil.com", "/test.exe"))))
+    {
+        throw new InvalidOperationException("Expected non-HTTPS or untrusted host URLs to be rejected.");
+    }
+
+    // 2. OSS manifest hit (preferring OSS latest.json with R2 download URL)
+    var manifestJson = $@"{{
+        ""version"": ""2.2.3.0"",
+        ""architecture"": ""x64"",
+        ""fileName"": ""{assetFileName}"",
+        ""fileSizeBytes"": {samplePayload.Length},
+        ""sha256"": ""{sampleSha256}"",
+        ""ossDownloadUrl"": ""{r2DownloadUrl}"",
+        ""githubDownloadUrl"": ""{githubDownloadUrl}""
+    }}";
+    var githubCalled = false;
+    var ossUpdater = new GithubUpdaterService(
+        (uri, ct) => Task.FromResult(manifestJson),
+        (owner, repo) =>
+        {
+            githubCalled = true;
+            throw new InvalidOperationException("GitHub fallback should not be invoked when OSS manifest succeeds.");
+        },
+        new Version(2, 2, 2, 0));
+
+    Lively.Models.Services.AppUpdaterEventArgs publishedSnapshot = null;
+    ossUpdater.UpdateChecked += (_, snapshot) => publishedSnapshot = snapshot;
+    var ossStatus = await ossUpdater.CheckUpdate(0);
+    if (ossStatus != Lively.Models.Services.AppUpdateStatus.available || githubCalled)
+        throw new InvalidOperationException("OSS manifest check did not succeed as primary source.");
+    Equal("2.2.3.0", ossUpdater.LastCheckVersion.ToString());
+    Equal(r2DownloadUrl, ossUpdater.LastCheckUri.AbsoluteUri);
+    Equal(githubDownloadUrl, ossUpdater.LastCheckFallbackUri.AbsoluteUri);
+    Equal(sampleSha256, ossUpdater.LastCheckSha256);
+
+    var ossSnapshot = ossUpdater.LastCheckSnapshot;
+    if (!ReferenceEquals(publishedSnapshot, ossSnapshot) || ossSnapshot.UpdateStatus != ossStatus)
+        throw new InvalidOperationException("OSS update event did not publish the current snapshot and status.");
+    Equal("2.2.3.0", ossSnapshot.UpdateVersion.ToString());
+    Equal(r2DownloadUrl, ossSnapshot.UpdateUri.AbsoluteUri);
+    Equal(sampleSha256, ossSnapshot.Sha256);
+
+    const string architectureField = "\"architecture\": \"x64\",";
+    foreach (var replacement in new[] { string.Empty, "\"architecture\": \"\"," })
+    {
+        var invalidManifest = manifestJson.Replace(architectureField, replacement);
+        var invalidUpdater = new GithubUpdaterService(
+            (uri, ct) => Task.FromResult(invalidManifest),
+            (owner, repo) => Task.FromException<Octokit.Release>(new HttpRequestException("GitHub disabled")),
+            new Version(2, 2, 2, 0));
+        if (await invalidUpdater.CheckUpdate(0) != Lively.Models.Services.AppUpdateStatus.error)
+            throw new InvalidOperationException("OSS manifest with missing or empty architecture was not rejected.");
+    }
+
+    // Use the handler's counted fallback route to detect any request to the redirect target.
+    var evilRedirectUrl = BuildHttpsUrl(evilHost, "/malware.exe");
+    using (var redirectHandler = new UpdaterDownloadHandler(samplePayload, r2DownloadUrl, evilRedirectUrl, assetFileName)
+    {
+        RedirectPrimaryToEvilHost = true,
+    })
+    using (var metadataClient = new HttpClient(redirectHandler, disposeHandler: false))
+    {
+        await ThrowsAsync<InvalidOperationException>(() => GithubUpdaterService.FetchAllowedTextAsync(
+            metadataClient, new Uri(r2DownloadUrl), CancellationToken.None));
+        var evilHostRequests = redirectHandler.FallbackRequests;
+        if (evilHostRequests != 0)
+            throw new InvalidOperationException("Metadata fetch sent a request to the untrusted redirect target.");
+    }
+
+    var firstFetch = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+    var fetchCount = 0;
+    var concurrentUpdater = new GithubUpdaterService(
+        (uri, ct) => Interlocked.Increment(ref fetchCount) == 1 ? firstFetch.Task : Task.FromResult(manifestJson),
+        (owner, repo) => throw new InvalidOperationException("Unexpected GitHub fallback."),
+        new Version(2, 2, 2, 0));
+    var firstCheck = concurrentUpdater.CheckUpdate(0);
+    var secondCheck = concurrentUpdater.CheckUpdate(0);
+    var fetchCountBeforeRelease = Volatile.Read(ref fetchCount);
+    firstFetch.SetResult(manifestJson);
+    var concurrentStatuses = await Task.WhenAll(firstCheck, secondCheck);
+    if (fetchCountBeforeRelease != 1 || fetchCount != 2 ||
+        concurrentStatuses.Any(status => status != ossStatus) || concurrentUpdater.Status != ossStatus)
+    {
+        throw new InvalidOperationException("Concurrent checks did not serialize and report consistent status.");
+    }
+    Equal("2.2.3.0", concurrentUpdater.LastCheckVersion.ToString());
+
+    // 3. OSS failure -> fallback to GitHub Releases + SHA256SUMS.txt
+    var fallbackRelease = new Octokit.Release(
+        url: BuildHttpsUrl("api." + githubHost, "/repos/LHiaoeng/breadj-wallpaper-windows/releases/1"),
+        htmlUrl: BuildHttpsUrl(githubHost, "/LHiaoeng/breadj-wallpaper-windows/releases/tag/v2.2.3.0"),
+        assetsUrl: string.Empty,
+        uploadUrl: string.Empty,
+        id: 1,
+        nodeId: "1",
+        tagName: "v2.2.3.0",
+        targetCommitish: "master",
+        name: "v2.2.3.0",
+        body: "Release notes",
+        draft: false,
+        prerelease: false,
+        createdAt: DateTimeOffset.UtcNow,
+        publishedAt: DateTimeOffset.UtcNow,
+        author: null,
+        tarballUrl: string.Empty,
+        zipballUrl: string.Empty,
+        assets: new List<Octokit.ReleaseAsset>
+        {
+            new Octokit.ReleaseAsset(string.Empty, 1, "1", assetFileName, string.Empty, "uploaded", "application/octet-stream", samplePayload.Length, 0, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, githubDownloadUrl, null),
+            new Octokit.ReleaseAsset(string.Empty, 2, "2", "SHA256SUMS.txt", string.Empty, "uploaded", "text/plain", 128, 0, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, shaSumsUrl, null),
+        });
+
+    var fallbackUpdater = new GithubUpdaterService(
+        (uri, ct) =>
+        {
+            if (uri.AbsoluteUri.EndsWith("latest.json", StringComparison.OrdinalIgnoreCase))
+                throw new HttpRequestException("Simulated OSS outage.");
+            if (string.Equals(uri.AbsoluteUri, shaSumsUrl, StringComparison.OrdinalIgnoreCase))
+                return Task.FromResult($"{sampleSha256}  {assetFileName}\n");
+            throw new InvalidOperationException($"Unexpected metadata fetch URI: {uri}");
+        },
+        (owner, repo) => Task.FromResult(fallbackRelease),
+        new Version(2, 2, 2, 0));
+
+    var fallbackStatus = await fallbackUpdater.CheckUpdate(0);
+    if (fallbackStatus != Lively.Models.Services.AppUpdateStatus.available)
+        throw new InvalidOperationException("GitHub fallback check did not report update available.");
+    Equal(githubDownloadUrl, fallbackUpdater.LastCheckUri.AbsoluteUri);
+    Equal(sampleSha256, fallbackUpdater.LastCheckSha256);
+
+    // 4. Reject OSS manifest with untrusted download host -> falls back to GitHub (which also fails -> error)
+    var badHostManifest = manifestJson.Replace(r2DownloadUrl, BuildHttpsUrl(evilHost, "/" + assetFileName));
+    var badHostUpdater = new GithubUpdaterService(
+        (uri, ct) => Task.FromResult(badHostManifest),
+        (owner, repo) => Task.FromException<Octokit.Release>(new HttpRequestException("GitHub disabled")),
+        new Version(2, 2, 2, 0));
+    var badHostStatus = await badHostUpdater.CheckUpdate(0);
+    if (badHostStatus != Lively.Models.Services.AppUpdateStatus.error)
+        throw new InvalidOperationException("Untrusted host in OSS manifest was not rejected.");
+
+    using (var request = new HttpRequestMessage(HttpMethod.Get, r2DownloadUrl))
+    using (var response = new HttpResponseMessage(HttpStatusCode.OK) { RequestMessage = request })
+    {
+        request.Dispose();
+        Equal(r2DownloadUrl, response.RequestMessage.RequestUri.AbsoluteUri);
+    }
+
+    // 5. AppUpdateDownloadService: primary success, tampered SHA-256 rejection, fallback with allowed redirect, and evil redirect rejection
+    var tempRoot = Path.Combine(Path.GetTempPath(), "Lively.UpdaterChecks", Guid.NewGuid().ToString("N"));
+    Directory.CreateDirectory(tempRoot);
+    try
+    {
+        var downloadHandler = new UpdaterDownloadHandler(samplePayload, r2DownloadUrl, githubDownloadUrl, assetFileName);
+        var downloadService = new AppUpdateDownloadService(new RecordingHttpClientFactory(downloadHandler));
+
+        var downloadedPath = await downloadService.DownloadAndVerifyAsync(
+            new Uri(r2DownloadUrl),
+            new Uri(githubDownloadUrl),
+            tempRoot,
+            assetFileName,
+            sampleSha256,
+            progress: null,
+            CancellationToken.None);
+        if (!File.Exists(downloadedPath))
+            throw new InvalidOperationException("Verified installer file was not saved.");
+
+        // Tampered checksum must fail and remove .part
+        var tamperedDir = Path.Combine(tempRoot, "tampered");
+        var wrongSha = new string('0', 64);
+        await ThrowsAsync<InvalidDataException>(() => downloadService.DownloadAndVerifyAsync(
+            new Uri(r2DownloadUrl),
+            null,
+            tamperedDir,
+            assetFileName,
+            wrongSha,
+            progress: null,
+            CancellationToken.None));
+        if (Directory.Exists(tamperedDir) && Directory.GetFiles(tamperedDir).Length != 0)
+            throw new InvalidOperationException("Tampered installer file was not deleted after SHA-256 failure.");
+
+        // Primary 503 -> fallback GitHub 302 -> release-assets.githubusercontent.com
+        downloadHandler.FailPrimary = true;
+        var fallbackDir = Path.Combine(tempRoot, "fallback");
+        var fallbackPath = await downloadService.DownloadAndVerifyAsync(
+            new Uri(r2DownloadUrl),
+            new Uri(githubDownloadUrl),
+            fallbackDir,
+            assetFileName,
+            sampleSha256,
+            progress: null,
+            CancellationToken.None);
+        if (!File.Exists(fallbackPath))
+            throw new InvalidOperationException("Fallback installer download did not succeed.");
+
+        // Redirect to untrusted host must be rejected
+        downloadHandler.FailPrimary = false;
+        downloadHandler.RedirectPrimaryToEvilHost = true;
+        var evilRedirectDir = Path.Combine(tempRoot, "evil-redirect");
+        await ThrowsAsync<InvalidOperationException>(() => downloadService.DownloadAndVerifyAsync(
+            new Uri(r2DownloadUrl),
+            null,
+            evilRedirectDir,
+            assetFileName,
+            sampleSha256,
+            progress: null,
+            CancellationToken.None));
+
+        downloadHandler.RedirectPrimaryToEvilHost = false;
+        var chunkedDir = Path.Combine(tempRoot, "chunked");
+        var progress = new UpdateProgressRecorder();
+        downloadHandler.CreatePrimaryContent = () => new StreamContent(new UpdateResponseStream(samplePayload));
+        await downloadService.DownloadAndVerifyAsync(
+            new Uri(r2DownloadUrl), null, chunkedDir, assetFileName, sampleSha256, progress, CancellationToken.None);
+        var finalProgress = progress.Reports.Last();
+        if (progress.Reports[0].totalMb != -1d || finalProgress.totalMb <= 0 ||
+            Math.Abs(finalProgress.downloadedMb - finalProgress.totalMb) >= 0.0001)
+        {
+            throw new InvalidOperationException("Download without Content-Length did not report final verification progress.");
+        }
+
+        foreach (var throwIOException in new[] { false, true })
+        {
+            using var cancellation = new CancellationTokenSource();
+            var canceledDir = Path.Combine(tempRoot, throwIOException ? "canceled-io" : "canceled");
+            var partPath = Path.Combine(canceledDir, assetFileName + ".part");
+            var fallbackRequests = downloadHandler.FallbackRequests;
+            downloadHandler.CreatePrimaryContent = () => new StreamContent(new UpdateResponseStream(samplePayload, () =>
+            {
+                if (!File.Exists(partPath))
+                    throw new InvalidOperationException("The test must cancel after the partial file is created.");
+
+                cancellation.Cancel();
+                if (throwIOException)
+                    throw new IOException("The response stream failed during cancellation.");
+
+                cancellation.Token.ThrowIfCancellationRequested();
+            }));
+
+            await ThrowsAsync<OperationCanceledException>(() => downloadService.DownloadAndVerifyAsync(
+                new Uri(r2DownloadUrl), new Uri(githubDownloadUrl), canceledDir, assetFileName, sampleSha256, null, cancellation.Token));
+            if (Directory.EnumerateFileSystemEntries(canceledDir).Any() || downloadHandler.FallbackRequests != fallbackRequests)
+                throw new InvalidOperationException("Cancellation left download artifacts or tried the fallback.");
+        }
+
+        // Stale older installer artifacts in destination directory must be cleaned up when downloading a newer file
+        var staleExePath = Path.Combine(tempRoot, "BreadJWallpaper_2.2.1.9_x64.exe");
+        var stalePartPath = Path.Combine(tempRoot, "BreadJWallpaper_2.2.1.9_x64.exe.part");
+        var staleDirectory = Path.Combine(tempRoot, "older");
+        Directory.CreateDirectory(staleDirectory);
+        await File.WriteAllBytesAsync(Path.Combine(staleDirectory, "old.exe"), samplePayload);
+        await File.WriteAllBytesAsync(staleExePath, Encoding.UTF8.GetBytes("stale-installer"));
+        await File.WriteAllBytesAsync(stalePartPath, Encoding.UTF8.GetBytes("stale-part"));
+        downloadHandler.CreatePrimaryContent = () => throw new InvalidOperationException("The verified installer should be reused.");
+        var reusedPath = await downloadService.DownloadAndVerifyAsync(
+            new Uri(r2DownloadUrl),
+            null,
+            tempRoot,
+            assetFileName,
+            sampleSha256,
+            progress: null,
+            CancellationToken.None);
+        Equal(downloadedPath, reusedPath);
+        if (File.Exists(staleExePath) || File.Exists(stalePartPath) || Directory.Exists(staleDirectory))
+            throw new InvalidOperationException("Stale older update artifacts were not cleaned up.");
+        if (!await GithubUpdaterService.VerifyFileSha256Async(reusedPath, sampleSha256))
+            throw new InvalidOperationException("Cleanup did not preserve the current verified installer.");
+    }
+    finally
+    {
+        if (Directory.Exists(tempRoot))
+            Directory.Delete(tempRoot, true);
+    }
 }
 
 static void Equal(string expected, string actual)
@@ -133,7 +436,7 @@ static async Task CheckClientAccountIsolationAsync(string variableName)
         await overlappingPage;
         await account.RemoveFavoriteAsync(123, CancellationToken.None, favoriteGeneration);
         accountHandler.RejectFavorite = true;
-        await ThrowsAsync<InvalidOperationException>(() =>
+        await ThrowsAsync<Lively.UI.Shared.Services.ClientAccountApiException>(() =>
             account.AddFavoriteAsync(123, favoriteWallpaper, CancellationToken.None, favoriteGeneration));
         if (!favoriteChanges.SequenceEqual(new[]
             {
@@ -232,6 +535,103 @@ static async Task ThrowsAsync<TException>(Func<Task> action) where TException : 
     }
 
     throw new InvalidOperationException($"Expected {typeof(TException).Name}.");
+}
+
+sealed class UpdateProgressRecorder : IProgress<(double downloadedMb, double totalMb)>
+{
+    public List<(double downloadedMb, double totalMb)> Reports { get; } = new();
+
+    public void Report((double downloadedMb, double totalMb) value) => Reports.Add(value);
+}
+
+sealed class UpdateResponseStream : MemoryStream
+{
+    private readonly Action onEndOfStream;
+
+    public UpdateResponseStream(byte[] payload, Action onEndOfStream = null) : base(payload)
+    {
+        this.onEndOfStream = onEndOfStream;
+    }
+
+    public override bool CanSeek => false;
+
+    public override async Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken)
+    {
+        var read = await base.ReadAsync(buffer, offset, count, cancellationToken);
+        if (read == 0)
+            onEndOfStream?.Invoke();
+
+        return read;
+    }
+}
+
+sealed class UpdaterDownloadHandler : HttpMessageHandler
+{
+    private readonly byte[] payload;
+    private readonly string primaryUrl;
+    private readonly string githubUrl;
+    private readonly string redirectedAssetUrl;
+    private readonly string evilRedirectUrl;
+
+    public UpdaterDownloadHandler(byte[] payload, string primaryUrl, string githubUrl, string assetFileName)
+    {
+        this.payload = payload;
+        this.primaryUrl = primaryUrl;
+        this.githubUrl = githubUrl;
+        redirectedAssetUrl = new UriBuilder(Uri.UriSchemeHttps, string.Join(".", "release-assets", "githubusercontent", "com"))
+        {
+            Path = "/github-production-release-asset/test/" + assetFileName
+        }.Uri.AbsoluteUri;
+        evilRedirectUrl = new UriBuilder(Uri.UriSchemeHttps, string.Join(".", "evil", "example", "com"))
+        {
+            Path = "/malware.exe"
+        }.Uri.AbsoluteUri;
+    }
+
+    public Func<HttpContent> CreatePrimaryContent { get; set; }
+    public int FallbackRequests { get; private set; }
+    public bool FailPrimary { get; set; }
+    public bool RedirectPrimaryToEvilHost { get; set; }
+
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        var uri = request.RequestUri.AbsoluteUri;
+        if (string.Equals(uri, primaryUrl, StringComparison.OrdinalIgnoreCase))
+        {
+            if (RedirectPrimaryToEvilHost)
+            {
+                var evilRedirect = new HttpResponseMessage(HttpStatusCode.Found);
+                evilRedirect.Headers.Location = new Uri(evilRedirectUrl);
+                return Task.FromResult(evilRedirect);
+            }
+
+            if (FailPrimary)
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
+
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = CreatePrimaryContent?.Invoke() ?? new ByteArrayContent(payload)
+            });
+        }
+
+        if (string.Equals(uri, githubUrl, StringComparison.OrdinalIgnoreCase))
+        {
+            FallbackRequests++;
+            var redirect = new HttpResponseMessage(HttpStatusCode.Found);
+            redirect.Headers.Location = new Uri(redirectedAssetUrl);
+            return Task.FromResult(redirect);
+        }
+
+        if (string.Equals(uri, redirectedAssetUrl, StringComparison.OrdinalIgnoreCase))
+        {
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new ByteArrayContent(payload)
+            });
+        }
+
+        return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
+    }
 }
 
 sealed class RecordingHttpClientFactory : IHttpClientFactory

@@ -1579,4 +1579,11 @@ If still not working, close &amp; start BreadJ Wallpaper again/restart Windows.
   <data name="TextUpdateNotChecked" xml:space="preserve"><value>Not checked yet</value></data>
   <data name="UpdateAvailableBanner/Title" xml:space="preserve"><value>Update available</value></data>
   <data name="UpdateBannerAction/Content" xml:space="preserve"><value>View details</value></data>
+  <data name="TextUpdateDownloadAndInstall/Content" xml:space="preserve"><value>Download &amp; update</value></data>
+  <data name="TextUpdateCancel/Content" xml:space="preserve"><value>Cancel download</value></data>
+  <data name="TextUpdateDownloading" xml:space="preserve"><value>Downloading update installer...</value></data>
+  <data name="TextUpdateVerifying" xml:space="preserve"><value>Verifying installer integrity (SHA-256)...</value></data>
+  <data name="TextUpdateLaunchingInstaller" xml:space="preserve"><value>Verified. Launching installer and restarting...</value></data>
+  <data name="TextUpdateDownloadFail" xml:space="preserve"><value>Failed to download the update. Try again or open the download page.</value></data>
+  <data name="TextUpdateVerifyFail" xml:space="preserve"><value>Installer SHA-256 verification failed. The temporary file was removed; try again or open the download page.</value></data>
 </root>
