@@ -13,7 +13,6 @@ namespace Lively.UI.Shared.ViewModels
         private readonly List<Uri> mediaCandidates = new();
         private readonly List<Uri> posterCandidates = new();
         private readonly IResourceService resources;
-        private int posterIndex;
 
         public OnlineWallpaperItem(long id, WallpaperCatalogRecord record, IResourceService resources)
         {
@@ -47,7 +46,10 @@ namespace Lively.UI.Shared.ViewModels
         public bool CanChangeFavorite => IsFavorite || !IsUnavailable;
         public string FavoriteButtonText => resources.GetString(IsFavorite ? "OnlineWallpaperRemoveFavorite" : "OnlineWallpaperAddFavorite");
         public IReadOnlyList<Uri> MediaCandidates => mediaCandidates;
-        public bool IsCoverMissing => PosterImage == null && !IsUnavailable;
+        public IReadOnlyList<Uri> PosterCandidates => posterCandidates;
+        public bool HasPosterCandidates => posterCandidates.Count > 0;
+        public bool IsCoverMissing => !IsUnavailable && (!HasPosterCandidates || IsCoverLoadFailed);
+        public bool HasCoverVisual => !IsUnavailable && HasPosterCandidates && !IsCoverLoadFailed;
         public bool IsImage => Type == 1;
         public bool IsVideo => Type == 2;
         public bool ShowVideoBadge => IsVideo && !IsUnavailable;
@@ -74,6 +76,7 @@ namespace Lively.UI.Shared.ViewModels
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(CanChangeFavorite))]
         [NotifyPropertyChangedFor(nameof(IsCoverMissing))]
+        [NotifyPropertyChangedFor(nameof(HasCoverVisual))]
         [NotifyPropertyChangedFor(nameof(ShowVideoBadge))]
         [NotifyPropertyChangedFor(nameof(ShowActiveBadge))]
         [NotifyPropertyChangedFor(nameof(ShowDownloadedBadge))]
@@ -86,7 +89,13 @@ namespace Lively.UI.Shared.ViewModels
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(IsCoverMissing))]
+        [NotifyPropertyChangedFor(nameof(HasCoverVisual))]
         private BitmapImage posterImage;
+
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(IsCoverMissing))]
+        [NotifyPropertyChangedFor(nameof(HasCoverVisual))]
+        private bool isCoverLoadFailed;
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(IsDownloaded))]
@@ -170,11 +179,16 @@ namespace Lively.UI.Shared.ViewModels
             DownloadingProgressText = null;
         }
 
-        public bool TryNextPoster()
+        public void SetLoadedPoster(BitmapImage bitmap)
         {
-            posterIndex++;
-            PosterImage = posterIndex < posterCandidates.Count ? CreatePosterImage(posterCandidates[posterIndex]) : null;
-            return PosterImage != null;
+            IsCoverLoadFailed = false;
+            PosterImage = bitmap;
+        }
+
+        public void MarkCoverLoadFailed()
+        {
+            PosterImage = null;
+            IsCoverLoadFailed = true;
         }
 
         public void ApplyDetails(WallpaperCatalogRecord record)
@@ -187,6 +201,12 @@ namespace Lively.UI.Shared.ViewModels
         {
             IsUnavailable = true;
             mediaCandidates.Clear();
+            posterCandidates.Clear();
+            PosterImage = null;
+            IsCoverLoadFailed = false;
+            OnPropertyChanged(nameof(HasPosterCandidates));
+            OnPropertyChanged(nameof(IsCoverMissing));
+            OnPropertyChanged(nameof(HasCoverVisual));
         }
 
         public void StopVideo()
@@ -209,13 +229,18 @@ namespace Lively.UI.Shared.ViewModels
             CopyrightLink = GetHttpUri(record.CopyrightLink);
 
             mediaCandidates.Clear();
-            mediaCandidates.AddRange(GetHttpUris(record.UrlBackup, record.Url));
+            mediaCandidates.AddRange(GetResourceUris(record.UrlBackup, record.Url));
+            var nextPosters = IsImage
+                ? GetResourceUris(record.PosterBackup, record.Poster, record.UrlBackup, record.Url)
+                : GetResourceUris(record.PosterBackup, record.Poster);
+            var postersChanged = !AreSameUris(posterCandidates, nextPosters);
             posterCandidates.Clear();
-            posterCandidates.AddRange(IsImage
-                ? GetHttpUris(record.UrlBackup, record.Url, record.PosterBackup, record.Poster)
-                : GetHttpUris(record.PosterBackup, record.Poster));
-            posterIndex = 0;
-            PosterImage = posterCandidates.Count > 0 ? CreatePosterImage(posterCandidates[0]) : null;
+            posterCandidates.AddRange(nextPosters);
+            if (postersChanged || PosterImage == null)
+            {
+                PosterImage = null;
+                IsCoverLoadFailed = false;
+            }
 
             OnPropertyChanged(nameof(Title));
             OnPropertyChanged(nameof(Type));
@@ -246,7 +271,9 @@ namespace Lively.UI.Shared.ViewModels
             OnPropertyChanged(nameof(ShowVideoBadge));
             OnPropertyChanged(nameof(ShowActiveBadge));
             OnPropertyChanged(nameof(ShowDownloadedBadge));
+            OnPropertyChanged(nameof(HasPosterCandidates));
             OnPropertyChanged(nameof(IsCoverMissing));
+            OnPropertyChanged(nameof(HasCoverVisual));
             OnPropertyChanged(nameof(CanChangeFavorite));
             OnPropertyChanged(nameof(FavoriteButtonText));
             OnPropertyChanged(nameof(ShowDownloadCancelButton));
@@ -283,22 +310,25 @@ namespace Lively.UI.Shared.ViewModels
             _ => resources.GetString("OnlineWallpaperSourceUnknown")
         };
 
-        private static BitmapImage CreatePosterImage(Uri uri)
+        private static bool AreSameUris(IReadOnlyList<Uri> left, IReadOnlyList<Uri> right)
         {
-            return new BitmapImage(uri)
+            if (left.Count != right.Count)
+                return false;
+            for (var i = 0; i < left.Count; i++)
             {
-                DecodePixelWidth = 680,
-                DecodePixelType = DecodePixelType.Physical
-            };
+                if (!string.Equals(left[i].AbsoluteUri, right[i].AbsoluteUri, StringComparison.OrdinalIgnoreCase))
+                    return false;
+            }
+            return true;
         }
 
-        private static List<Uri> GetHttpUris(params string[] values)
+        private static List<Uri> GetResourceUris(params string[] values)
         {
             var result = new List<Uri>();
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var value in values)
             {
-                var uri = GetHttpUri(value);
+                var uri = OnlineWallpaperUrlResolver.ResolveResourceUri(value);
                 if (uri != null && seen.Add(uri.AbsoluteUri))
                     result.Add(uri);
             }
@@ -307,8 +337,7 @@ namespace Lively.UI.Shared.ViewModels
 
         internal static Uri GetHttpUri(string value)
         {
-            return Uri.TryCreate(value, UriKind.Absolute, out var uri) &&
-                (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps) && string.IsNullOrEmpty(uri.UserInfo) ? uri : null;
+            return OnlineWallpaperUrlResolver.ResolveExternalHttpUri(value);
         }
     }
 }

@@ -8,7 +8,6 @@
     xmlns:toolkitConverters="using:CommunityToolkit.WinUI.Converters"
     xmlns:userControls="using:Lively.UI.WinUI.UserControls"
     x:Name="rootPage"
-    Background="{ThemeResource ApplicationPageBackgroundThemeBrush}"
     NavigationCacheMode="Enabled"
     mc:Ignorable="d">
     <Page.Resources>
@@ -35,7 +34,7 @@
 
         <InfoBar
             Grid.Row="1"
-            Margin="16,12,16,0"
+            Margin="16,4,16,4"
             AutomationProperties.LiveSetting="Assertive"
             IsClosable="False"
             IsOpen="{Binding HasPageErrorBanner}"
@@ -55,7 +54,7 @@
             x:Name="WallpaperGrid"
             Grid.Row="2"
             Margin="0"
-            Padding="10,6,10,16"
+            Padding="8,8,8,24"
             IsItemClickEnabled="True"
             ItemClick="WallpaperGrid_ItemClick"
             ItemContainerStyle="{StaticResource BreadJGalleryGridViewItemContainerStyle}"
@@ -107,24 +106,10 @@
             </GridView.Footer>
         </GridView>
 
-        <StackPanel
+        <userControls:WallpaperSkeletonGrid
             Grid.Row="2"
-            HorizontalAlignment="Center"
-            VerticalAlignment="Center"
-            IsHitTestVisible="False"
-            Spacing="12"
-            Visibility="{Binding ShowInitialLoading, Converter={StaticResource VisibilityConverter}}">
-            <ProgressRing
-                Width="36"
-                Height="36"
-                HorizontalAlignment="Center"
-                IsActive="{Binding ShowInitialLoading}" />
-            <TextBlock
-                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                Style="{ThemeResource CaptionTextBlockStyle}"
-                Text="{Binding LoadingMessage}"
-                TextAlignment="Center" />
-        </StackPanel>
+            IsActive="{Binding ShowInitialLoading}"
+            Visibility="{Binding ShowInitialLoading, Converter={StaticResource VisibilityConverter}}" />
 
         <userControls:StatusPlaceholder
             Grid.Row="2"

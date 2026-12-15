@@ -5,13 +5,37 @@
     xmlns:converters="using:Lively.UI.WinUI.Helpers.Converters"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:userControls="using:Lively.UI.WinUI.UserControls"
     DataContextChanged="Card_DataContextChanged"
     HorizontalAlignment="Stretch"
+    Loaded="Card_Loaded"
     VerticalAlignment="Stretch"
     Unloaded="Card_Unloaded"
     mc:Ignorable="d">
     <UserControl.Resources>
         <converters:BooleanToVisibilityConverter x:Key="VisibilityConverter" />
+        <Storyboard x:Name="CoverFadeInStoryboard">
+            <DoubleAnimation
+                Duration="0:0:0.2"
+                From="0"
+                Storyboard.TargetName="CardCover"
+                Storyboard.TargetProperty="Opacity"
+                To="1">
+                <DoubleAnimation.EasingFunction>
+                    <QuadraticEase EasingMode="EaseOut" />
+                </DoubleAnimation.EasingFunction>
+            </DoubleAnimation>
+            <DoubleAnimation
+                Duration="0:0:0.2"
+                From="0"
+                Storyboard.TargetName="CoverGradient"
+                Storyboard.TargetProperty="Opacity"
+                To="1">
+                <DoubleAnimation.EasingFunction>
+                    <QuadraticEase EasingMode="EaseOut" />
+                </DoubleAnimation.EasingFunction>
+            </DoubleAnimation>
+        </Storyboard>
     </UserControl.Resources>
     <Grid
         x:Name="CardRoot"
@@ -22,6 +46,32 @@
         ContextRequested="Card_ContextRequested"
         PointerEntered="CardRoot_PointerEntered"
         PointerExited="CardRoot_PointerExited">
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup x:Name="CoverVisualStates">
+                <VisualState x:Name="CoverVisual" />
+                <VisualState x:Name="LoadingVisual">
+                    <VisualState.Setters>
+                        <Setter Target="PlaceholderBackdrop.Visibility" Value="Collapsed" />
+                        <Setter Target="CoverShimmer.Visibility" Value="Visible" />
+                        <Setter Target="TitleText.Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}" />
+                        <Setter Target="DescriptionText.Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <Setter Target="MoreActionsCoverButton.Visibility" Value="Collapsed" />
+                        <Setter Target="MoreActionsPlaceholderButton.Visibility" Value="Visible" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="PlaceholderVisual">
+                    <VisualState.Setters>
+                        <Setter Target="CoverGradient.Visibility" Value="Collapsed" />
+                        <Setter Target="CoverShimmer.Visibility" Value="Collapsed" />
+                        <Setter Target="PlaceholderBackdrop.Visibility" Value="Visible" />
+                        <Setter Target="TitleText.Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}" />
+                        <Setter Target="DescriptionText.Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <Setter Target="MoreActionsCoverButton.Visibility" Value="Collapsed" />
+                        <Setter Target="MoreActionsPlaceholderButton.Visibility" Value="Visible" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
         <Grid.ContextFlyout>
             <MenuFlyout>
                 <MenuFlyoutItem
@@ -104,11 +154,27 @@
             Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
             CornerRadius="{ThemeResource OverlayCornerRadius}" />
 
+        <Border
+            x:Name="PlaceholderBackdrop"
+            Grid.RowSpan="2"
+            Grid.ColumnSpan="2"
+            Background="{ThemeResource MediaPlaceholderSurfaceBrush}"
+            CornerRadius="{ThemeResource OverlayCornerRadius}"
+            IsHitTestVisible="False"
+            Visibility="Collapsed" />
+
+        <userControls:ShimmerOverlay
+            x:Name="CoverShimmer"
+            Grid.RowSpan="2"
+            Grid.ColumnSpan="2"
+            CornerRadius="{ThemeResource OverlayCornerRadius}"
+            DelayMs="100"
+            Visibility="Collapsed" />
+
         <Image
             x:Name="CardCover"
             Grid.RowSpan="2"
             Grid.ColumnSpan="2"
-            ImageFailed="CoverImage_ImageFailed"
             Source="{Binding PosterImage}"
             Stretch="UniformToFill"
             Visibility="{Binding IsUnavailable, Converter={StaticResource VisibilityConverter}, ConverterParameter=Reverse}" />
@@ -116,6 +182,7 @@
         <StackPanel
             Grid.RowSpan="2"
             Grid.ColumnSpan="2"
+            Margin="16,0"
             HorizontalAlignment="Center"
             VerticalAlignment="Center"
             Spacing="6"
@@ -135,6 +202,7 @@
         <StackPanel
             Grid.RowSpan="2"
             Grid.ColumnSpan="2"
+            Margin="16,0"
             HorizontalAlignment="Center"
             VerticalAlignment="Center"
             Spacing="6"
@@ -152,6 +220,7 @@
         </StackPanel>
 
         <Rectangle
+            x:Name="CoverGradient"
             Grid.RowSpan="2"
             Grid.ColumnSpan="2"
             Fill="{ThemeResource MediaOverlayGradientBrush}"
@@ -301,12 +370,14 @@
             Orientation="Vertical"
             Spacing="2">
             <TextBlock
+                x:Name="TitleText"
                 Foreground="{ThemeResource MediaOverlayTitleBrush}"
                 MaxLines="1"
                 Style="{ThemeResource BodyStrongTextBlockStyle}"
                 Text="{Binding Title}"
                 TextTrimming="CharacterEllipsis" />
             <TextBlock
+                x:Name="DescriptionText"
                 Foreground="{ThemeResource MediaOverlaySubtitleBrush}"
                 MaxLines="1"
                 Style="{ThemeResource CaptionTextBlockStyle}"
@@ -324,16 +395,29 @@
         </StackPanel>
 
         <Grid Grid.Row="1" Grid.Column="1">
-            <Button
-                x:Uid="OnlineWallpaperMoreActions"
-                Margin="0,0,10,10"
-                HorizontalAlignment="Right"
-                VerticalAlignment="Bottom"
-                Click="MoreActionsButton_Click"
-                Style="{StaticResource BreadJMediaOverlayIconButtonStyle}"
-                Visibility="{Binding IsDownloading, Converter={StaticResource VisibilityConverter}, ConverterParameter=Reverse}">
-                <FontIcon FontSize="14" Glyph="&#xE10C;" />
-            </Button>
+            <Grid Visibility="{Binding IsDownloading, Converter={StaticResource VisibilityConverter}, ConverterParameter=Reverse}">
+                <Button
+                    x:Name="MoreActionsCoverButton"
+                    x:Uid="OnlineWallpaperMoreActions"
+                    Margin="0,0,10,10"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Bottom"
+                    Click="MoreActionsButton_Click"
+                    Style="{StaticResource BreadJMediaOverlayIconButtonStyle}">
+                    <FontIcon FontSize="14" Glyph="&#xE10C;" />
+                </Button>
+                <Button
+                    x:Name="MoreActionsPlaceholderButton"
+                    x:Uid="OnlineWallpaperMoreActions"
+                    Margin="0,0,10,10"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Bottom"
+                    Click="MoreActionsButton_Click"
+                    Style="{StaticResource BreadJSubtleTileIconButtonStyle}"
+                    Visibility="Collapsed">
+                    <FontIcon FontSize="14" Glyph="&#xE10C;" />
+                </Button>
+            </Grid>
             <Button
                 Margin="0,0,10,10"
                 HorizontalAlignment="Right"
@@ -387,8 +471,8 @@
             x:Name="HoverBorder"
             Grid.RowSpan="2"
             Grid.ColumnSpan="2"
-            BorderBrush="{ThemeResource AccentFillColorDefaultBrush}"
-            BorderThickness="1.5"
+            BorderBrush="{ThemeResource MediaOverlayCardHoverBorderBrush}"
+            BorderThickness="1"
             CornerRadius="{ThemeResource OverlayCornerRadius}"
             IsHitTestVisible="False"
             Opacity="0">

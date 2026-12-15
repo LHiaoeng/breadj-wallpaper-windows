@@ -35,14 +35,14 @@ winapp find-api --project-dir src/Lively/Lively.UI.WinUI check-property <控件>
 | 进度 / 徽章 / 头像 / 媒体 | `ProgressBar`、`ProgressRing`、`InfoBadge`、`PersonPicture`、`MediaPlayerElement` | 自绘加载动画或自定义状态点 |
 
 2. **共享纯样式**：套用 `Styles/Tokens.xaml`、`Styles/Buttons.xaml`、`Styles/Surfaces.xaml`（不包 `UserControl`）。
-3. **仓库 4 个共享组件**：`WallpaperFilterBar`、`StatusPlaceholder`、`OnlineWallpaperCard`、`ActionToastBar`。
+3. **仓库 6 个共享组件**：`WallpaperFilterBar`、`StatusPlaceholder`、`OnlineWallpaperCard`、`ShimmerOverlay`、`WallpaperSkeletonGrid`、`ActionToastBar`。
 4. **新建自定义资产**：仅当原生无替代且 **≥ 2 页复用**或具备独立状态机时才建 `UserControl`；新颜色令牌统一入 `Styles/Tokens.xaml` 并覆盖三套主题。
 
 ## 第 3 步：6 态完备核对清单
 
 每个新数据页或功能页交付前逐项确认：
 
-- [ ] **首次加载**：首屏数据请求经 `DispatcherQueuePriority.Low` 延后一帧，展示轻量 `ProgressRing`，切页不卡顿。
+- [ ] **首次加载**：首屏数据请求经 `DispatcherQueuePriority.Low` 延后一帧，画廊类页面展示 `WallpaperSkeletonGrid` 同尺寸骨架网格，其余页面展示轻量 `ProgressRing`，切页不卡顿。
 - [ ] **正常内容**：4pt 间距对齐、长文本自动换行/省略、无意外横向滚动条。
 - [ ] **空态**：使用 `StatusPlaceholder` 呈现三段式（图标 + 标题 + 破局辅句或主动作）。
 - [ ] **筛选 / 搜索无结果**：区分“本来无数据”与“筛选无匹配”，提供重置筛选入口。

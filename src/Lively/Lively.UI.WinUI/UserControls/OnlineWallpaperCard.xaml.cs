@@ -1,11 +1,16 @@
 using Lively.UI.Shared.ViewModels;
+using Lively.UI.WinUI.Services;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using System;
 using System.ComponentModel;
+using System.Linq;
 using System.Numerics;
+using System.Threading;
 using System.Threading.Tasks;
+using Windows.UI.ViewManagement;
 
 namespace Lively.UI.WinUI.UserControls
 {
@@ -29,28 +34,48 @@ namespace Lively.UI.WinUI.UserControls
 
     public sealed partial class OnlineWallpaperCard : UserControl
     {
+        private static readonly UISettings UiSettings = new();
+        private static readonly AccessibilitySettings AccessibilitySettings = new();
+        private readonly OnlineWallpaperCoverLoader coverLoader;
+        private CancellationTokenSource coverLoadCts;
+        private long coverLoadGeneration;
         private long favoriteAnimationGeneration;
         private OnlineWallpaperItem observedItem;
         private bool isCardHovered;
         private bool isFavoriteFocused;
+        private bool isApplyingLoadedPoster;
 
         public OnlineWallpaperCard()
         {
             InitializeComponent();
+            coverLoader = App.Services.GetRequiredService<OnlineWallpaperCoverLoader>();
         }
 
         public event EventHandler<OnlineWallpaperCardActionEventArgs> ActionRequested;
 
-        private void Card_DataContextChanged(FrameworkElement sender, DataContextChangedEventArgs e)
+        private void Card_Loaded(object sender, RoutedEventArgs e)
         {
             AttachObservedItem(DataContext as OnlineWallpaperItem);
+            UpdateFavoriteButtonOpacity();
+            SyncCoverImageState();
+        }
+
+        private void Card_DataContextChanged(FrameworkElement sender, DataContextChangedEventArgs e)
+        {
+            CancelPendingCoverLoad();
+            AttachObservedItem(DataContext as OnlineWallpaperItem);
             ResetHoverVisual();
+            if (IsLoaded)
+                SyncCoverImageState();
         }
 
         private void Card_Unloaded(object sender, RoutedEventArgs e)
         {
+            CancelPendingCoverLoad();
+            CoverFadeInStoryboard.Stop();
             AttachObservedItem(null);
             isFavoriteFocused = false;
+            CoverShimmer.IsActive = false;
             ResetHoverVisual();
         }
 
@@ -85,6 +110,141 @@ namespace Lively.UI.WinUI.UserControls
         {
             if (string.IsNullOrEmpty(e.PropertyName) || e.PropertyName == nameof(OnlineWallpaperItem.IsFavorite))
                 UpdateFavoriteButtonOpacity();
+            if (isApplyingLoadedPoster)
+                return;
+            if (string.IsNullOrEmpty(e.PropertyName) ||
+                e.PropertyName == nameof(OnlineWallpaperItem.PosterImage) ||
+                e.PropertyName == nameof(OnlineWallpaperItem.HasCoverVisual) ||
+                e.PropertyName == nameof(OnlineWallpaperItem.IsDownloading))
+                SyncCoverImageState();
+        }
+
+        private void CancelPendingCoverLoad()
+        {
+            coverLoadGeneration++;
+            var cts = coverLoadCts;
+            coverLoadCts = null;
+            if (cts != null)
+            {
+                try
+                {
+                    cts.Cancel();
+                }
+                catch
+                {
+                }
+            }
+        }
+
+        private void SyncCoverImageState()
+        {
+            if (!IsLoaded)
+                return;
+
+            CancelPendingCoverLoad();
+            CoverFadeInStoryboard.Stop();
+
+            if (observedItem == null || observedItem.IsDownloading)
+            {
+                CardCover.Opacity = observedItem?.PosterImage != null ? 1 : 0;
+                CoverGradient.Opacity = 1;
+                CoverShimmer.IsActive = false;
+                VisualStateManager.GoToState(this, "CoverVisual", false);
+                return;
+            }
+
+            if (observedItem.HasCoverVisual && observedItem.PosterImage != null)
+            {
+                CardCover.Opacity = 1;
+                CoverGradient.Opacity = 1;
+                CoverShimmer.IsActive = false;
+                VisualStateManager.GoToState(this, "CoverVisual", false);
+                return;
+            }
+
+            if (observedItem.HasCoverVisual)
+            {
+                CardCover.Opacity = 0;
+                CoverGradient.Opacity = 0;
+                CoverShimmer.IsActive = false;
+                VisualStateManager.GoToState(this, "LoadingVisual", false);
+                CoverShimmer.IsActive = true;
+                _ = LoadCoverForItemAsync(observedItem);
+                return;
+            }
+
+            CardCover.Opacity = 0;
+            CoverGradient.Opacity = 0;
+            CoverShimmer.IsActive = false;
+            VisualStateManager.GoToState(this, "PlaceholderVisual", false);
+        }
+
+        private async Task LoadCoverForItemAsync(OnlineWallpaperItem item)
+        {
+            var generation = ++coverLoadGeneration;
+            using var cts = new CancellationTokenSource();
+            coverLoadCts = cts;
+
+            try
+            {
+                var candidates = item.PosterCandidates.ToArray();
+                var (bitmap, fromCache) = await coverLoader.LoadCoverAsync(candidates, cts.Token);
+                if (cts.IsCancellationRequested || generation != coverLoadGeneration || !IsLoaded || !ReferenceEquals(observedItem, item))
+                    return;
+
+                if (bitmap != null)
+                {
+                    try
+                    {
+                        isApplyingLoadedPoster = true;
+                        item.SetLoadedPoster(bitmap);
+                    }
+                    finally
+                    {
+                        isApplyingLoadedPoster = false;
+                    }
+
+                    CoverFadeInStoryboard.Stop();
+                    CoverShimmer.IsActive = false;
+                    VisualStateManager.GoToState(this, "CoverVisual", false);
+                    var animate = !fromCache && UiSettings.AnimationsEnabled && !AccessibilitySettings.HighContrast;
+                    if (animate)
+                    {
+                        CoverFadeInStoryboard.Begin();
+                    }
+                    else
+                    {
+                        CardCover.Opacity = 1;
+                        CoverGradient.Opacity = 1;
+                    }
+                }
+                else
+                {
+                    try
+                    {
+                        isApplyingLoadedPoster = true;
+                        item.MarkCoverLoadFailed();
+                    }
+                    finally
+                    {
+                        isApplyingLoadedPoster = false;
+                    }
+
+                    CoverShimmer.IsActive = false;
+                    VisualStateManager.GoToState(this, "PlaceholderVisual", false);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            catch
+            {
+            }
+            finally
+            {
+                if (ReferenceEquals(coverLoadCts, cts))
+                    coverLoadCts = null;
+            }
         }
 
         private void ResetHoverVisual()
@@ -144,12 +304,6 @@ namespace Lively.UI.WinUI.UserControls
         {
             if (DataContext is OnlineWallpaperItem { IsDownloading: true })
                 e.Handled = true;
-        }
-
-        private void CoverImage_ImageFailed(object sender, ExceptionRoutedEventArgs e)
-        {
-            if (DataContext is OnlineWallpaperItem item)
-                item.TryNextPoster();
         }
 
         private void RaiseAction(OnlineWallpaperCardAction action)

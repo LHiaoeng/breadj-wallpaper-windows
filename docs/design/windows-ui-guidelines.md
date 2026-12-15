@@ -13,10 +13,12 @@
   - [Tokens.xaml](../../src/Lively/Lively.UI.WinUI/Styles/Tokens.xaml)：面包集暖橘全局强调色、品牌/表面/危险/媒体遮罩画刷与圆角/间距常量（`OverlayCornerRadius` 卡片/浮层、`ControlCornerRadius` 标签、`BreadJCornerRadiusTile` 6px 卡片叠层微件）。
   - [Buttons.xaml](../../src/Lively/Lively.UI.WinUI/Styles/Buttons.xaml)：系统 `AccentButtonStyle`、Toast 胶囊按钮、危险操作按钮与媒体叠层微件样式。
   - [Surfaces.xaml](../../src/Lively/Lively.UI.WinUI/Styles/Surfaces.xaml)：零额外视觉树开销的公共表面样式（品牌头卡 `BreadJBrandHeroCardStyle`、画廊 `GridView` 容器）。
-- **4 个共享业务 `UserControl`**（高频跨页复用且原生无现成能力；新增 `UserControl` 须满足原生无替代且 **≥ 2 页复用**或具备独立状态机）：
+- **6 个共享业务 `UserControl`**（高频跨页复用且原生无现成能力；新增 `UserControl` 须满足原生无替代且 **≥ 2 页复用**或具备独立状态机）：
   - `WallpaperFilterBar`：搜索 + 来源 + 类型分段 + 清除/刷新自适应筛选栏（用于在线壁纸、我的收藏）。
   - `StatusPlaceholder`：无外框居中三段式空态/引导块（用于本地库、在线壁纸、我的收藏）。
-  - `OnlineWallpaperCard`：16:9 媒体卡片、悬停揭示微件、互斥状态徽章与贴底进度条。
+  - `OnlineWallpaperCard`：16:9 媒体卡片、延迟扫光加载占位、200ms 封面淡入、悬停揭示微件、互斥状态徽章与贴底进度条。
+  - `ShimmerOverlay`：原生 Composition GPU 扫光覆盖层（支持延迟防闪烁、`UISettings.AnimationsEnabled` 减少动画降级与高对比度静默，用于卡片加载态与首屏骨架网格）。
+  - `WallpaperSkeletonGrid`：同尺寸 16:9 首屏加载骨架网格（用于在线壁纸、我的收藏）。
   - `ActionToastBar`：底部居中悬浮瞬态提示与一步快捷动作/撤销（`Loaded` 时通过 `AttachShadowReceiver` 绑定非交互承载层）。
 
 ## 四级操作反馈与流畅度基线

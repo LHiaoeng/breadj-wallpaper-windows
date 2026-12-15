@@ -1,6 +1,6 @@
 # 在线壁纸 UI 设计说明
 
-状态：已按 Fluent 2 + 面包集设计系统完成实施并持续演进，待按需在 F5 实机复核最新组件化微调。适用于 Windows 客户端的「在线壁纸」与「我的收藏」页；「本地库」保持各自功能边界。本文与 [Windows 客户端 UI 通用设计规范](windows-ui-guidelines.md) 配套，界面元件优先复用 `WallpaperFilterBar`、`OnlineWallpaperCard`、`StatusPlaceholder` 与 `ActionToastBar`。功能边界仍遵守 [公开壁纸与账号决策](../adr/0001-public-wallpapers-and-account-boundaries.md) 和 [首版任务规格](../../.scratch/client-wallpaper-v1/issues/19-redesign-online-favorites-account-ui.md)。
+状态：已按 Fluent 2 + 面包集设计系统完成实施并持续演进，待按需在 F5 实机复核最新组件化微调。适用于 Windows 客户端的「在线壁纸」与「我的收藏」页；「本地库」保持各自功能边界。本文与 [Windows 客户端 UI 通用设计规范](windows-ui-guidelines.md) 配套，界面元件优先复用 `WallpaperFilterBar`、`OnlineWallpaperCard`、`ShimmerOverlay`、`WallpaperSkeletonGrid`、`StatusPlaceholder` 与 `ActionToastBar`。功能边界仍遵守 [公开壁纸与账号决策](../adr/0001-public-wallpapers-and-account-boundaries.md) 和 [首版任务规格](../../.scratch/client-wallpaper-v1/issues/19-redesign-online-favorites-account-ui.md)。
 
 遵守 [Windows 客户端 UI 通用设计规范](windows-ui-guidelines.md)，以 [本地图库 UI 设计说明](gallery-ui-design.md) 的封面、信息遮罩和右下角操作区为直接视觉参照。尺寸单位为有效像素（DIP）；以下线框是结构说明，不是运行截图。
 
@@ -29,7 +29,7 @@
 
 ### 筛选区域（`WallpaperFilterBar`）
 
-顶部工具行统一由公共组件 [`WallpaperFilterBar`](../../src/Lively/Lively.UI.WinUI/UserControls/WallpaperFilterBar.xaml) 承载。工具栏上下内边距各 `12 DIP`，底部使用 `DividerStrokeColorDefaultBrush` 分隔卡片区。以筛选栏容器的 `ActualWidth` 为断点。达到 `880 DIP` 时单行排列，左侧搜索框至少 `240 DIP`，右侧依次为来源、类型、清除筛选和刷新。低于 `880 DIP` 时搜索框单独占满第一行，筛选和操作放在第二行。两页共享相同布局，行间和控件之间留 `8 DIP`。
+顶部工具行统一由公共组件 [`WallpaperFilterBar`](../../src/Lively/Lively.UI.WinUI/UserControls/WallpaperFilterBar.xaml) 承载。页面本身不覆盖不透明底色，直接承接主窗口 Mica 材质与导航栏贯通；工具栏采用 `16,12,16,8` 外留白且不绘通栏底部横线，左右边缘与下方卡片网格严格对齐（`16 DIP`）。以筛选栏容器的 `ActualWidth` 为断点：达到 `780 DIP` 时单行排列（默认 `875 DIP` 窗宽直接单行呈现），左侧搜索框至少 `180 DIP`，右侧依次为来源（`152 DIP`）、类型、轻量透明样式的清除筛选（`BreadJSubtleToolbarButtonStyle`，保持 `IsEnabled` 控态避免跳动）和刷新。低于 `780 DIP` 时搜索框单独占满第一行，筛选和操作放在第二行。两页共享相同布局，行间和控件之间留 `8 DIP`。
 
 输入尚未提交时，网格仍显示上一次查询结果，不把草稿当作已生效条件；框内清空会提交空标题（不改变来源与类型）；类型切换、来源切换与刷新立即生效并回到列表开头；「清除筛选」一次清空搜索与筛选条件。工具行及列表页空态（`StatusPlaceholder`）均复用同一重置入口。
 
@@ -37,8 +37,8 @@
 
 | 部位 | 设计决定 |
 | --- | --- |
-| 外形与排布 | 与本地图库共用 `OnlineWallpaperLayoutHelper.UpdateAdaptiveGridItemSize` 16:9 自适应卡宽与 `OverlayCornerRadius`（12 DIP）卡片裁切，末行靠左，不异常拉伸。 |
-| 封面信息 | 图片铺满卡片，底部 `MediaOverlayGradientBrush` 渐变遮罩承载左下标题与单行描述；左上角按状态显示媒体类型标签与互斥的「使用中 / 已下载」语义胶囊。 |
+| 外形与排布 | 与本地图库共用 `OnlineWallpaperLayoutHelper.UpdateAdaptiveGridItemSize` 16:9 自适应卡宽（项外距 `8 DIP`、卡间距 `16 DIP`，网格内边距 `8,8,8,24`）与 `OverlayCornerRadius`（12 DIP）卡片裁切，末行靠左，不异常拉伸。 |
+| 封面信息 | 封面采用视口按需并发加载（`OnlineWallpaperCoverLoader`，图片壁纸优先海报图再回退原图，独立 HTTP/2 `HttpClient` 最多 12 并发与单候选 8 秒超时，滚出视口即取消，命中本地临时缓存或内存缓存直接呈现）。加载中（`LoadingVisual`）先展示 `ShimmerOverlay`（100ms 延迟防闪烁的 GPU 扫光，系统开启减少动画或高对比度时降级静态柔和占位），同时使用主题常规前景色展示标题与描述；解码完成时封面与下半区 `MediaOverlayGradientBrush`（`0.46→1.0`）同步 200ms 平滑淡入并切至 `CoverVisual`；缺封面或下架时切至 `PlaceholderVisual` 状态，隐藏黑色渐变、改用 `MediaPlaceholderSurfaceBrush` 柔和占位底与主题常规前景色及 `BreadJSubtleTileIconButtonStyle` 更多按钮。左上角按状态显示媒体类型标签与互斥的「使用中 / 已下载」语义胶囊；悬停使用克制的 `1px` `MediaOverlayCardHoverBorderBrush` + 轻高光，`2px` 暖橘外框专留「使用中」语义。 |
 | 收藏按钮 | 右上角使用 `BreadJMediaOverlayGlassButtonStyle`（`32×32`、`CornerRadius="6"`、边距 `10px`）；**已收藏**常驻珊瑚红心 + 玫瑰透底，**未收藏**默认隐去（`Opacity="0"`），悬停卡片或键盘聚焦时 150ms 平滑淡入，让画面更干净；点击带轻弹性缩放。 |
 | 普通操作区 | 右下角使用 `BreadJMediaOverlayIconButtonStyle`（`32×32`、`CornerRadius="6"`、边距 `10px`，与右上收藏按钮严格右侧垂直对齐），悬停呈克制半透暗方底；打开菜单或同步响应右键/菜单键。 |
 | 下载中 | 轻量暗角遮罩 `MediaOverlayDimBrush` + 左下文字槽切换为单行状态反馈 + 贴底 3px 原生 `ProgressBar`（准备/导入/取消阶段不确定态，下载阶段 80ms 节流确定进度）；右下角切换为「取消下载」（`×`）。 |
@@ -70,7 +70,7 @@
 
 | 状态 | 可见反馈 |
 | --- | --- |
-| 首次加载 | 保留工具行与网格位置，使用轻量加载占位。 |
+| 首次加载 | 保留工具行与网格位置，通过 `WallpaperSkeletonGrid` 展示与真实画廊同 16:9 比例与 `16 DIP` 间距的骨架卡片网格（内含 `ShimmerOverlay` 扫光与标题/描述骨架条）。 |
 | 没有匹配项 | 空状态文案在网格可用区域水平、垂直居中；筛选结果为空时可从工具行清除筛选，无筛选时说明暂时没有公开壁纸。 |
 | 封面缺失 | 维持卡片尺寸，显示主题占位；标题、描述和可用操作仍可识别。 |
 | 滚动续页 | 首屏未填满时顺序续拉，滚动接近底部时继续加载；有结果且到底时，在网格末尾显示「没有更多了」。 |
@@ -87,6 +87,6 @@
 
 主要入口为 [`OnlineWallpaperView.xaml`](../../src/Lively/Lively.UI.WinUI/Views/Pages/OnlineWallpaperView.xaml)、[`OnlineWallpaperView.xaml.cs`](../../src/Lively/Lively.UI.WinUI/Views/Pages/OnlineWallpaperView.xaml.cs)、[`OnlineWallpaperViewModel.cs`](../../src/Lively/Lively.UI.Shared/ViewModels/OnlineWallpaperViewModel.cs) 和 [`OnlineWallpaperPreviewWindow.xaml`](../../src/Lively/Lively.UI.WinUI/Views/OnlineWallpaperPreviewWindow.xaml)。菜单沿用现有下载、设置、收藏和预览命令，改动限于在线页及预览呈现；本地图库的窗口和卡片无需为此改造。
 
-从主窗口检查卡片单击与菜单「预览」等价、心形与菜单收藏调用同一流程并同步状态、按钮点击不误触预览、菜单随下载和收藏状态切换、游客从两个入口收藏后的登录续接、下载中取消、失败重试、下载后明确设置及多显示器选择。尺寸与缩放采用正交覆盖。100% 检查 700、1200、1600、1920、2560 DIP。200% 按 4K（3840 像素）上限检查 700 至 1920 DIP。两档缩放都检查筛选栏实际宽度在 880 DIP 前后的折行。结合浅色、深色与高对比度检查封面比例、遮罩、卡片按钮、菜单定位、文字和焦点。用真实图片与视频核对两个预览窗口的尺寸、背景与内容布局，并验证远程视频手动播放、失败重试和关闭即停。
+从主窗口检查卡片单击与菜单「预览」等价、心形与菜单收藏调用同一流程并同步状态、按钮点击不误触预览、菜单随下载和收藏状态切换、游客从两个入口收藏后的登录续接、下载中取消、失败重试、下载后明确设置及多显示器选择。尺寸与缩放采用正交覆盖。100% 检查 700、1200、1600、1920、2560 DIP。200% 按 4K（3840 像素）上限检查 700 至 1920 DIP。两档缩放都检查筛选栏实际宽度在 780 DIP 前后的折行。结合浅色、深色与高对比度检查封面比例、遮罩、卡片按钮、菜单定位、文字和焦点。用真实图片与视频核对两个预览窗口的尺寸、背景与内容布局，并验证远程视频手动播放、失败重试和关闭即停。
 
 本文为设计说明，尚未渲染运行截图或完成独立视觉评审。界面实现、构建、真实媒体播放与实机视觉验收应分别记录。

@@ -9,8 +9,8 @@ namespace Lively.UI.WinUI.UserControls
 {
     public sealed partial class WallpaperFilterBar : UserControl
     {
-        private const double WideLayoutMinWidth = 880;
-        private const double WideSearchMinWidth = 240;
+        private const double WideLayoutMinWidth = 780;
+        private const double WideSearchMinWidth = 180;
 
         public static readonly DependencyProperty SearchTextProperty =
             DependencyProperty.Register(nameof(SearchText), typeof(string), typeof(WallpaperFilterBar),

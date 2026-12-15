@@ -13,7 +13,7 @@
 
     <!--  Standard transparent container for adaptive wallpaper gallery cards  -->
     <Style x:Key="BreadJGalleryGridViewItemContainerStyle" TargetType="GridViewItem">
-        <Setter Property="Margin" Value="6" />
+        <Setter Property="Margin" Value="8" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="VerticalContentAlignment" Value="Stretch" />
         <Setter Property="Template">
@@ -31,7 +31,7 @@
 
     <!--  Selectable gallery card container with rounded warm-amber selection border (e.g. Local Library)  -->
     <Style x:Key="BreadJSelectableGalleryGridViewItemContainerStyle" TargetType="GridViewItem">
-        <Setter Property="Margin" Value="6" />
+        <Setter Property="Margin" Value="8" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="VerticalContentAlignment" Value="Stretch" />
         <Setter Property="Template">

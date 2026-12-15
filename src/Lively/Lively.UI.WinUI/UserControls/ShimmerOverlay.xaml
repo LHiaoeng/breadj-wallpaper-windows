@@ -1,0 +1,28 @@
+<UserControl
+    x:Class="Lively.UI.WinUI.UserControls.ShimmerOverlay"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    IsHitTestVisible="False"
+    Loaded="ShimmerOverlay_Loaded"
+    SizeChanged="ShimmerOverlay_SizeChanged"
+    Unloaded="ShimmerOverlay_Unloaded"
+    mc:Ignorable="d">
+    <Grid
+        x:Name="ShimmerRoot"
+        Background="{ThemeResource MediaPlaceholderSurfaceBrush}"
+        CornerRadius="{x:Bind CornerRadius, Mode=OneWay}"
+        IsHitTestVisible="False">
+        <Grid.Clip>
+            <RectangleGeometry x:Name="ShimmerClip" />
+        </Grid.Clip>
+        <Rectangle
+            x:Name="ShimmerBand"
+            HorizontalAlignment="Left"
+            VerticalAlignment="Stretch"
+            Fill="{ThemeResource MediaShimmerBrush}"
+            IsHitTestVisible="False"
+            Opacity="0" />
+    </Grid>
+</UserControl>

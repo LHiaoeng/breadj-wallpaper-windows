@@ -9,9 +9,7 @@
     AutomationProperties.AutomationId="WallpaperFilterBar"
     SizeChanged="WallpaperFilterBar_SizeChanged">
     <Border
-        Padding="16,12,16,12"
-        BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
-        BorderThickness="0,0,0,1">
+        Padding="16,12,16,8">
         <Grid
             x:Name="Toolbar"
             ColumnSpacing="8"
@@ -50,7 +48,7 @@
                 VerticalSpacing="8">
                 <ComboBox
                     x:Name="SourceFilter"
-                    Width="168"
+                    Width="152"
                     VerticalAlignment="Center"
                     DisplayMemberPath="Label"
                     SelectionChanged="SourceFilter_SelectionChanged" />
@@ -75,7 +73,8 @@
                     VerticalAlignment="Center"
                     AutomationProperties.AutomationId="OnlineWallpaperClearFilters"
                     Click="ClearFiltersButton_Click"
-                    IsEnabled="{x:Bind HasActiveFilters, Mode=OneWay}" />
+                    IsEnabled="{x:Bind HasActiveFilters, Mode=OneWay}"
+                    Style="{StaticResource BreadJSubtleToolbarButtonStyle}" />
                 <Button
                     x:Name="RefreshButton"
                     x:Uid="OnlineWallpaperRefreshAction"

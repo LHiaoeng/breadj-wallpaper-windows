@@ -78,10 +78,11 @@
             <SolidColorBrush x:Key="SurfaceSubtleHoverForegroundBrush" Color="#FFFFFFFF" />
 
             <!--  Media overlay semantic brushes (for dark-on-artwork card chrome)  -->
-            <LinearGradientBrush x:Key="MediaOverlayGradientBrush" StartPoint="0.5,0.22" EndPoint="0.5,1">
+            <LinearGradientBrush x:Key="MediaOverlayGradientBrush" StartPoint="0.5,0.46" EndPoint="0.5,1">
                 <GradientStop Offset="0" Color="#00000000" />
-                <GradientStop Offset="0.55" Color="#99000000" />
-                <GradientStop Offset="1" Color="#E6000000" />
+                <GradientStop Offset="0.38" Color="#33000000" />
+                <GradientStop Offset="0.72" Color="#8C000000" />
+                <GradientStop Offset="1" Color="#CC000000" />
             </LinearGradientBrush>
             <SolidColorBrush x:Key="MediaOverlayTitleBrush" Color="#FFFFFFFF" />
             <SolidColorBrush x:Key="MediaOverlaySubtitleBrush" Color="#D9FFFFFF" />
@@ -97,7 +98,15 @@
             <SolidColorBrush x:Key="MediaOverlayFavoriteActiveBrush" Color="#FFFF5C77" />
             <SolidColorBrush x:Key="MediaOverlayFavoriteActiveBackgroundBrush" Color="#CC241117" />
             <SolidColorBrush x:Key="MediaOverlayFavoriteActiveBorderBrush" Color="#8CFF5C77" />
-            <SolidColorBrush x:Key="MediaOverlayHoverHighlightBrush" Color="#18FFFFFF" />
+            <SolidColorBrush x:Key="MediaOverlayHoverHighlightBrush" Color="#14FFFFFF" />
+            <SolidColorBrush x:Key="MediaOverlayCardHoverBorderBrush" Color="#59FFFFFF" />
+            <SolidColorBrush x:Key="MediaPlaceholderSurfaceBrush" Color="#12FFFFFF" />
+            <LinearGradientBrush x:Key="MediaShimmerBrush" StartPoint="0,0.4" EndPoint="1,0.6">
+                <GradientStop Offset="0" Color="#00FFFFFF" />
+                <GradientStop Offset="0.5" Color="#18FFFFFF" />
+                <GradientStop Offset="1" Color="#00FFFFFF" />
+            </LinearGradientBrush>
+            <SolidColorBrush x:Key="MediaSkeletonBarBrush" Color="#1AFFFFFF" />
             <SolidColorBrush x:Key="MediaOverlayDimBrush" Color="#52000000" />
             <SolidColorBrush x:Key="MediaOverlayProgressTrackBrush" Color="#40FFFFFF" />
             <SolidColorBrush x:Key="MediaStageBackgroundBrush" Color="#FF000000" />
@@ -143,7 +152,7 @@
             <SolidColorBrush x:Key="SurfaceSubtleHoverForegroundBrush" Color="{ThemeResource SystemColorHighlightTextColor}" />
 
             <!--  Media overlay semantic brushes  -->
-            <LinearGradientBrush x:Key="MediaOverlayGradientBrush" StartPoint="0.5,0.22" EndPoint="0.5,1">
+            <LinearGradientBrush x:Key="MediaOverlayGradientBrush" StartPoint="0.5,0.45" EndPoint="0.5,1">
                 <GradientStop Offset="0" Color="#00000000" />
                 <GradientStop Offset="0.45" Color="{ThemeResource SystemColorWindowColor}" />
                 <GradientStop Offset="1" Color="{ThemeResource SystemColorWindowColor}" />
@@ -163,6 +172,10 @@
             <SolidColorBrush x:Key="MediaOverlayFavoriteActiveBackgroundBrush" Color="{ThemeResource SystemColorHighlightColor}" />
             <SolidColorBrush x:Key="MediaOverlayFavoriteActiveBorderBrush" Color="{ThemeResource SystemColorHighlightTextColor}" />
             <SolidColorBrush x:Key="MediaOverlayHoverHighlightBrush" Color="#00000000" />
+            <SolidColorBrush x:Key="MediaOverlayCardHoverBorderBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="MediaPlaceholderSurfaceBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="MediaShimmerBrush" Color="#00000000" />
+            <SolidColorBrush x:Key="MediaSkeletonBarBrush" Color="{ThemeResource SystemColorGrayTextColor}" />
             <SolidColorBrush x:Key="MediaOverlayDimBrush" Color="{ThemeResource SystemColorWindowColor}" />
             <SolidColorBrush x:Key="MediaOverlayProgressTrackBrush" Color="{ThemeResource SystemColorGrayTextColor}" />
             <SolidColorBrush x:Key="MediaStageBackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
@@ -233,10 +246,11 @@
             <SolidColorBrush x:Key="SurfaceSubtleHoverForegroundBrush" Color="#E4000000" />
 
             <!--  Media overlay semantic brushes  -->
-            <LinearGradientBrush x:Key="MediaOverlayGradientBrush" StartPoint="0.5,0.22" EndPoint="0.5,1">
+            <LinearGradientBrush x:Key="MediaOverlayGradientBrush" StartPoint="0.5,0.46" EndPoint="0.5,1">
                 <GradientStop Offset="0" Color="#00000000" />
-                <GradientStop Offset="0.55" Color="#99000000" />
-                <GradientStop Offset="1" Color="#E6000000" />
+                <GradientStop Offset="0.38" Color="#33000000" />
+                <GradientStop Offset="0.72" Color="#8C000000" />
+                <GradientStop Offset="1" Color="#CC000000" />
             </LinearGradientBrush>
             <SolidColorBrush x:Key="MediaOverlayTitleBrush" Color="#FFFFFFFF" />
             <SolidColorBrush x:Key="MediaOverlaySubtitleBrush" Color="#D9FFFFFF" />
@@ -252,7 +266,15 @@
             <SolidColorBrush x:Key="MediaOverlayFavoriteActiveBrush" Color="#FFFF4D6D" />
             <SolidColorBrush x:Key="MediaOverlayFavoriteActiveBackgroundBrush" Color="#CC241117" />
             <SolidColorBrush x:Key="MediaOverlayFavoriteActiveBorderBrush" Color="#8CFF4D6D" />
-            <SolidColorBrush x:Key="MediaOverlayHoverHighlightBrush" Color="#18FFFFFF" />
+            <SolidColorBrush x:Key="MediaOverlayHoverHighlightBrush" Color="#10FFFFFF" />
+            <SolidColorBrush x:Key="MediaOverlayCardHoverBorderBrush" Color="#47000000" />
+            <SolidColorBrush x:Key="MediaPlaceholderSurfaceBrush" Color="#0B000000" />
+            <LinearGradientBrush x:Key="MediaShimmerBrush" StartPoint="0,0.4" EndPoint="1,0.6">
+                <GradientStop Offset="0" Color="#00FFFFFF" />
+                <GradientStop Offset="0.5" Color="#59FFFFFF" />
+                <GradientStop Offset="1" Color="#00FFFFFF" />
+            </LinearGradientBrush>
+            <SolidColorBrush x:Key="MediaSkeletonBarBrush" Color="#14000000" />
             <SolidColorBrush x:Key="MediaOverlayDimBrush" Color="#52000000" />
             <SolidColorBrush x:Key="MediaOverlayProgressTrackBrush" Color="#40FFFFFF" />
             <SolidColorBrush x:Key="MediaStageBackgroundBrush" Color="#FF000000" />

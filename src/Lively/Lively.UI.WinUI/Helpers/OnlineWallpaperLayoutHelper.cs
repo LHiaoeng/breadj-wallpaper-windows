@@ -38,7 +38,7 @@ namespace Lively.UI.WinUI.Helpers
             double minCardWidth = 240,
             double targetCardWidth = 280,
             double maxCardWidth = 340,
-            double itemMargin = 6)
+            double itemMargin = 8)
         {
             if (gridView?.ItemsPanelRoot is not ItemsWrapGrid panel || gridView.ActualWidth <= 0)
                 return;

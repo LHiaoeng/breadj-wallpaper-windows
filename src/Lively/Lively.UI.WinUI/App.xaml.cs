@@ -18,6 +18,7 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Net;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
@@ -162,6 +163,7 @@ namespace Lively.UI.WinUI
                     "https://github.com/login/oauth/authorize?client_id=bbfd46fbb54895ecee74&redirect_uri=http://127.0.0.1:43821/signin-oidc-github&scope=user:email",
                     new JsonTokenStore()))
                 .AddSingleton<WallpaperCatalogService>()
+                .AddSingleton<OnlineWallpaperCoverLoader>()
                 .AddSingleton<Lively.UI.Shared.Services.ClientAccountService>()
                 .AddSingleton<Lively.UI.Shared.Services.ClientAnalyticsService>()
                 .AddSingleton<ClientAccountViewModel>()
@@ -207,6 +209,22 @@ namespace Lively.UI.WinUI
                 .AddTransient<IMediaFormatConverter, MediaFormatConverter>()
                 .AddTransient<IAudioDeviceFactory, AudioDeviceFactory>()
                 //https://docs.microsoft.com/en-us/dotnet/architecture/microservices/implement-resilient-applications/use-httpclientfactory-to-implement-resilient-http-requests
+                .AddHttpClient(OnlineWallpaperCoverLoader.HttpClientName, client =>
+                {
+                    client.Timeout = Timeout.InfiniteTimeSpan;
+                    client.DefaultRequestVersion = HttpVersion.Version20;
+                    client.DefaultVersionPolicy = HttpVersionPolicy.RequestVersionOrLower;
+                    client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) BreadJWallpaper/1.0");
+                })
+                .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+                {
+                    MaxConnectionsPerServer = 16,
+                    PooledConnectionLifetime = TimeSpan.FromMinutes(5),
+                    AutomaticDecompression = DecompressionMethods.All,
+                    UseCookies = false,
+                    EnableMultipleHttp2Connections = true,
+                })
+                .Services
                 .AddHttpClient("WallpaperMedia")
                 .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { UseCookies = false })
                 .Services

@@ -1,0 +1,65 @@
+<UserControl
+    x:Class="Lively.UI.WinUI.UserControls.WallpaperSkeletonGrid"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:userControls="using:Lively.UI.WinUI.UserControls"
+    IsHitTestVisible="False"
+    mc:Ignorable="d">
+    <GridView
+        x:Name="SkeletonGrid"
+        Margin="0"
+        Padding="8,8,8,24"
+        IsHitTestVisible="False"
+        IsItemClickEnabled="False"
+        IsTabStop="False"
+        ItemContainerStyle="{StaticResource BreadJGalleryGridViewItemContainerStyle}"
+        Loaded="SkeletonGrid_Loaded"
+        ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+        ScrollViewer.HorizontalScrollMode="Disabled"
+        ScrollViewer.VerticalScrollBarVisibility="Hidden"
+        ScrollViewer.VerticalScrollMode="Disabled"
+        SelectionMode="None"
+        SizeChanged="SkeletonGrid_SizeChanged">
+        <GridView.ItemsPanel>
+            <ItemsPanelTemplate>
+                <ItemsWrapGrid Orientation="Horizontal" />
+            </ItemsPanelTemplate>
+        </GridView.ItemsPanel>
+        <GridView.ItemTemplate>
+            <DataTemplate>
+                <Grid
+                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    CornerRadius="{ThemeResource OverlayCornerRadius}">
+                    <userControls:ShimmerOverlay
+                        CornerRadius="{ThemeResource OverlayCornerRadius}"
+                        DelayMs="0"
+                        IsActive="{Binding IsActive}" />
+                    <StackPanel
+                        Padding="12,12,48,12"
+                        VerticalAlignment="Bottom"
+                        Spacing="8">
+                        <Border
+                            Width="128"
+                            Height="12"
+                            HorizontalAlignment="Left"
+                            Background="{ThemeResource MediaSkeletonBarBrush}"
+                            CornerRadius="{StaticResource BreadJCornerRadiusSmall}" />
+                        <Border
+                            Width="184"
+                            Height="8"
+                            HorizontalAlignment="Left"
+                            Background="{ThemeResource MediaSkeletonBarBrush}"
+                            CornerRadius="{StaticResource BreadJCornerRadiusSmall}"
+                            Opacity="0.7" />
+                    </StackPanel>
+                    <Border
+                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                        BorderThickness="1"
+                        CornerRadius="{ThemeResource OverlayCornerRadius}" />
+                </Grid>
+            </DataTemplate>
+        </GridView.ItemTemplate>
+    </GridView>
+</UserControl>

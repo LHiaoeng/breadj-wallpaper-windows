@@ -3,6 +3,8 @@ using Lively.Common.Helpers;
 using Lively.Common.Services;
 using Lively.UI.Shared.Helpers;
 using Lively.UI.Shared.ViewModels;
+using Lively.UI.WinUI.Services;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -41,6 +43,7 @@ namespace Lively.UI.WinUI.Views
         private bool usingWebViewFallback;
         private bool webViewEventsAttached;
         private bool isClosed;
+        private CancellationTokenSource posterLoadCts;
 
         public OnlineWallpaperPreviewWindow(OnlineWallpaperItem item, IResourceService resources)
         {
@@ -65,6 +68,8 @@ namespace Lively.UI.WinUI.Views
                 VideoStage.Visibility = Visibility.Visible;
                 VideoPoster.Source = item.PosterImage;
                 PlayVideoButton.Visibility = Visibility.Visible;
+                if (item.PosterImage == null && item.HasCoverVisual)
+                    _ = LoadVideoPosterAsync(item);
             }
             else if (!isVideo && mediaCandidates.Count > 0)
             {
@@ -672,9 +677,49 @@ video {{ width: 100%; height: 100%; object-fit: contain; background: {stageCssCo
             ShowError();
         }
 
+        private async Task LoadVideoPosterAsync(OnlineWallpaperItem item)
+        {
+            using var cts = new CancellationTokenSource();
+            posterLoadCts = cts;
+            try
+            {
+                var candidates = item.PosterCandidates.ToArray();
+                var coverLoader = App.Services.GetRequiredService<OnlineWallpaperCoverLoader>();
+                var (bitmap, _) = await coverLoader.LoadCoverAsync(candidates, cts.Token);
+                if (isClosed || cts.IsCancellationRequested || bitmap == null)
+                    return;
+
+                item.SetLoadedPoster(bitmap);
+                VideoPoster.Source = bitmap;
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            catch
+            {
+            }
+            finally
+            {
+                if (ReferenceEquals(posterLoadCts, cts))
+                    posterLoadCts = null;
+            }
+        }
+
         private void OnlineWallpaperPreviewWindow_Closed(object sender, WindowEventArgs args)
         {
             isClosed = true;
+            var cts = posterLoadCts;
+            posterLoadCts = null;
+            if (cts != null)
+            {
+                try
+                {
+                    cts.Cancel();
+                }
+                catch
+                {
+                }
+            }
             playbackAttemptId++;
             loadTimeout.Stop();
             loadTimeout.Tick -= LoadTimeout_Tick;

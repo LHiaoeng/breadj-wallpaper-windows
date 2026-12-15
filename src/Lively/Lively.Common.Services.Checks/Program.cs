@@ -50,10 +50,90 @@ try
 
     await CheckClientAccountIsolationAsync(variableName);
     await CheckAppUpdaterAndDownloadVerificationAsync();
+    CheckOnlineWallpaperUrlResolver();
 }
 finally
 {
     Environment.SetEnvironmentVariable(variableName, originalValue);
+}
+
+static void CheckOnlineWallpaperUrlResolver()
+{
+    // Full HTTP(S) URLs pass through unchanged.
+    Equal(
+        "https://cdn.example.com/wallpapers/test.jpg",
+        OnlineWallpaperUrlResolver.ResolveResourceUri("https://cdn.example.com/wallpapers/test.jpg")?.AbsoluteUri);
+    Equal(
+        "http://cdn.example.com/wallpapers/test.mp4",
+        OnlineWallpaperUrlResolver.ResolveResourceUri("  http://cdn.example.com/wallpapers/test.mp4  ")?.AbsoluteUri);
+
+    // Protocol-relative URLs get https:.
+    Equal(
+        "https://cdn.example.com/a.jpg",
+        OnlineWallpaperUrlResolver.ResolveResourceUri("//cdn.example.com/a.jpg")?.AbsoluteUri);
+
+    // CommunityDragon without version gets latest/.
+    const string expectedCd =
+        "https://communitydragon.breadj.com/latest/plugins/rcp-be-lol-game-data/global/default/v1/champion-splashes/1/1000.jpg";
+    Equal(
+        expectedCd,
+        OnlineWallpaperUrlResolver.ResolveResourceUri("plugins/rcp-be-lol-game-data/global/default/v1/champion-splashes/1/1000.jpg")?.AbsoluteUri);
+    Equal(
+        expectedCd,
+        OnlineWallpaperUrlResolver.ResolveResourceUri("/plugins/rcp-be-lol-game-data/global/default/v1/champion-splashes/1/1000.jpg")?.AbsoluteUri);
+    Equal(
+        expectedCd,
+        OnlineWallpaperUrlResolver.ResolveResourceUri(@"plugins\rcp-be-lol-game-data\global\default\v1\champion-splashes\1\1000.jpg")?.AbsoluteUri);
+
+    // CommunityDragon with explicit version preserves version without duplicating latest/.
+    Equal(
+        expectedCd,
+        OnlineWallpaperUrlResolver.ResolveResourceUri("latest/plugins/rcp-be-lol-game-data/global/default/v1/champion-splashes/1/1000.jpg")?.AbsoluteUri);
+    Equal(
+        "https://communitydragon.breadj.com/pbe/plugins/rcp-be-lol-game-data/global/default/v1/champion-splashes/1/1000.jpg",
+        OnlineWallpaperUrlResolver.ResolveResourceUri("/pbe/plugins/rcp-be-lol-game-data/global/default/v1/champion-splashes/1/1000.jpg")?.AbsoluteUri);
+
+    // Generic relative paths resolve to OSS domain.
+    Equal(
+        "https://oss.breadj.com/wallpaper/2026/demo.jpg",
+        OnlineWallpaperUrlResolver.ResolveResourceUri("wallpaper/2026/demo.jpg")?.AbsoluteUri);
+    Equal(
+        "https://oss.breadj.com/wallpaper/2026/demo.mp4",
+        OnlineWallpaperUrlResolver.ResolveResourceUri("/wallpaper/2026/demo.mp4")?.AbsoluteUri);
+    Equal(
+        "https://oss.breadj.com/wallpaper/2026/demo.jpg",
+        OnlineWallpaperUrlResolver.ResolveResourceUri(@"\wallpaper\2026\demo.jpg")?.AbsoluteUri);
+
+    // Relative ./ or ../ paths, unsafe schemes, UserInfo, and blank strings are rejected.
+    var rejected = new[]
+    {
+        null,
+        "",
+        "   ",
+        "./local.jpg",
+        "../parent.jpg",
+        @".\local.jpg",
+        @"..\parent.jpg",
+        "javascript:alert(1)",
+        "file:///C:/a.jpg",
+        "data:image/png;base64,AA==",
+        "https://user:pass@oss.breadj.com/a.jpg"
+    };
+    foreach (var candidate in rejected)
+    {
+        if (OnlineWallpaperUrlResolver.ResolveResourceUri(candidate) != null)
+            throw new InvalidOperationException($"Expected ResolveResourceUri to reject '{candidate}'.");
+    }
+
+    // External link resolution accepts http(s) and //, but does not prepend OSS domain to bare relative paths.
+    Equal(
+        "https://lol.qq.com/",
+        OnlineWallpaperUrlResolver.ResolveExternalHttpUri("https://lol.qq.com")?.AbsoluteUri);
+    Equal(
+        "https://example.com/path",
+        OnlineWallpaperUrlResolver.ResolveExternalHttpUri("//example.com/path")?.AbsoluteUri);
+    if (OnlineWallpaperUrlResolver.ResolveExternalHttpUri("wallpaper/2026/demo.jpg") != null)
+        throw new InvalidOperationException("Expected ResolveExternalHttpUri to reject bare relative path.");
 }
 
 static async Task CheckAppUpdaterAndDownloadVerificationAsync()
