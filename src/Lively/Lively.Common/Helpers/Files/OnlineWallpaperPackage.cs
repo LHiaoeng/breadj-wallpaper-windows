@@ -59,12 +59,15 @@ namespace Lively.Common.Helpers.Files
             try
             {
                 using var thumbnail = ThumbnailUtil.GetThumbnail(path, 64, 64, ThumbnailUtil.ThumbnailOptions.ThumbnailOnly);
-                return thumbnail.Width > 0 && thumbnail.Height > 0;
+                if (thumbnail.Width > 0 && thumbnail.Height > 0)
+                    return true;
             }
             catch
             {
-                return false;
+                // Fall through to mpv video decoding fallback when Windows Media Foundation cannot decode the stream.
             }
+
+            return IsCatalogType(catalogType, WallpaperType.video) && VideoThumbnailFallback.CanDecodeVideo(path);
         }
 
         public static bool IsCatalogType(int catalogType, WallpaperType type)

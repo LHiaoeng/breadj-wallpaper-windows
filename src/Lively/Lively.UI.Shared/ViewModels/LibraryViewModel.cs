@@ -1022,7 +1022,8 @@ namespace Lively.UI.Shared.ViewModels
                 metadata.Title = title;
                 metadata.Desc = catalogRecord.Description;
                 var importedMediaPath = Path.Combine(payloadDirectory, metadata.FileName);
-                if (!OnlineWallpaperPackage.IsValidMediaFile(importedMediaPath, catalogType) ||
+                var isValidImportedMedia = await Task.Run(() => OnlineWallpaperPackage.IsValidMediaFile(importedMediaPath, catalogType), cancellationToken);
+                if (!isValidImportedMedia ||
                     string.IsNullOrWhiteSpace(metadata.Thumbnail) ||
                     !File.Exists(Path.Combine(payloadDirectory, metadata.Thumbnail)))
                     throw new InvalidDataException("The imported wallpaper media could not be validated.");
@@ -1048,7 +1049,7 @@ namespace Lively.UI.Shared.ViewModels
                     metadata.Preview = Path.Combine(version, metadata.Preview);
                 JsonStorage<LivelyInfoModel>.StoreData(Path.Combine(stagingDirectory, OnlineWallpaperPackage.ManifestName), metadata);
                 var importedModel = wallpaperLibraryFactory.CreateFromDirectory(stagingDirectory);
-                if (!IsValidOnlineWallpaper(importedModel, association))
+                if (!await Task.Run(() => IsValidOnlineWallpaper(importedModel, association), cancellationToken))
                     throw new InvalidDataException("The imported wallpaper package could not be validated.");
 
                 cancellationToken.ThrowIfCancellationRequested();

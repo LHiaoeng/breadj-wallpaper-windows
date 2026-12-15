@@ -1,6 +1,7 @@
 ﻿using CommandLine;
 using Lively.Common.Factories;
 using Lively.Common.Helpers;
+using Lively.Common.Helpers.Files;
 using Lively.Common.Helpers.Pinvoke;
 using Lively.Common.Services;
 using Lively.Gallery.Client;
@@ -18,6 +19,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
+using System.Threading;
 using System.Threading.Tasks;
 using WinUIEx;
 using static Lively.Common.Constants;
@@ -64,6 +66,14 @@ namespace Lively.UI.WinUI
 
             this.InitializeComponent();
             _serviceProvider = ConfigureServices();
+            var serviceProvider = _serviceProvider;
+            VideoThumbnailFallback.MpvPathResolver = () =>
+            {
+                var baseDir = serviceProvider.GetService<IDesktopCoreClient>()?.BaseDirectory;
+                return string.IsNullOrWhiteSpace(baseDir)
+                    ? null
+                    : Path.Combine(baseDir, PlayerPartialPaths.MpvPath);
+            };
             var userSettings = Services.GetRequiredService<IUserSettingsClient>();
             SetAppTheme(userSettings.Settings.ApplicationTheme);
             //Services.GetRequiredService<SettingsViewModel>().AppThemeChanged += (s, e) => SetAppTheme(e);
@@ -160,6 +170,7 @@ namespace Lively.UI.WinUI
                 .AddSingleton<FavoritesViewModel>()
                 .AddSingleton<GalleryViewModel>()
                 .AddSingleton<GallerySubscriptionViewModel>()
+                .AddSingleton<AppUpdateDownloadService>()
                 .AddSingleton<AppUpdateViewModel>()
                 .AddSingleton<ICacheService, DiskCacheService>((e) => new DiskCacheService(e.GetRequiredService<IHttpClientFactory>(), Path.Combine(Path.GetTempPath(), "Lively Wallpaper", "gallery")))
                 .AddSingleton<IDepthEstimate, MiDaS>()
@@ -201,6 +212,17 @@ namespace Lively.UI.WinUI
                 .Services
                 .AddHttpClient("ClientAccount")
                 .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false })
+                .Services
+                .AddHttpClient(AppUpdateDownloadService.HttpClientName, client =>
+                {
+                    client.Timeout = Timeout.InfiniteTimeSpan;
+                    client.DefaultRequestHeaders.UserAgent.ParseAdd("BreadJWallpaper-Updater/1.0");
+                })
+                .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+                {
+                    AllowAutoRedirect = false,
+                    UseCookies = false,
+                })
                 .Services
                 .BuildServiceProvider();
 

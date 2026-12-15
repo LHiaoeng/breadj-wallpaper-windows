@@ -161,8 +161,15 @@ namespace Lively.Common.Factories
 
             Directory.CreateDirectory(destDirectory);
             // Create thumbnail, 512x512 quality is not guaranteed depending on file format and system codecs.
-            using var thumbnail = ThumbnailUtil.GetThumbnail(filePath, 512, 512, ThumbnailUtil.ThumbnailOptions.None);
-            thumbnail.Save(thumbnailPath, ImageFormat.Jpeg);
+            if (fileType == WallpaperType.video)
+            {
+                await Task.Run(() => SaveVideoThumbnail(filePath, thumbnailPath));
+            }
+            else
+            {
+                using var thumbnail = ThumbnailUtil.GetThumbnail(filePath, 512, 512, ThumbnailUtil.ThumbnailOptions.None);
+                thumbnail.Save(thumbnailPath, ImageFormat.Jpeg);
+            }
             // Update metadata file.
             JsonStorage<LivelyInfoModel>.StoreData(Path.Combine(destDirectory, "LivelyInfo.json"), metadata);
 
@@ -170,6 +177,29 @@ namespace Lively.Common.Factories
                 await ConvertAbsoluteToRelativePathAsync(metadata, destDirectory);
 
             return metadata;
+        }
+
+        private static void SaveVideoThumbnail(string filePath, string thumbnailPath)
+        {
+            try
+            {
+                using var thumbnail = ThumbnailUtil.GetThumbnail(filePath, 512, 512, ThumbnailUtil.ThumbnailOptions.ThumbnailOnly);
+                if (thumbnail.Width > 0 && thumbnail.Height > 0)
+                {
+                    thumbnail.Save(thumbnailPath, ImageFormat.Jpeg);
+                    return;
+                }
+            }
+            catch
+            {
+                // Fall back to mpv frame extraction when Shell / Media Foundation cannot decode the video.
+            }
+
+            if (VideoThumbnailFallback.TryExtractFrame(filePath, thumbnailPath, 512))
+                return;
+
+            using var fallbackIcon = ThumbnailUtil.GetThumbnail(filePath, 512, 512, ThumbnailUtil.ThumbnailOptions.None);
+            fallbackIcon.Save(thumbnailPath, ImageFormat.Jpeg);
         }
 
         public async Task ConvertAbsoluteToRelativePathAsync(LivelyInfoModel metadata, string folderPath)

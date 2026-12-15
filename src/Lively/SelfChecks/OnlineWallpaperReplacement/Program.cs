@@ -84,16 +84,42 @@ try
     VerifyVersion(secondUpdate, "new source");
     Console.WriteLine("PASS: cancellation before publication and after commit");
 
+    var repoMpvPath = FindRepoMpvPath();
+    if (!string.IsNullOrEmpty(repoMpvPath))
+        VideoThumbnailFallback.MpvPathResolver = () => repoMpvPath;
+
     var corrupt = Path.Combine(root, "corrupt.png");
     File.WriteAllText(corrupt, "not an image");
     var corruptVideo = Path.Combine(root, "corrupt.mp4");
     File.WriteAllText(corruptVideo, "not a video");
+    var corruptWebm = Path.Combine(root, "corrupt.webm");
+    File.WriteAllText(corruptWebm, "not a webm");
+    var corruptThumb = Path.Combine(root, "corrupt-thumb.jpg");
     Check(!OnlineWallpaperPackage.IsValidMediaFile(corrupt, 1), "Corrupt media passed production validation.");
     Check(!OnlineWallpaperPackage.IsValidMediaFile(corruptVideo, 2), "Corrupt video passed production validation.");
+    Check(!OnlineWallpaperPackage.IsValidMediaFile(corruptWebm, 2), "Corrupt webm passed production validation.");
+    Check(!VideoThumbnailFallback.CanDecodeVideo(corruptVideo), "Corrupt mp4 passed mpv decode validation.");
+    Check(!VideoThumbnailFallback.CanDecodeVideo(corruptWebm), "Corrupt webm passed mpv decode validation.");
+    Check(!VideoThumbnailFallback.TryExtractFrame(corruptVideo, corruptThumb), "Corrupt video unexpectedly extracted a frame.");
+    Check(!File.Exists(corruptThumb), "Failed frame extraction left behind a thumbnail file.");
     Check(OnlineWallpaperPackage.IsValidMediaFile(factory.CreateFromDirectory(target).FilePath, 1),
         "Valid fixture failed production validation.");
+    if (!string.IsNullOrEmpty(repoMpvPath))
+    {
+        var validVideoDir = Directory.CreateDirectory(Path.Combine(root, "mpv sample dir")).FullName;
+        var validVideo = Path.Combine(validVideoDir, "valid sample.avi");
+        var extractedThumb = Path.Combine(validVideoDir, "extracted thumb.jpg");
+        WriteSingleFrameMjpegAvi(validVideo, 64, 64);
+        Check(VideoThumbnailFallback.CanDecodeVideo(validVideo), "Valid video failed mpv decode validation.");
+        Check(VideoThumbnailFallback.TryExtractFrame(validVideo, extractedThumb, 64), "Valid video failed mpv frame extraction.");
+        Check(File.Exists(extractedThumb) && new FileInfo(extractedThumb).Length > 0, "Extracted video frame file is missing or empty.");
+        using (var thumbBitmap = new Bitmap(extractedThumb))
+        {
+            Check(thumbBitmap.Width > 0 && thumbBitmap.Height > 0, "Extracted video frame dimensions are invalid.");
+        }
+    }
     VerifyVersion(secondUpdate, "new source");
-    Console.WriteLine("PASS: corrupt media rejected and valid media recognized");
+    Console.WriteLine("PASS: corrupt media rejected (including mpv fallback) and valid media recognized");
 
     var incomplete = CreateStage("incomplete source");
     File.Delete(Path.Combine(incomplete, OnlineWallpaperPackage.GetVersionName(incomplete), OnlineWallpaperPackage.AssociationName));
@@ -249,4 +275,125 @@ static void Expect<T>(Action action) where T : Exception
         return;
     }
     throw new InvalidOperationException($"Expected {typeof(T).Name}.");
+}
+
+static string FindRepoMpvPath()
+{
+    var dir = new DirectoryInfo(AppContext.BaseDirectory);
+    while (dir != null)
+    {
+        var candidate = Path.Combine(dir.FullName, "src", "Lively", "Lively", "Plugins", "Mpv", "mpv.exe");
+        if (File.Exists(candidate))
+            return candidate;
+        dir = dir.Parent;
+    }
+    return null;
+}
+
+static void WriteSingleFrameMjpegAvi(string path, int width, int height)
+{
+    byte[] jpeg;
+    using (var bitmap = new Bitmap(width, height))
+    using (var graphics = Graphics.FromImage(bitmap))
+    using (var stream = new MemoryStream())
+    {
+        graphics.Clear(Color.Orange);
+        bitmap.Save(stream, ImageFormat.Jpeg);
+        jpeg = stream.ToArray();
+    }
+
+    var paddedJpegLength = jpeg.Length + (jpeg.Length & 1);
+    using var output = File.Create(path);
+    using var writer = new BinaryWriter(output);
+
+    var strhSize = 56;
+    var strfSize = 40;
+    var strlListSize = 4 + (8 + strhSize) + (8 + strfSize);
+    var avihSize = 56;
+    var hdrlListSize = 4 + (8 + avihSize) + (8 + strlListSize);
+    var moviListSize = 4 + (8 + paddedJpegLength);
+    var idx1Size = 16;
+    var riffSize = 4 + (8 + hdrlListSize) + (8 + moviListSize) + (8 + idx1Size);
+
+    WriteFourCc(writer, "RIFF");
+    writer.Write(riffSize);
+    WriteFourCc(writer, "AVI ");
+
+    WriteFourCc(writer, "LIST");
+    writer.Write(hdrlListSize);
+    WriteFourCc(writer, "hdrl");
+
+    WriteFourCc(writer, "avih");
+    writer.Write(avihSize);
+    writer.Write(33333);          // dwMicroSecPerFrame
+    writer.Write(jpeg.Length * 30); // dwMaxBytesPerSec
+    writer.Write(0);              // dwPaddingGranularity
+    writer.Write(0x10);           // dwFlags (AVIF_HASINDEX)
+    writer.Write(1);              // dwTotalFrames
+    writer.Write(0);              // dwInitialFrames
+    writer.Write(1);              // dwStreams
+    writer.Write(jpeg.Length);    // dwSuggestedBufferSize
+    writer.Write(width);          // dwWidth
+    writer.Write(height);         // dwHeight
+    writer.Write(0); writer.Write(0); writer.Write(0); writer.Write(0);
+
+    WriteFourCc(writer, "LIST");
+    writer.Write(strlListSize);
+    WriteFourCc(writer, "strl");
+
+    WriteFourCc(writer, "strh");
+    writer.Write(strhSize);
+    WriteFourCc(writer, "vids");
+    WriteFourCc(writer, "MJPG");
+    writer.Write(0);              // dwFlags
+    writer.Write((short)0);       // wPriority
+    writer.Write((short)0);       // wLanguage
+    writer.Write(0);              // dwInitialFrames
+    writer.Write(1);              // dwScale
+    writer.Write(30);             // dwRate
+    writer.Write(0);              // dwStart
+    writer.Write(1);              // dwLength
+    writer.Write(jpeg.Length);    // dwSuggestedBufferSize
+    writer.Write(-1);             // dwQuality
+    writer.Write(0);              // dwSampleSize
+    writer.Write((short)0);       // rcFrame.left
+    writer.Write((short)0);       // rcFrame.top
+    writer.Write((short)width);   // rcFrame.right
+    writer.Write((short)height);  // rcFrame.bottom
+
+    WriteFourCc(writer, "strf");
+    writer.Write(strfSize);
+    writer.Write(40);             // biSize
+    writer.Write(width);          // biWidth
+    writer.Write(height);         // biHeight
+    writer.Write((short)1);       // biPlanes
+    writer.Write((short)24);      // biBitCount
+    WriteFourCc(writer, "MJPG");  // biCompression
+    writer.Write(jpeg.Length);    // biSizeImage
+    writer.Write(0);              // biXPelsPerMeter
+    writer.Write(0);              // biYPelsPerMeter
+    writer.Write(0);              // biClrUsed
+    writer.Write(0);              // biClrImportant
+
+    WriteFourCc(writer, "LIST");
+    writer.Write(moviListSize);
+    WriteFourCc(writer, "movi");
+
+    WriteFourCc(writer, "00dc");
+    writer.Write(jpeg.Length);
+    writer.Write(jpeg);
+    if ((jpeg.Length & 1) == 1)
+        writer.Write((byte)0);
+
+    WriteFourCc(writer, "idx1");
+    writer.Write(idx1Size);
+    WriteFourCc(writer, "00dc");
+    writer.Write(0x10);           // AVIIF_KEYFRAME
+    writer.Write(4);              // offset relative to movi
+    writer.Write(jpeg.Length);
+}
+
+static void WriteFourCc(BinaryWriter writer, string code)
+{
+    writer.Write(System.Text.Encoding.ASCII.GetBytes(code));
 }
