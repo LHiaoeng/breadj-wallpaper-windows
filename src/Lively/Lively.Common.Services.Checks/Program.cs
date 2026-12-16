@@ -154,7 +154,10 @@ static async Task CheckAppUpdaterAndDownloadVerificationAsync()
     var shaSumsUrl = BuildHttpsUrl(githubHost, "/LHiaoeng/breadj-wallpaper-windows/releases/download/v2.2.3.0/SHA256SUMS.txt");
 
     // 1. Domain whitelist checks
-    if (!GithubUpdaterService.IsAllowedDownloadUri(new Uri(BuildHttpsUrl(ossHost, "/test.exe"))) ||
+    const string expectedManifestUrl = "https://wallpaper.breadj.com/releases/windows/latest.json";
+    Equal(expectedManifestUrl, Lively.Common.Constants.ApplicationType.LatestUpdateManifestUrl);
+    if (!GithubUpdaterService.IsAllowedDownloadUri(new Uri(expectedManifestUrl)) ||
+        !GithubUpdaterService.IsAllowedDownloadUri(new Uri(BuildHttpsUrl(ossHost, "/test.exe"))) ||
         !GithubUpdaterService.IsAllowedDownloadUri(new Uri(r2DownloadUrl)) ||
         !GithubUpdaterService.IsAllowedDownloadUri(new Uri(BuildHttpsUrl(imgHost, "/test.exe"))) ||
         !GithubUpdaterService.IsAllowedDownloadUri(new Uri(githubDownloadUrl)))
@@ -169,42 +172,77 @@ static async Task CheckAppUpdaterAndDownloadVerificationAsync()
         throw new InvalidOperationException("Expected non-HTTPS or untrusted host URLs to be rejected.");
     }
 
-    // 2. OSS manifest hit (preferring OSS latest.json with R2 download URL)
+    // 2. Release manifest with direct download URLs.
     var manifestJson = $@"{{
         ""version"": ""2.2.3.0"",
         ""architecture"": ""x64"",
         ""fileName"": ""{assetFileName}"",
         ""fileSizeBytes"": {samplePayload.Length},
         ""sha256"": ""{sampleSha256}"",
-        ""ossDownloadUrl"": ""{r2DownloadUrl}"",
-        ""githubDownloadUrl"": ""{githubDownloadUrl}""
+        ""primaryDownloadUrl"": ""{r2DownloadUrl}"",
+        ""fallbackDownloadUrl"": ""{githubDownloadUrl}""
     }}";
     var githubCalled = false;
-    var ossUpdater = new GithubUpdaterService(
-        (uri, ct) => Task.FromResult(manifestJson),
-        (owner, repo) =>
+    Task<Octokit.Release> UnexpectedGitHubFallback(string owner, string repo)
+    {
+        githubCalled = true;
+        throw new InvalidOperationException("GitHub fallback should not be invoked when the release manifest succeeds.");
+    }
+
+    var manifestUpdater = new GithubUpdaterService(
+        (uri, ct) =>
         {
-            githubCalled = true;
-            throw new InvalidOperationException("GitHub fallback should not be invoked when OSS manifest succeeds.");
+            Equal(expectedManifestUrl, uri.AbsoluteUri);
+            return Task.FromResult(manifestJson);
         },
+        UnexpectedGitHubFallback,
         new Version(2, 2, 2, 0));
 
     Lively.Models.Services.AppUpdaterEventArgs publishedSnapshot = null;
-    ossUpdater.UpdateChecked += (_, snapshot) => publishedSnapshot = snapshot;
-    var ossStatus = await ossUpdater.CheckUpdate(0);
-    if (ossStatus != Lively.Models.Services.AppUpdateStatus.available || githubCalled)
-        throw new InvalidOperationException("OSS manifest check did not succeed as primary source.");
-    Equal("2.2.3.0", ossUpdater.LastCheckVersion.ToString());
-    Equal(r2DownloadUrl, ossUpdater.LastCheckUri.AbsoluteUri);
-    Equal(githubDownloadUrl, ossUpdater.LastCheckFallbackUri.AbsoluteUri);
-    Equal(sampleSha256, ossUpdater.LastCheckSha256);
+    manifestUpdater.UpdateChecked += (_, snapshot) => publishedSnapshot = snapshot;
+    var manifestStatus = await manifestUpdater.CheckUpdate(0);
+    if (manifestStatus != Lively.Models.Services.AppUpdateStatus.available || githubCalled)
+        throw new InvalidOperationException("Release manifest check did not succeed as primary source.");
+    Equal("2.2.3.0", manifestUpdater.LastCheckVersion.ToString());
+    Equal(r2DownloadUrl, manifestUpdater.LastCheckUri.AbsoluteUri);
+    Equal(githubDownloadUrl, manifestUpdater.LastCheckFallbackUri.AbsoluteUri);
+    Equal(sampleSha256, manifestUpdater.LastCheckSha256);
 
-    var ossSnapshot = ossUpdater.LastCheckSnapshot;
-    if (!ReferenceEquals(publishedSnapshot, ossSnapshot) || ossSnapshot.UpdateStatus != ossStatus)
-        throw new InvalidOperationException("OSS update event did not publish the current snapshot and status.");
-    Equal("2.2.3.0", ossSnapshot.UpdateVersion.ToString());
-    Equal(r2DownloadUrl, ossSnapshot.UpdateUri.AbsoluteUri);
-    Equal(sampleSha256, ossSnapshot.Sha256);
+    var manifestSnapshot = manifestUpdater.LastCheckSnapshot;
+    if (!ReferenceEquals(publishedSnapshot, manifestSnapshot) || manifestSnapshot.UpdateStatus != manifestStatus)
+        throw new InvalidOperationException("Update event did not publish the release manifest snapshot and status.");
+    Equal("2.2.3.0", manifestSnapshot.UpdateVersion.ToString());
+    Equal(r2DownloadUrl, manifestSnapshot.UpdateUri.AbsoluteUri);
+    Equal(sampleSha256, manifestSnapshot.Sha256);
+
+    var legacyManifest = manifestJson
+        .Replace("\"primaryDownloadUrl\"", "\"ossDownloadUrl\"")
+        .Replace("\"fallbackDownloadUrl\"", "\"githubDownloadUrl\"");
+    var legacyUpdater = new GithubUpdaterService(
+        (uri, ct) => Task.FromResult(legacyManifest),
+        UnexpectedGitHubFallback,
+        new Version(2, 2, 2, 0));
+    if (await legacyUpdater.CheckUpdate(0) != manifestStatus || githubCalled)
+        throw new InvalidOperationException("The legacy release manifest did not report an available update.");
+    Equal(r2DownloadUrl, legacyUpdater.LastCheckUri.AbsoluteUri);
+    Equal(githubDownloadUrl, legacyUpdater.LastCheckFallbackUri.AbsoluteUri);
+
+    var primaryField = $"\"primaryDownloadUrl\": \"{r2DownloadUrl}\",";
+    foreach (var replacement in new[] { string.Empty, "\"primaryDownloadUrl\": null,", "\"primaryDownloadUrl\": \"\",", "\"primaryDownloadUrl\": \"  \"," })
+    {
+        var websiteManifest = manifestJson.Replace(primaryField, replacement);
+        var websiteUpdater = new GithubUpdaterService(
+            (uri, ct) => Task.FromResult(websiteManifest),
+            UnexpectedGitHubFallback,
+            new Version(2, 2, 2, 0));
+        if (await websiteUpdater.CheckUpdate(0) != manifestStatus || githubCalled ||
+            websiteUpdater.LastCheckUri != null || websiteUpdater.LastCheckFallbackUri != null)
+        {
+            throw new InvalidOperationException("A release manifest without a primary URL must report an available website download.");
+        }
+        Equal("2.2.3.0", websiteUpdater.LastCheckVersion.ToString());
+        Equal(sampleSha256, websiteUpdater.LastCheckSha256);
+    }
 
     const string architectureField = "\"architecture\": \"x64\",";
     foreach (var replacement in new[] { string.Empty, "\"architecture\": \"\"," })
@@ -215,7 +253,7 @@ static async Task CheckAppUpdaterAndDownloadVerificationAsync()
             (owner, repo) => Task.FromException<Octokit.Release>(new HttpRequestException("GitHub disabled")),
             new Version(2, 2, 2, 0));
         if (await invalidUpdater.CheckUpdate(0) != Lively.Models.Services.AppUpdateStatus.error)
-            throw new InvalidOperationException("OSS manifest with missing or empty architecture was not rejected.");
+            throw new InvalidOperationException("Release manifest with missing or empty architecture was not rejected.");
     }
 
     // Use the handler's counted fallback route to detect any request to the redirect target.
@@ -245,13 +283,13 @@ static async Task CheckAppUpdaterAndDownloadVerificationAsync()
     firstFetch.SetResult(manifestJson);
     var concurrentStatuses = await Task.WhenAll(firstCheck, secondCheck);
     if (fetchCountBeforeRelease != 1 || fetchCount != 2 ||
-        concurrentStatuses.Any(status => status != ossStatus) || concurrentUpdater.Status != ossStatus)
+        concurrentStatuses.Any(status => status != manifestStatus) || concurrentUpdater.Status != manifestStatus)
     {
         throw new InvalidOperationException("Concurrent checks did not serialize and report consistent status.");
     }
     Equal("2.2.3.0", concurrentUpdater.LastCheckVersion.ToString());
 
-    // 3. OSS failure -> fallback to GitHub Releases + SHA256SUMS.txt
+    // 3. Release manifest failure triggers fallback to GitHub Releases and SHA256SUMS.txt.
     var fallbackRelease = new Octokit.Release(
         url: BuildHttpsUrl("api." + githubHost, "/repos/LHiaoeng/breadj-wallpaper-windows/releases/1"),
         htmlUrl: BuildHttpsUrl(githubHost, "/LHiaoeng/breadj-wallpaper-windows/releases/tag/v2.2.3.0"),
@@ -280,7 +318,7 @@ static async Task CheckAppUpdaterAndDownloadVerificationAsync()
         (uri, ct) =>
         {
             if (uri.AbsoluteUri.EndsWith("latest.json", StringComparison.OrdinalIgnoreCase))
-                throw new HttpRequestException("Simulated OSS outage.");
+                throw new HttpRequestException("Simulated release manifest outage.");
             if (string.Equals(uri.AbsoluteUri, shaSumsUrl, StringComparison.OrdinalIgnoreCase))
                 return Task.FromResult($"{sampleSha256}  {assetFileName}\n");
             throw new InvalidOperationException($"Unexpected metadata fetch URI: {uri}");
@@ -294,7 +332,7 @@ static async Task CheckAppUpdaterAndDownloadVerificationAsync()
     Equal(githubDownloadUrl, fallbackUpdater.LastCheckUri.AbsoluteUri);
     Equal(sampleSha256, fallbackUpdater.LastCheckSha256);
 
-    // 4. Reject OSS manifest with untrusted download host -> falls back to GitHub (which also fails -> error)
+    // 4. An untrusted primary URL rejects the release manifest and triggers GitHub fallback.
     var badHostManifest = manifestJson.Replace(r2DownloadUrl, BuildHttpsUrl(evilHost, "/" + assetFileName));
     var badHostUpdater = new GithubUpdaterService(
         (uri, ct) => Task.FromResult(badHostManifest),
@@ -302,7 +340,7 @@ static async Task CheckAppUpdaterAndDownloadVerificationAsync()
         new Version(2, 2, 2, 0));
     var badHostStatus = await badHostUpdater.CheckUpdate(0);
     if (badHostStatus != Lively.Models.Services.AppUpdateStatus.error)
-        throw new InvalidOperationException("Untrusted host in OSS manifest was not rejected.");
+        throw new InvalidOperationException("Untrusted primary host in the release manifest was not rejected.");
 
     using (var request = new HttpRequestMessage(HttpMethod.Get, r2DownloadUrl))
     using (var response = new HttpResponseMessage(HttpStatusCode.OK) { RequestMessage = request })

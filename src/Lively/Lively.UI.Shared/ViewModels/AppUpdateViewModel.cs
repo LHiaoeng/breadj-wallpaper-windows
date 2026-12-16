@@ -80,12 +80,15 @@ namespace Lively.UI.Shared.ViewModels
 
         public bool ShowCancelDownloadButton => IsDownloading;
 
-        public bool ShowOpenDownloadButton =>
+        private bool CanShowOpenDownloadButton =>
             CanCheckUpdates &&
             IsUpdateAvailable &&
             !IsDownloading &&
-            !IsInstalling &&
-            (!CanInAppUpdate || HasDownloadError);
+            !IsInstalling;
+
+        public bool ShowPrimaryOpenDownloadButton => CanShowOpenDownloadButton && !CanInAppUpdate;
+
+        public bool ShowSecondaryOpenDownloadButton => CanShowOpenDownloadButton && CanInAppUpdate && HasDownloadError;
 
         public bool ShowOpenStoreButton => IsPackaged;
 
@@ -115,14 +118,16 @@ namespace Lively.UI.Shared.ViewModels
         [NotifyPropertyChangedFor(nameof(CanInAppUpdate))]
         [NotifyPropertyChangedFor(nameof(ShowCheckUpdateButton))]
         [NotifyPropertyChangedFor(nameof(ShowInstallUpdateButton))]
-        [NotifyPropertyChangedFor(nameof(ShowOpenDownloadButton))]
+        [NotifyPropertyChangedFor(nameof(ShowPrimaryOpenDownloadButton))]
+        [NotifyPropertyChangedFor(nameof(ShowSecondaryOpenDownloadButton))]
         private bool isUpdateAvailable;
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(ShowCheckUpdateButton))]
         [NotifyPropertyChangedFor(nameof(ShowInstallUpdateButton))]
         [NotifyPropertyChangedFor(nameof(ShowCancelDownloadButton))]
-        [NotifyPropertyChangedFor(nameof(ShowOpenDownloadButton))]
+        [NotifyPropertyChangedFor(nameof(ShowPrimaryOpenDownloadButton))]
+        [NotifyPropertyChangedFor(nameof(ShowSecondaryOpenDownloadButton))]
         [NotifyPropertyChangedFor(nameof(ShowDownloadProgress))]
         private bool isDownloading;
 
@@ -130,12 +135,13 @@ namespace Lively.UI.Shared.ViewModels
         [NotifyPropertyChangedFor(nameof(ShowCheckUpdateButton))]
         [NotifyPropertyChangedFor(nameof(ShowInstallUpdateButton))]
         [NotifyPropertyChangedFor(nameof(ShowCancelDownloadButton))]
-        [NotifyPropertyChangedFor(nameof(ShowOpenDownloadButton))]
+        [NotifyPropertyChangedFor(nameof(ShowPrimaryOpenDownloadButton))]
+        [NotifyPropertyChangedFor(nameof(ShowSecondaryOpenDownloadButton))]
         [NotifyPropertyChangedFor(nameof(ShowDownloadProgress))]
         private bool isInstalling;
 
         [ObservableProperty]
-        [NotifyPropertyChangedFor(nameof(ShowOpenDownloadButton))]
+        [NotifyPropertyChangedFor(nameof(ShowSecondaryOpenDownloadButton))]
         private bool hasDownloadError;
 
         [ObservableProperty]
@@ -505,7 +511,8 @@ namespace Lively.UI.Shared.ViewModels
 
             OnPropertyChanged(nameof(CanInAppUpdate));
             OnPropertyChanged(nameof(ShowInstallUpdateButton));
-            OnPropertyChanged(nameof(ShowOpenDownloadButton));
+            OnPropertyChanged(nameof(ShowPrimaryOpenDownloadButton));
+            OnPropertyChanged(nameof(ShowSecondaryOpenDownloadButton));
 
             UpdateDateText = status == AppUpdateStatus.notchecked || date == DateTime.MinValue
                 ? string.Empty

@@ -90,7 +90,13 @@
                         x:Uid="TextOpenDownloadPage"
                         MinWidth="104"
                         Command="{Binding OpenReleasePageCommand}"
-                        Visibility="{Binding ShowOpenDownloadButton, Mode=OneWay, Converter={StaticResource VisibilityConverter}}" />
+                        Style="{ThemeResource AccentButtonStyle}"
+                        Visibility="{Binding ShowPrimaryOpenDownloadButton, Mode=OneWay, Converter={StaticResource VisibilityConverter}}" />
+                    <Button
+                        x:Uid="TextOpenDownloadPage"
+                        MinWidth="104"
+                        Command="{Binding OpenReleasePageCommand}"
+                        Visibility="{Binding ShowSecondaryOpenDownloadButton, Mode=OneWay, Converter={StaticResource VisibilityConverter}}" />
                     <Button
                         x:Uid="TextUpdateCheck"
                         MinWidth="104"

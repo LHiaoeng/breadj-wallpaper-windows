@@ -287,30 +287,30 @@ namespace Lively.Common.Services
             {
                 try
                 {
-                    return await GetLatestFromOssManifestAsync(cancellationToken).ConfigureAwait(false);
+                    return await GetLatestFromManifestAsync(cancellationToken).ConfigureAwait(false);
                 }
                 catch (Exception ex)
                 {
-                    Debug.WriteLine("OSS manifest update check failed, falling back to GitHub Releases: " + ex.Message);
+                    Debug.WriteLine("Release manifest update check failed, falling back to GitHub Releases: " + ex.Message);
                 }
             }
 
             return await GetLatestFromGitHubAsync(cancellationToken).ConfigureAwait(false);
         }
 
-        private async Task<ReleaseUpdateMetadata> GetLatestFromOssManifestAsync(CancellationToken cancellationToken)
+        private async Task<ReleaseUpdateMetadata> GetLatestFromManifestAsync(CancellationToken cancellationToken)
         {
-            var manifestUri = new Uri(Constants.ApplicationType.OssLatestManifestUrl);
+            var manifestUri = new Uri(Constants.ApplicationType.LatestUpdateManifestUrl);
             var json = await fetchTextAsync(manifestUri, cancellationToken).ConfigureAwait(false);
             if (string.IsNullOrWhiteSpace(json))
-                throw new InvalidDataException("OSS release manifest is empty.");
+                throw new InvalidDataException("Release manifest is empty.");
 
-            var manifest = JsonConvert.DeserializeObject<OssReleaseManifest>(json);
+            var manifest = JsonConvert.DeserializeObject<ReleaseManifest>(json);
             if (manifest == null)
-                throw new InvalidDataException("OSS release manifest could not be parsed.");
+                throw new InvalidDataException("Release manifest could not be parsed.");
 
             if (!string.Equals(manifest.Architecture?.Trim(), "x64", StringComparison.OrdinalIgnoreCase))
-                throw new InvalidDataException($"Unsupported or missing architecture '{manifest.Architecture}' in OSS manifest.");
+                throw new InvalidDataException($"Unsupported or missing architecture '{manifest.Architecture}' in release manifest.");
 
             var version = ParseFourPartVersion(manifest.Version);
             var expectedFileName = $"BreadJWallpaper_{version}_x64.exe";
@@ -323,17 +323,29 @@ namespace Lively.Common.Services
             if (!IsValidSha256(manifest.Sha256))
                 throw new InvalidDataException("Manifest sha256 is missing or invalid.");
 
-            if (!Uri.TryCreate(manifest.OssDownloadUrl, UriKind.Absolute, out var primaryUri) ||
-                !IsAllowedDownloadUri(primaryUri))
-            {
-                throw new InvalidDataException($"Manifest download URL '{manifest.OssDownloadUrl}' is not in the allowed host list.");
-            }
+            var rawPrimary = !string.IsNullOrWhiteSpace(manifest.PrimaryDownloadUrl)
+                ? manifest.PrimaryDownloadUrl
+                : manifest.OssDownloadUrl;
+            var rawFallback = !string.IsNullOrWhiteSpace(manifest.FallbackDownloadUrl)
+                ? manifest.FallbackDownloadUrl
+                : manifest.GithubDownloadUrl;
 
+            Uri primaryUri = null;
             Uri fallbackUri = null;
-            if (Uri.TryCreate(manifest.GithubDownloadUrl, UriKind.Absolute, out var parsedFallback) &&
-                IsAllowedDownloadUri(parsedFallback))
+            if (!string.IsNullOrWhiteSpace(rawPrimary))
             {
-                fallbackUri = parsedFallback;
+                if (!Uri.TryCreate(rawPrimary, UriKind.Absolute, out primaryUri) ||
+                    !IsAllowedDownloadUri(primaryUri))
+                {
+                    throw new InvalidDataException($"Manifest download URL '{rawPrimary}' is not in the allowed host list.");
+                }
+
+                if (!string.IsNullOrWhiteSpace(rawFallback) &&
+                    Uri.TryCreate(rawFallback, UriKind.Absolute, out var parsedFallback) &&
+                    IsAllowedDownloadUri(parsedFallback))
+                {
+                    fallbackUri = parsedFallback;
+                }
             }
 
             return new ReleaseUpdateMetadata(
@@ -454,7 +466,7 @@ namespace Lively.Common.Services
             throw new IOException("Too many redirects while fetching update metadata.");
         }
 
-        private sealed class OssReleaseManifest
+        private sealed class ReleaseManifest
         {
             [JsonProperty("version")]
             public string Version { get; set; }
@@ -470,6 +482,12 @@ namespace Lively.Common.Services
 
             [JsonProperty("sha256")]
             public string Sha256 { get; set; }
+
+            [JsonProperty("primaryDownloadUrl")]
+            public string PrimaryDownloadUrl { get; set; }
+
+            [JsonProperty("fallbackDownloadUrl")]
+            public string FallbackDownloadUrl { get; set; }
 
             [JsonProperty("ossDownloadUrl")]
             public string OssDownloadUrl { get; set; }

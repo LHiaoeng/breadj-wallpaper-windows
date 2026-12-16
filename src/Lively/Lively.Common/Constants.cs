@@ -83,7 +83,7 @@ namespace Lively.Common
             public const string DisplayName = "BreadJ Wallpaper";
             public const string WebsiteUrl = "https://wallpaper.breadj.com/";
             public const string DownloadPageUrl = "https://wallpaper.breadj.com/#download";
-            public const string OssLatestManifestUrl = "https://oss.breadj.com/apps/wallpaper-windows/releases/latest.json";
+            public const string LatestUpdateManifestUrl = "https://wallpaper.breadj.com/releases/windows/latest.json";
             public const string RepositoryOwner = "LHiaoeng";
             public const string RepositoryName = "breadj-wallpaper-windows";
             public const string RepositoryUrl = "https://github.com/LHiaoeng/breadj-wallpaper-windows";
