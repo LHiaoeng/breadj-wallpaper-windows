@@ -75,7 +75,7 @@
      -BaiduUrl "https://pan.baidu.com/s/..." -BaiduCode "brdj" `
      -AlipanUrl "https://www.alipan.com/s/..."
    ```
-3. 将生成的 `latest.json` 原子部署到 117 服务器 `C:/nginx-1.27.0/html/wallpaper/releases/windows/latest.json`，确认 `https://wallpaper.breadj.com/releases/windows/latest.json` 返回 `200` 且带 `Cache-Control: no-cache, max-age=0`。
+3. 将生成的 `latest.json` 原子部署到 117 服务器持久化路径 `C:/nginx-1.27.0/html/_shared/releases/windows/latest.json`（独立于 TeamCity 原子切换的 `html/wallpaper` NTFS Junction，避免前端发版覆盖清单），确认 `https://wallpaper.breadj.com/releases/windows/latest.json` 返回 `200` 且带 `Cache-Control: no-cache, max-age=0`。
 
 ## 3. 公开 Release 前的人工验收清单
 
