@@ -1,0 +1,87 @@
+<UserControl
+    x:Class="Lively.UI.WinUI.UserControls.MiniProgramQrControl"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Loaded="Control_Loaded"
+    Unloaded="Control_Unloaded">
+    <Grid
+        x:Name="RootGrid"
+        Padding="{x:Bind Padding, Mode=OneWay}"
+        ColumnSpacing="16"
+        RowSpacing="12">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Border
+            x:Name="QuietZone"
+            Grid.ColumnSpan="2"
+            Padding="10"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Top"
+            Background="{ThemeResource QrQuietZoneBackgroundBrush}"
+            BorderBrush="{ThemeResource QrQuietZoneBorderBrush}"
+            BorderThickness="1"
+            CornerRadius="{StaticResource BreadJCornerRadiusMedium}"
+            HighContrastAdjustment="None">
+            <Image
+                x:Name="QrImage"
+                x:Uid="MiniProgramQrImage"
+                Width="160"
+                Height="160">
+                <Image.Source>
+                    <BitmapImage
+                        x:Name="QrBitmap"
+                        DecodePixelWidth="320"
+                        UriSource="ms-appx:///Assets/qr-miniprogram-lunhuanxianzhi.jpg" />
+                </Image.Source>
+            </Image>
+        </Border>
+
+        <StackPanel
+            x:Name="Details"
+            Grid.Row="1"
+            Grid.ColumnSpan="2"
+            VerticalAlignment="Center"
+            Spacing="12">
+            <StackPanel Spacing="4">
+                <TextBlock
+                    x:Name="Title"
+                    x:Uid="MiniProgramTitle"
+                    Style="{ThemeResource BodyStrongTextBlockStyle}"
+                    TextAlignment="Center"
+                    TextWrapping="WrapWholeWords" />
+                <TextBlock
+                    x:Name="Description"
+                    x:Uid="MiniProgramDescription"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    LineHeight="18"
+                    Style="{ThemeResource CaptionTextBlockStyle}"
+                    TextAlignment="Center"
+                    TextWrapping="WrapWholeWords" />
+            </StackPanel>
+            <Button
+                x:Name="CopyButton"
+                MinHeight="36"
+                Padding="14,0"
+                HorizontalAlignment="Center"
+                Click="CopyButton_Click">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <FontIcon
+                        x:Name="CopyIcon"
+                        VerticalAlignment="Center"
+                        FontSize="14" />
+                    <TextBlock
+                        x:Name="CopyLabel"
+                        VerticalAlignment="Center"
+                        AutomationProperties.LiveSetting="Polite" />
+                </StackPanel>
+            </Button>
+        </StackPanel>
+    </Grid>
+</UserControl>

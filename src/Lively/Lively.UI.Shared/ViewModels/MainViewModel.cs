@@ -41,6 +41,8 @@ namespace Lively.UI.Shared.ViewModels
         private readonly IDownloadService downloader;
         private readonly ICommandsClient commandsClient;
 
+        private readonly MainNavigationItem[] mainPages;
+        private readonly MainNavigationItem[] settingsPages;
         private CancellationTokenSource wallpaperImportCts;
 
         public MainViewModel(IUserSettingsClient userSettings,
@@ -82,7 +84,9 @@ namespace Lively.UI.Shared.ViewModels
             i18n.CultureChanged += I18n_CultureChanged;
 
             // For SelectedItem: OpenHomeCommand() in NavigationView.Loaded since INavigator.Frame needs to be initialized.
-            MenuItems = new(GetPages());
+            mainPages = GetMainPages();
+            settingsPages = GetSettingsPages();
+            MenuItems = new(mainPages);
             WallpaperCount = desktopCore.Wallpapers.Count;
             IsUpdatedNotify = userSettings.Settings.IsUpdatedNotify;
             UpdateAvailableBannerState(appUpdater.Status, appUpdater.LastCheckVersion);
@@ -226,7 +230,9 @@ namespace Lively.UI.Shared.ViewModels
             OnPropertyChanged(nameof(AccountFlyoutLabel));
             if (IsUpdateAvailable)
                 UpdateBannerMessage = FormatUpdateBannerMessage(appUpdater.LastCheckVersion);
-            foreach (var item in MenuItems)
+            foreach (var item in mainPages)
+                item.Name = GetPageName(item.PageType);
+            foreach (var item in settingsPages)
                 item.Name = GetPageName(item.PageType);
 
             navigator.Reload();
@@ -345,7 +351,7 @@ namespace Lively.UI.Shared.ViewModels
         {
             ShowLibrarySearch = e == ContentPageType.library;
             // Update state
-            IsSettingsPage = e switch
+            var isSettings = e switch
             {
                 ContentPageType.library => false,
                 ContentPageType.gallery => false,
@@ -360,6 +366,11 @@ namespace Lively.UI.Shared.ViewModels
                 ContentPageType.settingsScreensaver => true,
                 _ => throw new NotImplementedException(),
             };
+            if (IsSettingsPage != isSettings)
+            {
+                IsSettingsPage = isSettings;
+                MenuItems = new(isSettings ? settingsPages : mainPages);
+            }
             // Update selection UI if navigation is called by code.
             if (SelectedMenuItem == null || SelectedMenuItem.PageType != e)
                 SelectedMenuItem = MenuItems.FirstOrDefault(x => x.PageType == e);
@@ -672,12 +683,18 @@ namespace Lively.UI.Shared.ViewModels
             await dialogService.ShowGalleryEditProfileDialogAsync();
         }
 
-        private MainNavigationItem[] GetPages()
+        private MainNavigationItem[] GetMainPages()
         {
             return [
-                new() { Name = GetPageName(ContentPageType.library), Glyph = "\uE8A9", PageType = ContentPageType.library},
+                new() { Name = GetPageName(ContentPageType.library), Glyph = "\uE8A9", PageType = ContentPageType.library },
                 new() { Name = GetPageName(ContentPageType.onlineWallpapers), Glyph = "\uE774", PageType = ContentPageType.onlineWallpapers },
-                new() { Name = GetPageName(ContentPageType.favoriteWallpapers), Glyph = "\uE006", PageType = ContentPageType.favoriteWallpapers },
+                new() { Name = GetPageName(ContentPageType.favoriteWallpapers), Glyph = "\uE006", PageType = ContentPageType.favoriteWallpapers }
+            ];
+        }
+
+        private MainNavigationItem[] GetSettingsPages()
+        {
+            return [
                 new() { Name = GetPageName(ContentPageType.settingsGeneral), PageType = ContentPageType.settingsGeneral },
                 new() { Name = GetPageName(ContentPageType.settingsPerformance), PageType = ContentPageType.settingsPerformance },
                 new() { Name = GetPageName(ContentPageType.settingsWallpaper), PageType = ContentPageType.settingsWallpaper },

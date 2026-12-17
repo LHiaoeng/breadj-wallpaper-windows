@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Lively.Common;
+using Lively.Common.Helpers;
 
 namespace Lively.UI.Shared.ViewModels
 {
@@ -13,6 +14,10 @@ namespace Lively.UI.Shared.ViewModels
 
         public AppUpdateViewModel AppUpdate { get; }
 
+        public string MainSiteUrl => EcosystemLinks.MainSiteDisplayUrl;
+
+        public string WebsiteUrl => EcosystemLinks.WebsiteDisplayUrl;
+
         public string RepositoryUrl => Constants.ApplicationType.RepositoryUrl;
 
         public string IssuesUrl => Constants.ApplicationType.IssuesPageUrl;
@@ -22,6 +27,18 @@ namespace Lively.UI.Shared.ViewModels
         public string LicenseUrl => Constants.ApplicationType.LicenseUrl;
 
         public string PrivacyPolicyUrl => Constants.ApplicationType.PrivacyPolicyUrl;
+
+        [RelayCommand]
+        private void OpenMainSite()
+        {
+            LinkUtil.OpenBrowser(EcosystemLinks.GetMainSiteUrl(EcosystemLinkPlacement.About));
+        }
+
+        [RelayCommand]
+        private void OpenWebsite()
+        {
+            LinkUtil.OpenBrowser(EcosystemLinks.GetWebsiteUrl(EcosystemLinkPlacement.About));
+        }
 
         [RelayCommand]
         private void OpenGithub()

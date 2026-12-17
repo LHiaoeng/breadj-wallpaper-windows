@@ -82,6 +82,10 @@ namespace Lively.Common
             public static string Name { get; } = "Lively Wallpaper"; // Preserve the existing user-data directory.
             public const string DisplayName = "BreadJ Wallpaper";
             public const string WebsiteUrl = "https://wallpaper.breadj.com/";
+            public const string MainSiteUrl = "https://www.breadj.com/";
+            public const string MiniProgramName = "轮换先知";
+            public const string UtmSource = "breadj_windows";
+            public const string UtmMedium = "client";
             public const string DownloadPageUrl = "https://wallpaper.breadj.com/#download";
             public const string LatestUpdateManifestUrl = "https://wallpaper.breadj.com/releases/windows/latest.json";
             public const string RepositoryOwner = "LHiaoeng";

@@ -51,10 +51,41 @@ try
     await CheckClientAccountIsolationAsync(variableName);
     await CheckAppUpdaterAndDownloadVerificationAsync();
     CheckOnlineWallpaperUrlResolver();
+    CheckEcosystemLinks();
 }
 finally
 {
     Environment.SetEnvironmentVariable(variableName, originalValue);
+}
+
+static void CheckEcosystemLinks()
+{
+    Equal("https://www.breadj.com/", EcosystemLinks.MainSiteDisplayUrl);
+    Equal("https://wallpaper.breadj.com/", EcosystemLinks.WebsiteDisplayUrl);
+    Equal("轮换先知", EcosystemLinks.MiniProgramSearchName);
+    Throws<ArgumentException>(() => EcosystemLinks.AppendUtmParameters("http://www.breadj.com/", EcosystemLinkPlacement.Toolbar));
+    Throws<ArgumentException>(() => EcosystemLinks.AppendUtmParameters("/relative", EcosystemLinkPlacement.Toolbar));
+
+    foreach (var placement in Enum.GetValues<EcosystemLinkPlacement>())
+    {
+        var content = placement.ToString().ToLowerInvariant();
+        var expectedQuery = $"utm_source=breadj_windows&utm_medium=client&utm_content={content}";
+        CheckLink(EcosystemLinks.GetMainSiteUrl(placement), "https://www.breadj.com/", expectedQuery, "");
+        CheckLink(EcosystemLinks.GetWebsiteUrl(placement), "https://wallpaper.breadj.com/", expectedQuery, "");
+        CheckLink(
+            EcosystemLinks.AppendUtmParameters(
+                "https://www.breadj.com/?tag=a%26b&tag=c&UTM_SOURCE=old&utm_source=older&utm%5Fmedium=old&utm_content=old#guide", placement),
+            "https://www.breadj.com/", $"tag=a%26b&tag=c&{expectedQuery}", "#guide");
+    }
+
+    static void CheckLink(string url, string expectedBaseUrl, string expectedQuery, string expectedFragment)
+    {
+        var uri = new Uri(url, UriKind.Absolute);
+        Equal(Uri.UriSchemeHttps, uri.Scheme);
+        Equal(expectedBaseUrl, uri.GetLeftPart(UriPartial.Path));
+        Equal($"?{expectedQuery}", uri.Query);
+        Equal(expectedFragment, uri.Fragment);
+    }
 }
 
 static void CheckOnlineWallpaperUrlResolver()
@@ -625,7 +656,6 @@ static string GetCredentialPath(string dataDirectory, Uri apiBaseAddress)
     return Path.Combine(dataDirectory, "ClientAccountTokens." + hash + ".dat");
 }
 
-#if DEBUG
 static void Throws<TException>(Action action) where TException : Exception
 {
     try
@@ -639,7 +669,6 @@ static void Throws<TException>(Action action) where TException : Exception
 
     throw new InvalidOperationException($"Expected {typeof(TException).Name}.");
 }
-#endif
 
 static async Task ThrowsAsync<TException>(Func<Task> action) where TException : Exception
 {

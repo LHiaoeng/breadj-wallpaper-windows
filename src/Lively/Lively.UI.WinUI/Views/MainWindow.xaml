@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:Interactivity="using:Microsoft.Xaml.Interactivity"
     xmlns:animations="using:CommunityToolkit.WinUI.Animations"
+    xmlns:common="using:Lively.Common.Helpers"
     xmlns:converters="using:CommunityToolkit.WinUI.Converters"
     xmlns:customControls="using:Lively.UI.WinUI.UserControls"
     xmlns:customConverters="using:Lively.UI.WinUI.Helpers.Converters"
@@ -44,10 +45,7 @@
 
             <!--  Why? Setting FontIcon Visibility to Collapsed still leaves empty space.  -->
             <DataTemplate x:Key="NavigationMainMenuItemTemplate">
-                <NavigationViewItem
-                    Content="{Binding Name}"
-                    Tag="{Binding PageType}"
-                    Visibility="{Binding DataContext.IsSettingsPage, ElementName=Root, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Reverse}">
+                <NavigationViewItem Content="{Binding Name}" Tag="{Binding PageType}">
                     <NavigationViewItem.InfoBadge>
                         <InfoBadge Visibility="{Binding IsAlert, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" Value="{Binding Alert}" />
                     </NavigationViewItem.InfoBadge>
@@ -57,10 +55,7 @@
                 </NavigationViewItem>
             </DataTemplate>
             <DataTemplate x:Key="NavigationSettingMenuItemTemplate">
-                <NavigationViewItem
-                    Content="{Binding Name}"
-                    Tag="{Binding PageType}"
-                    Visibility="{Binding DataContext.IsSettingsPage, ElementName=Root, Converter={StaticResource BoolToVisibilityConverter}}" />
+                <NavigationViewItem Content="{Binding Name}" Tag="{Binding PageType}" />
             </DataTemplate>
             <helper:NavigationMenuItemTemplateSelector
                 x:Key="NavigationMenuItemTemplateSelector"
@@ -226,6 +221,133 @@
                         <AppBarButton.Icon>
                             <FontIcon Glyph="&#xEB51;" />
                         </AppBarButton.Icon>
+                    </AppBarButton>
+                    <AppBarButton
+                        x:Name="ecosystemBtn"
+                        x:Uid="EcosystemToolbar"
+                        MaxWidth="50"
+                        LabelPosition="Collapsed">
+                        <AppBarButton.Icon>
+                            <FontIcon Glyph="&#xED14;" />
+                        </AppBarButton.Icon>
+                        <AppBarButton.Flyout>
+                            <Flyout
+                                x:Name="EcosystemFlyout"
+                                Closed="EcosystemFlyout_Closed"
+                                Placement="BottomEdgeAlignedRight">
+                                <Flyout.FlyoutPresenterStyle>
+                                    <Style BasedOn="{StaticResource DefaultFlyoutPresenterStyle}" TargetType="FlyoutPresenter">
+                                        <Setter Property="Width" Value="320" />
+                                        <Setter Property="MinWidth" Value="288" />
+                                        <Setter Property="MaxWidth" Value="344" />
+                                        <Setter Property="MaxHeight" Value="560" />
+                                        <Setter Property="Padding" Value="0" />
+                                        <Setter Property="CornerRadius" Value="{ThemeResource OverlayCornerRadius}" />
+                                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                        <Setter Property="ScrollViewer.HorizontalScrollMode" Value="Disabled" />
+                                        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+                                        <Setter Property="ScrollViewer.VerticalScrollMode" Value="Auto" />
+                                        <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto" />
+                                    </Style>
+                                </Flyout.FlyoutPresenterStyle>
+                                <StackPanel MaxWidth="344">
+                                    <customControls:MiniProgramQrControl
+                                        x:Name="EcosystemQrControl"
+                                        Padding="20,18,20,16" />
+                                    <Border Height="1" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+                                    <StackPanel Padding="6,6,6,8" Spacing="2">
+                                        <Button
+                                            x:Uid="EcosystemMainSiteButton"
+                                            MinHeight="44"
+                                            Padding="10,8"
+                                            HorizontalAlignment="Stretch"
+                                            HorizontalContentAlignment="Stretch"
+                                            Background="Transparent"
+                                            BorderThickness="0"
+                                            Click="OpenEcosystemMainSite_Click"
+                                            CornerRadius="{ThemeResource ControlCornerRadius}"
+                                            ToolTipService.ToolTip="{x:Bind common:EcosystemLinks.MainSiteDisplayUrl, Mode=OneTime}">
+                                            <Grid ColumnSpacing="12">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <FontIcon
+                                                    VerticalAlignment="Center"
+                                                    FontSize="16"
+                                                    Glyph="&#xE774;" />
+                                                <StackPanel
+                                                    Grid.Column="1"
+                                                    VerticalAlignment="Center"
+                                                    Spacing="2">
+                                                    <TextBlock
+                                                        x:Name="EcosystemMainSiteTitle"
+                                                        x:Uid="EcosystemMainSiteTitle"
+                                                        Style="{ThemeResource BodyStrongTextBlockStyle}"
+                                                        TextWrapping="WrapWholeWords" />
+                                                    <TextBlock
+                                                        x:Uid="EcosystemMainSiteDescription"
+                                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                        Style="{ThemeResource CaptionTextBlockStyle}"
+                                                        TextWrapping="WrapWholeWords" />
+                                                </StackPanel>
+                                                <FontIcon
+                                                    Grid.Column="2"
+                                                    VerticalAlignment="Center"
+                                                    FontSize="12"
+                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                    Glyph="&#xE8A7;" />
+                                            </Grid>
+                                        </Button>
+                                        <Button
+                                            x:Uid="EcosystemWebsiteButton"
+                                            MinHeight="44"
+                                            Padding="10,8"
+                                            HorizontalAlignment="Stretch"
+                                            HorizontalContentAlignment="Stretch"
+                                            Background="Transparent"
+                                            BorderThickness="0"
+                                            Click="OpenEcosystemWebsite_Click"
+                                            CornerRadius="{ThemeResource ControlCornerRadius}"
+                                            ToolTipService.ToolTip="{x:Bind common:EcosystemLinks.WebsiteDisplayUrl, Mode=OneTime}">
+                                            <Grid ColumnSpacing="12">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <FontIcon
+                                                    VerticalAlignment="Center"
+                                                    FontSize="16"
+                                                    Glyph="&#xEB41;" />
+                                                <StackPanel
+                                                    Grid.Column="1"
+                                                    VerticalAlignment="Center"
+                                                    Spacing="2">
+                                                    <TextBlock
+                                                        x:Name="EcosystemWebsiteTitle"
+                                                        x:Uid="EcosystemWebsiteTitle"
+                                                        Style="{ThemeResource BodyStrongTextBlockStyle}"
+                                                        TextWrapping="WrapWholeWords" />
+                                                    <TextBlock
+                                                        x:Uid="EcosystemWebsiteDescription"
+                                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                        Style="{ThemeResource CaptionTextBlockStyle}"
+                                                        TextWrapping="WrapWholeWords" />
+                                                </StackPanel>
+                                                <FontIcon
+                                                    Grid.Column="2"
+                                                    VerticalAlignment="Center"
+                                                    FontSize="12"
+                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                    Glyph="&#xE8A7;" />
+                                            </Grid>
+                                        </Button>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Flyout>
+                        </AppBarButton.Flyout>
                     </AppBarButton>
                     <AppBarSeparator />
                     <!--  Gallery Authorized  -->

@@ -1,4 +1,6 @@
 ﻿using Lively.Common.Helpers.Pinvoke;
+using Lively.Common;
+using Lively.Common.Helpers;
 using Lively.Common.Services;
 using Lively.Grpc.Client;
 using Lively.Models;
@@ -304,6 +306,20 @@ namespace Lively.UI.WinUI
         private void ClientAccountFlyout_Closed(object sender, object e)
         {
             ClientAccountViewControl.ClearSensitiveInputs();
+        }
+
+        private void EcosystemFlyout_Closed(object sender, object e) => EcosystemQrControl.ResetCopyState();
+
+        private void OpenEcosystemMainSite_Click(object sender, RoutedEventArgs e)
+        {
+            EcosystemFlyout.Hide();
+            LinkUtil.OpenBrowser(EcosystemLinks.GetMainSiteUrl(EcosystemLinkPlacement.Toolbar));
+        }
+
+        private void OpenEcosystemWebsite_Click(object sender, RoutedEventArgs e)
+        {
+            EcosystemFlyout.Hide();
+            LinkUtil.OpenBrowser(EcosystemLinks.GetWebsiteUrl(EcosystemLinkPlacement.Toolbar));
         }
 
         // Ref: https://learn.microsoft.com/en-us/uwp/api/windows.ui.xaml.controls.autosuggestbox?view=winrt-22621

@@ -25,6 +25,8 @@
 
     <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Default">
+            <SolidColorBrush x:Key="QrQuietZoneBackgroundBrush" Color="#FFFFFFFF" />
+            <SolidColorBrush x:Key="QrQuietZoneBorderBrush" Color="#24FFFFFF" />
             <!--  Reinforce Route A BreadJ v1.4 accent brushes in Dark theme  -->
             <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="#FFF8B25D" />
             <SolidColorBrush x:Key="AccentFillColorSecondaryBrush" Opacity="0.9" Color="#FFF8B25D" />
@@ -124,6 +126,8 @@
         </ResourceDictionary>
 
         <ResourceDictionary x:Key="HighContrast">
+            <SolidColorBrush x:Key="QrQuietZoneBackgroundBrush" Color="#FFFFFFFF" />
+            <SolidColorBrush x:Key="QrQuietZoneBorderBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
             <!--  Keep native SystemColor* high-contrast accent rules untouched  -->
             <SolidColorBrush x:Key="AcrylicInAppCustomGridBrush" Color="{ThemeResource SystemColorWindowColor}" />
             <SolidColorBrush x:Key="AcrylicBackgroundCustomBrush" Color="{ThemeResource SystemColorWindowColor}" />
@@ -193,6 +197,8 @@
         </ResourceDictionary>
 
         <ResourceDictionary x:Key="Light">
+            <SolidColorBrush x:Key="QrQuietZoneBackgroundBrush" Color="#FFFFFFFF" />
+            <SolidColorBrush x:Key="QrQuietZoneBorderBrush" Color="#1F000000" />
             <!--  Reinforce Route A BreadJ v1.4 accent brushes in Light theme  -->
             <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="#FFD66912" />
             <SolidColorBrush x:Key="AccentFillColorSecondaryBrush" Opacity="0.9" Color="#FFD66912" />

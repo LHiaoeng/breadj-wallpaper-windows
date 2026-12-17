@@ -35,7 +35,7 @@ winapp find-api --project-dir src/Lively/Lively.UI.WinUI check-property <控件>
 | 进度 / 徽章 / 头像 / 媒体 | `ProgressBar`、`ProgressRing`、`InfoBadge`、`PersonPicture`、`MediaPlayerElement` | 自绘加载动画或自定义状态点 |
 
 2. **共享纯样式**：套用 `Styles/Tokens.xaml`、`Styles/Buttons.xaml`、`Styles/Surfaces.xaml`（不包 `UserControl`）。
-3. **仓库 6 个共享组件**：`WallpaperFilterBar`、`StatusPlaceholder`、`OnlineWallpaperCard`、`ShimmerOverlay`、`WallpaperSkeletonGrid`、`ActionToastBar`。
+3. **仓库共享组件**：`WallpaperFilterBar`、`StatusPlaceholder`、`OnlineWallpaperCard`、`ShimmerOverlay`、`WallpaperSkeletonGrid`、`ActionToastBar`、`MiniProgramQrControl`。
 4. **新建自定义资产**：仅当原生无替代且 **≥ 2 页复用**或具备独立状态机时才建 `UserControl`；新颜色令牌统一入 `Styles/Tokens.xaml` 并覆盖三套主题。
 
 ## 第 3 步：6 态完备核对清单

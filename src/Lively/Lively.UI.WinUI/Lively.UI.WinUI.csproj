@@ -57,6 +57,7 @@
   
   <ItemGroup>
     <None Remove="Assets\banner-lively-1080.jpg" />
+    <None Remove="Assets\qr-miniprogram-lunhuanxianzhi.jpg" />
     <None Remove="Assets\changelog-page-preview.jpg" />
     <None Remove="Assets\CustomIcons.ttf" />
     <None Remove="Assets\folder.png" />
@@ -87,6 +88,7 @@
     <None Remove="UserControls\DisplaySelector.xaml" />
     <None Remove="UserControls\FolderDropdown.xaml" />
     <None Remove="UserControls\FolderView.xaml" />
+    <None Remove="UserControls\MiniProgramQrControl.xaml" />
     <None Remove="Views\LivelyProperty\EyeDropper.xaml" />
     <None Remove="Views\LivelyProperty\LivelyPropertiesTray.xaml" />
     <None Remove="Views\LivelyProperty\LivelyPropertiesView.xaml" />
@@ -263,6 +265,9 @@
     <Page Update="UserControls\FolderDropdown.xaml">
       <Generator>MSBuild:Compile</Generator>
     </Page>
+    <Page Update="UserControls\MiniProgramQrControl.xaml">
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
     <Page Update="UserControls\ColorPickerButton.xaml">
       <Generator>MSBuild:Compile</Generator>
     </Page>
@@ -327,6 +332,9 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Update="Assets\banner-lively-1080.jpg">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Update="Assets\qr-miniprogram-lunhuanxianzhi.jpg">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Page Update="Views\Pages\Gallery\GalleryLoginView.xaml">

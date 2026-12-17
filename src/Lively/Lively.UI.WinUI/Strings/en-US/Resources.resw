@@ -144,7 +144,7 @@ Windows Explorer restarted twice in the last 30 seconds! This may be a conflict 
     <value>Incompatible program found, taskbar theming disabled</value>
   </data>
   <data name="Website.Description" xml:space="preserve">
-    <value>BreadJ Wallpaper releases and downloads</value>
+    <value>Desktop app overview, latest downloads, and release notes</value>
   </data>
   <data name="DescOledScreensaverNotice" xml:space="preserve">
     <value>Most modern LCD and LED displays do not suffer from burn-in issue and therefore any wallpaper can be used as screensaver.
@@ -1586,4 +1586,77 @@ If still not working, close &amp; start BreadJ Wallpaper again/restart Windows.
   <data name="TextUpdateLaunchingInstaller" xml:space="preserve"><value>Verified. Launching installer and restarting...</value></data>
   <data name="TextUpdateDownloadFail" xml:space="preserve"><value>Failed to download the update. Try again or open the download page.</value></data>
   <data name="TextUpdateVerifyFail" xml:space="preserve"><value>Installer SHA-256 verification failed. The temporary file was removed; try again or open the download page.</value></data>
+  <data name="EcosystemToolbar.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Website &amp; Mini Program</value>
+  </data>
+  <data name="EcosystemToolbar.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Website &amp; Mini Program</value>
+  </data>
+  <data name="EcosystemMainSiteButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>BreadJ Main Site</value>
+  </data>
+  <data name="EcosystemWebsiteButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Wallpaper Website</value>
+  </data>
+  <data name="EcosystemToolbar.Label" xml:space="preserve">
+    <value>Website &amp; Mini Program</value>
+  </data>
+  <data name="AboutEcosystemSection.Text" xml:space="preserve">
+    <value>Official &amp; Mini Program</value>
+  </data>
+  <data name="EcosystemMainSiteTitle.Text" xml:space="preserve">
+    <value>BreadJ Main Site</value>
+  </data>
+  <data name="EcosystemMainSiteDescription.Text" xml:space="preserve">
+    <value>LoL HD splash arts, navigation hub, and player tools</value>
+  </data>
+  <data name="EcosystemWebsiteTitle.Text" xml:space="preserve">
+    <value>Wallpaper Website</value>
+  </data>
+  <data name="EcosystemWebsiteDescription.Text" xml:space="preserve">
+    <value>Desktop app overview, latest downloads, and release notes</value>
+  </data>
+  <data name="MiniProgramTitle.Text" xml:space="preserve">
+    <value>轮换先知 (WeChat Mini Program)</value>
+  </data>
+  <data name="MiniProgramDescription.Text" xml:space="preserve">
+    <value>Scan in WeChat for LoL Mythic Shop rotations,
+Chroma arts, TFT Shop, Sanctum &amp; more</value>
+  </data>
+  <data name="MiniProgramQrImage.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>QR code for the 轮换先知 WeChat Mini Program</value>
+  </data>
+  <data name="MiniProgramSearchGuidance" xml:space="preserve">
+    <value>Scan the code in WeChat or copy the name to search in WeChat</value>
+  </data>
+  <data name="MiniProgramCopyName" xml:space="preserve">
+    <value>Copy name</value>
+  </data>
+  <data name="MiniProgramCopied" xml:space="preserve">
+    <value>Copied</value>
+  </data>
+  <data name="MiniProgramCopyFailed" xml:space="preserve">
+    <value>Copy failed, try again</value>
+  </data>
+  <data name="MiniProgramCopyTooltip" xml:space="preserve">
+    <value>Copy Mini Program name "轮换先知"</value>
+  </data>
+  <data name="AboutEcosystemMainSite.Header" xml:space="preserve">
+    <value>BreadJ Main Site</value>
+  </data>
+  <data name="AboutEcosystemMainSite.Description" xml:space="preserve">
+    <value>LoL HD splash arts, navigation hub, and player tools</value>
+  </data>
+  <data name="AboutEcosystemWebsite.Header" xml:space="preserve">
+    <value>Wallpaper Website</value>
+  </data>
+  <data name="AboutEcosystemWebsite.Description" xml:space="preserve">
+    <value>Desktop app overview, latest downloads, and release notes</value>
+  </data>
+  <data name="AboutMiniProgram.Header" xml:space="preserve">
+    <value>轮换先知 (WeChat Mini Program)</value>
+  </data>
+  <data name="AboutMiniProgram.Description" xml:space="preserve">
+    <value>Scan in WeChat for LoL Mythic Shop rotations, Chroma arts, TFT Shop, Sanctum &amp; more</value>
+  </data>
 </root>

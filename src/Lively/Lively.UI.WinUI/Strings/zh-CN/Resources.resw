@@ -144,7 +144,7 @@
     <value>发现不兼容的程序，已停用任务栏个性化主题。</value>
   </data>
   <data name="Website.Description" xml:space="preserve">
-    <value>面包集壁纸发布页与安装包下载</value>
+    <value>客户端介绍、最新版本下载与更新说明</value>
   </data>
   <data name="DescOledScreensaverNotice" xml:space="preserve">
     <value>大多数现代 LCD 和 LED 显示器都不会出现烧屏问题，因此任何壁纸都可以被用作屏幕保护程序。
@@ -1590,4 +1590,77 @@ Grid 网格：利用网格算法更精准地确定暂停时机</value>
   <data name="TextUpdateLaunchingInstaller" xml:space="preserve"><value>校验通过，正在启动安装程序并重启...</value></data>
   <data name="TextUpdateDownloadFail" xml:space="preserve"><value>下载更新失败，请重试或前往官网手动下载。</value></data>
   <data name="TextUpdateVerifyFail" xml:space="preserve"><value>安装包 SHA-256 校验未通过，已自动删除临时文件，请重试或前往官网下载。</value></data>
+  <data name="EcosystemToolbar.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>官网与小程序</value>
+  </data>
+  <data name="EcosystemToolbar.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>官网与小程序</value>
+  </data>
+  <data name="EcosystemMainSiteButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>面包集主站</value>
+  </data>
+  <data name="EcosystemWebsiteButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>壁纸官网</value>
+  </data>
+  <data name="EcosystemToolbar.Label" xml:space="preserve">
+    <value>官网与小程序</value>
+  </data>
+  <data name="AboutEcosystemSection.Text" xml:space="preserve">
+    <value>官方与小程序</value>
+  </data>
+  <data name="EcosystemMainSiteTitle.Text" xml:space="preserve">
+    <value>面包集主站</value>
+  </data>
+  <data name="EcosystemMainSiteDescription.Text" xml:space="preserve">
+    <value>英雄联盟高清原画、光影导航与更多玩家工具</value>
+  </data>
+  <data name="EcosystemWebsiteTitle.Text" xml:space="preserve">
+    <value>壁纸官网</value>
+  </data>
+  <data name="EcosystemWebsiteDescription.Text" xml:space="preserve">
+    <value>客户端介绍、最新版本下载与更新说明</value>
+  </data>
+  <data name="MiniProgramTitle.Text" xml:space="preserve">
+    <value>轮换先知</value>
+  </data>
+  <data name="MiniProgramDescription.Text" xml:space="preserve">
+    <value>微信扫码查英雄联盟神话商城轮换
+臻彩原画 · 云顶商城 · 圣堂等信息</value>
+  </data>
+  <data name="MiniProgramQrImage.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>轮换先知微信小程序码</value>
+  </data>
+  <data name="MiniProgramSearchGuidance" xml:space="preserve">
+    <value>用微信扫码，或复制名称后在微信搜索</value>
+  </data>
+  <data name="MiniProgramCopyName" xml:space="preserve">
+    <value>复制名称</value>
+  </data>
+  <data name="MiniProgramCopied" xml:space="preserve">
+    <value>已复制</value>
+  </data>
+  <data name="MiniProgramCopyFailed" xml:space="preserve">
+    <value>复制失败，请重试</value>
+  </data>
+  <data name="MiniProgramCopyTooltip" xml:space="preserve">
+    <value>复制小程序名称「轮换先知」</value>
+  </data>
+  <data name="AboutEcosystemMainSite.Header" xml:space="preserve">
+    <value>面包集主站</value>
+  </data>
+  <data name="AboutEcosystemMainSite.Description" xml:space="preserve">
+    <value>英雄联盟高清原画、光影导航与更多玩家工具</value>
+  </data>
+  <data name="AboutEcosystemWebsite.Header" xml:space="preserve">
+    <value>壁纸官网</value>
+  </data>
+  <data name="AboutEcosystemWebsite.Description" xml:space="preserve">
+    <value>客户端介绍、最新版本下载与更新说明</value>
+  </data>
+  <data name="AboutMiniProgram.Header" xml:space="preserve">
+    <value>轮换先知</value>
+  </data>
+  <data name="AboutMiniProgram.Description" xml:space="preserve">
+    <value>微信扫码查询英雄联盟神话商城轮换、臻彩原画、云顶商城与圣堂等信息</value>
+  </data>
 </root>

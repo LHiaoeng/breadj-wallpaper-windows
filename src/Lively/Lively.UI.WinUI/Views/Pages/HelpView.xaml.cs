@@ -1,4 +1,5 @@
 ﻿using Lively.Common;
+using Lively.Common.Helpers;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
@@ -29,7 +30,7 @@ namespace Lively.UI.WinUI.Views.Pages
             this.InitializeComponent();
         }
 
-        private void WebsiteCard_Click(object sender, RoutedEventArgs e) => LinkUtil.OpenBrowser(Constants.ApplicationType.ReleasesPageUrl);
+        private void WebsiteCard_Click(object sender, RoutedEventArgs e) => LinkUtil.OpenBrowser(EcosystemLinks.GetWebsiteUrl(EcosystemLinkPlacement.Help));
 
         private void DocumentationCard_Click(object sender, RoutedEventArgs e) => LinkUtil.OpenBrowser(Constants.ApplicationType.DocumentationUrl);
 
