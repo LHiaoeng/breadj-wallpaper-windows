@@ -24,6 +24,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Resolve and validate 4-part version
         id: meta
@@ -126,6 +128,7 @@ jobs:
           path: |
             artifacts/release/${{ steps.meta.outputs.version }}/output/BreadJWallpaper_${{ steps.meta.outputs.version }}_x64.exe
             artifacts/release/${{ steps.meta.outputs.version }}/output/SHA256SUMS.txt
+            artifacts/release/${{ steps.meta.outputs.version }}/output/changelog.txt
             artifacts/release/${{ steps.meta.outputs.version }}/output/release-notes-${{ steps.meta.outputs.version }}.md
             artifacts/release/${{ steps.meta.outputs.version }}/output/stage-manifest.json
           retention-days: 30
@@ -142,6 +145,7 @@ jobs:
           $outDir = "artifacts/release/$ver/output"
           $installer = "$outDir/BreadJWallpaper_${ver}_x64.exe"
           $checksums = "$outDir/SHA256SUMS.txt"
+          $changelogFile = "$outDir/changelog.txt"
           $notesFile = "$outDir/release-notes-$ver.md"
 
           $tagRef = "refs/tags/$tag"
@@ -174,12 +178,16 @@ jobs:
             if (-not $tagCommit -and $releaseInfo.targetCommitish -ne $env:GITHUB_SHA) {
               throw "Draft $tag targets '$($releaseInfo.targetCommitish)', but this run built $env:GITHUB_SHA."
             }
-            Write-Host "Draft release $tag already exists; updating assets with --clobber."
-            gh release upload $tag $installer $checksums --clobber
+            Write-Host "Draft release $tag already exists; updating assets and release notes."
+            gh release upload $tag $installer $checksums $changelogFile --clobber
+            if ($LASTEXITCODE -ne 0) {
+              throw "Could not update assets for draft $tag."
+            }
+            gh release edit $tag --title "面包集壁纸 Windows $tag" --notes-file $notesFile
           } else {
-            gh release create $tag $installer $checksums `
+            gh release create $tag $installer $checksums $changelogFile `
               --draft `
               --target $env:GITHUB_SHA `
-              --title "面包集壁纸 $tag" `
+              --title "面包集壁纸 Windows $tag" `
               --notes-file $notesFile
           }

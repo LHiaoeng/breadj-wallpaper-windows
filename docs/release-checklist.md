@@ -49,10 +49,10 @@
 
 正式发版默认全程由 CI 出包，确保 GitHub Release、百度网盘、阿里云盘与 `latest.json` 共享同一份安装包与 SHA-256；执行任何打包或发布操作前，Agent 须先向用户核对以下 4 步顺序：
 
-1. **合入 `master` 并触发 CI 出 Draft**：将发版代码合入 `master` 并推送；在 GitHub 进入 **Actions → Release Windows x64 Installer → Run workflow** 输入 4 段版本号（或推送 `vX.Y.Z.W` tag）。等待工作流全绿完成 `.NET 9` Release 构建、刷新 `Plugins\UI` 与 `Plugins\Mpv`、Inno Setup 打包、`scripts/verify-release-installer.ps1` 门禁，并生成 **Draft Release**（含 `BreadJWallpaper_{ver}_x64.exe` 与 `SHA256SUMS.txt`）。同版本重跑须选中已有 tag 或草稿指向的提交；从其他提交打包时递增版本号。
+1. **更新日志并触发 CI**：在 [`CHANGELOG.md`](../CHANGELOG.md) 顶部新增当前版本的 `## v{Version}` 小节，填写面向用户的简体中文更新内容。将更新日志和发版代码合入 `master` 并推送，在 GitHub 进入 **Actions → Release Windows x64 Installer → Run workflow** 输入 4 段版本号（或推送 `vX.Y.Z.W` tag）。CI 构建并校验安装包，从对应小节生成 `changelog.txt` 和中文 Draft Release 正文，随草稿上传安装包、`SHA256SUMS.txt` 与 `changelog.txt`。同版本重跑须选中已有 tag 或草稿指向的提交。从其他提交打包时递增版本号。
 2. **下载 CI 制品并归档到双网盘**：从该 Draft Release 下载 `BreadJWallpaper_{ver}_x64.exe` 与 `SHA256SUMS.txt` 存入 `D:\breadj\releases\{ver}\`（核对本地 `Get-FileHash` 与 `SHA256SUMS.txt` 一致）；在 117 线上管理后台「Windows 发版」上传归档至百度网盘与阿里云盘的 `BreadJWallpaper/releases/windows-x64/v{ver}/`，随后在两家网盘官方页面创建分享链接与提取码（严禁调用非官方接口或由后端吐网盘临时直链）。
-3. **编写更新内容并发布线上 `latest.json`**：先基于 `git log v<上一版本>..HEAD` 整理面向用户的简体中文更新日志（按功能新增、体验优化、问题修复分组，避免留空或直接照搬内部提交信息）；随后在线上管理后台粘贴分享文案（自动识别链接与提取码）并填入该更新日志，点击「发布 `latest.json`」原子写入 117 服务器 `C:/nginx-1.27.0/html/_shared/releases/windows/latest.json`（独立于 TeamCity 原子切换的 `html/wallpaper` NTFS Junction）。验证 `https://wallpaper.breadj.com/releases/windows/latest.json` 返回 `HTTP 200`、带 `Cache-Control: no-cache, max-age=0`，且 `version`、`fileSizeBytes`、`sha256`、`changelog` 均完整无误。
-4. **公开 GitHub Release 并落盘记录**：完成第 3 节人工验收后，回到 GitHub 将该 Draft Release 填入与 `latest.json` 口径一致的中文发布说明（含本次更新内容、官网/网盘下载入口、Windows 未知发布者提示与 PowerShell SHA-256 核对命令），确认未勾选 Pre-release、勾选 Latest 后点击 **Publish release**；复核匿名下载与 `SHA256SUMS.txt` 一致，并在 `D:\breadj\releases\{ver}\release-record.zh-CN.md` 归档发布记录。
+3. **导入更新日志并发布线上 `latest.json`**：在 117 线上管理后台「Windows 发版」点击「从仓库拉取」，读取 `CHANGELOG.md` 对应版本的内容，也可导入 CI 生成的 `changelog.txt`。粘贴网盘分享文案后点击「发布 `latest.json`」，原子写入 117 服务器 `C:/nginx-1.27.0/html/_shared/releases/windows/latest.json`。验证线上清单返回 `HTTP 200`、带 `Cache-Control: no-cache, max-age=0`，且 `version`、`fileSizeBytes`、`sha256`、`changelog` 均完整无误。
+4. **公开 GitHub Release 并落盘记录**：完成第 3 节人工验收后，核对 CI 生成的 Draft Release 正文与 `latest.json` 的更新内容一致，并检查官网下载入口、Windows 安全提示和 SHA-256。确认未勾选 Pre-release、勾选 Latest 后点击 **Publish release**。复核匿名下载的安装包与 `SHA256SUMS.txt` 一致，并在 `D:\breadj\releases\{ver}\release-record.zh-CN.md` 归档发布记录。
 
 （可选代码签名）在仓库 Secrets 中配置 `WINDOWS_SIGN_PFX_BASE64`（`.pfx` Base64）与 `WINDOWS_SIGN_PFX_PASSWORD`，CI 会自动签名并在门禁启用 `-RequireSigned`，且在 `always()` 步骤清理临时证书。
 

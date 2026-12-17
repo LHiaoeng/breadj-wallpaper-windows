@@ -45,6 +45,45 @@ function Resolve-RepoRoot {
     return (Resolve-Path (Join-Path $scriptDir "..")).Path
 }
 
+function Get-ReleaseChangelogText([string]$RepoRoot, [string]$Version) {
+    $changelogPath = Join-Path $RepoRoot "CHANGELOG.md"
+    if (Test-Path -LiteralPath $changelogPath -PathType Leaf) {
+        $versionHeading = "(?i)^##\s+v?$([regex]::Escape($Version))(?:\s|$|\()"
+        $found = $false
+        $lines = [System.Collections.Generic.List[string]]::new()
+        foreach ($line in (Get-Content -LiteralPath $changelogPath -Encoding UTF8)) {
+            if (-not $found) {
+                $found = $line -match $versionHeading
+                continue
+            }
+            if ($line -match '^##\s+') { break }
+            if ($lines.Count -gt 0 -or -not [string]::IsNullOrWhiteSpace($line)) {
+                $lines.Add($line)
+            }
+        }
+        while ($lines.Count -gt 0 -and [string]::IsNullOrWhiteSpace($lines[$lines.Count - 1])) {
+            $lines.RemoveAt($lines.Count - 1)
+        }
+        if ($lines.Count -gt 0) { return ($lines -join "`n") }
+    }
+
+    if (Get-Command git -CommandType Application -ErrorAction SilentlyContinue) {
+        $ErrorActionPreference = "SilentlyContinue"
+        $savedExitCode = Get-Variable LASTEXITCODE -Scope Global -ValueOnly
+        try {
+            $previousTag = git -C $RepoRoot describe --tags --abbrev=0 --match "v*.*.*.*" 'HEAD^' 2>$null
+            $range = if ($LASTEXITCODE -eq 0 -and $previousTag) { "$previousTag..HEAD" } else { "HEAD" }
+            $subjects = git -C $RepoRoot log --no-merges '--pretty=format:- %s' -n 20 $range -- 2>$null
+            if ($LASTEXITCODE -eq 0 -and $subjects) { return ($subjects -join "`n") }
+        } finally {
+            # Keep optional Git failures from becoming the caller's process exit code.
+            $global:LASTEXITCODE = $savedExitCode
+        }
+    }
+
+    return "- 常规体验优化与问题修复。"
+}
+
 function Get-DefaultVersion([string]$LivelyCsprojPath) {
     [xml]$xml = Get-Content -LiteralPath $LivelyCsprojPath -Raw -Encoding UTF8
     $node = $xml.SelectSingleNode("//PropertyGroup/AssemblyVersion")
@@ -464,9 +503,9 @@ if (-not (Test-Path -LiteralPath $installerPath) -or ((Get-Item -LiteralPath $in
     throw "Expected installer not produced: $installerPath"
 }
 
-# 8. Generate SHA256SUMS.txt & Chinese Release Notes template
+# 8. Generate SHA256SUMS.txt & Chinese Release Notes
 Write-StageManifest
-Write-Step "Generating SHA256SUMS.txt and Release Notes template"
+Write-Step "Generating SHA256SUMS.txt, changelog.txt and Release Notes"
 $installerHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $installerPath).Hash.ToLowerInvariant()
 $installerSizeMb = [math]::Round((Get-Item -LiteralPath $installerPath).Length / 1MB, 2)
 $shaSumsPath = Join-Path $outDir "SHA256SUMS.txt"
@@ -478,29 +517,39 @@ $signStatusNote = if ($isSigned) {
     '本安装包尚未进行代码签名，首次安装时 Windows SmartScreen 可能会提示「Windows 已保护你的电脑」，请核对下方 SHA-256 校验值后选择「仍要运行」。'
 }
 
+$changelogBody = Get-ReleaseChangelogText -RepoRoot $repoRoot -Version $Version
+$changelogPath = Join-Path $outDir "changelog.txt"
+$utf8NoBom = [System.Text.UTF8Encoding]::new($false)
+[System.IO.File]::WriteAllText($changelogPath, $changelogBody + "`n", $utf8NoBom)
+
 $notesPath = Join-Path $outDir "release-notes-$Version.md"
 $notesContent = @"
-## 面包集壁纸 v$Version (Windows x64)
+# 面包集壁纸 Windows v$Version
 
-### 更新亮点
-- 请在此补充本次版本的功能更新与体验优化。
+## 本次更新
 
-### 修复项
-- 请在此补充本次版本修复的问题。
+$changelogBody
 
-### 安装与升级说明
+## 下载与安装
+
+- 推荐前往[官网下载页](https://wallpaper.breadj.com/#download)，通过百度网盘或阿里云盘下载安装包。也可从下方 Assets 下载 ``$expectedInstallerName``（约 $installerSizeMb MB），无需下载 Source code。
 - **系统要求**：Windows 10 1903 (18362) 或 Windows 11 (64 位 x64)。
-- **覆盖升级**：直接运行 ``$expectedInstallerName`` 即可原地升级，已保存的本地壁纸、应用设置与账号登录状态会自动保留（升级前将提示退出正在运行的面包集壁纸）。
-- **签名提示**：$signStatusNote
+- 支持全新安装和原地覆盖升级。覆盖升级会保留本地壁纸、应用设置和账号登录状态，安装程序会提示退出正在运行的面包集壁纸。
+- **Windows 安全提示**：$signStatusNote
 
-### 校验信息
-- **安装包**：``$expectedInstallerName``（约 $installerSizeMb MB）
-- **SHA-256**：``$installerHash``
+在安装包所在目录运行 PowerShell，核对 SHA-256：
+
+~~~powershell
+Get-FileHash .\$expectedInstallerName -Algorithm SHA256
+~~~
+
+预期 SHA-256：``$installerHash``
 "@
-$notesContent | Set-Content -LiteralPath $notesPath -Encoding UTF8
+[System.IO.File]::WriteAllText($notesPath, $notesContent + "`n", $utf8NoBom)
 
 Write-Step "Release packaging complete!"
 Write-Host "  Installer : $installerPath ($installerSizeMb MB)" -ForegroundColor Green
 Write-Host "  SHA-256   : $installerHash" -ForegroundColor Green
 Write-Host "  Checksums : $shaSumsPath"
+Write-Host "  Changelog : $changelogPath"
 Write-Host "  Notes     : $notesPath"
