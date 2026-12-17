@@ -64,6 +64,10 @@ Git 提交标题使用简体中文，按 [Git Emoji 指南](https://www.ballcat.
 
 采用 single-context 布局；探索代码前，阅读 `docs/agents/domain.md`。
 
+### 发版与打包
+
+正式发版默认由 GitHub Actions CI 出包，确保百度网盘、阿里云盘与 GitHub 共享同一份 SHA-256；准备发版、打正式安装包或发布 `latest.json` 前，先读 `docs/release-checklist.md` 并先向用户列出 CI 优先发版步骤，再执行构建或发布操作。
+
 ### WinUI 界面
 
 - **修改或审查 UI**（`Lively.UI.WinUI/`、共享视图模型或 `.resw`）：先读 `docs/design/windows-ui-guidelines.md`；修改共享模式（筛选栏、卡片、操作反馈、首屏加载、品牌登录/回调页）时同步核查同类页面与联动入口，并同步更新过时的 `docs/design/` 文档。
