@@ -24,7 +24,8 @@ param(
     [string]$IsccPath,
     [string]$SignPfxPath,
     [string]$SignPfxPassword,
-    [string]$TimestampUrl = "http://timestamp.digicert.com"
+    [string]$TimestampUrl = "http://timestamp.digicert.com",
+    [switch]$RequireChangelog
 )
 
 Set-StrictMode -Version Latest
@@ -45,10 +46,11 @@ function Resolve-RepoRoot {
     return (Resolve-Path (Join-Path $scriptDir "..")).Path
 }
 
-function Get-ReleaseChangelogText([string]$RepoRoot, [string]$Version) {
+function Get-ReleaseChangelogText([string]$RepoRoot, [string]$Version, [switch]$RequireChangelog) {
     $changelogPath = Join-Path $RepoRoot "CHANGELOG.md"
     if (Test-Path -LiteralPath $changelogPath -PathType Leaf) {
-        $versionHeading = "(?i)^##\s+v?$([regex]::Escape($Version))(?:\s|$|\()"
+        $versionPrefix = if ($RequireChangelog) { 'v' } else { 'v?' }
+        $versionHeading = "(?i)^##\s+${versionPrefix}$([regex]::Escape($Version))(?:\s|$|\()"
         $found = $false
         $lines = [System.Collections.Generic.List[string]]::new()
         foreach ($line in (Get-Content -LiteralPath $changelogPath -Encoding UTF8)) {
@@ -67,17 +69,29 @@ function Get-ReleaseChangelogText([string]$RepoRoot, [string]$Version) {
         if ($lines.Count -gt 0) { return ($lines -join "`n") }
     }
 
+    if ($RequireChangelog) {
+        throw "CHANGELOG.md 缺少版本 v$Version 的非空更新日志章节，请先补充后再触发正式 CI 发版。"
+    }
+
     if (Get-Command git -CommandType Application -ErrorAction SilentlyContinue) {
         $ErrorActionPreference = "SilentlyContinue"
-        $savedExitCode = Get-Variable LASTEXITCODE -Scope Global -ValueOnly
+        $exitCodeVariable = Get-Variable LASTEXITCODE -Scope Global -ErrorAction SilentlyContinue
+        $savedExitCode = if ($null -ne $exitCodeVariable) { $exitCodeVariable.Value }
+        $savedOutputEncoding = [Console]::OutputEncoding
         try {
+            [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
             $previousTag = git -C $RepoRoot describe --tags --abbrev=0 --match "v*.*.*.*" 'HEAD^' 2>$null
             $range = if ($LASTEXITCODE -eq 0 -and $previousTag) { "$previousTag..HEAD" } else { "HEAD" }
-            $subjects = git -C $RepoRoot log --no-merges '--pretty=format:- %s' -n 20 $range -- 2>$null
+            $subjects = git -C $RepoRoot -c i18n.logOutputEncoding=utf-8 log --no-merges '--pretty=format:- %s' -n 20 $range -- 2>$null
             if ($LASTEXITCODE -eq 0 -and $subjects) { return ($subjects -join "`n") }
         } finally {
             # Keep optional Git failures from becoming the caller's process exit code.
-            $global:LASTEXITCODE = $savedExitCode
+            if ($null -ne $exitCodeVariable) {
+                $global:LASTEXITCODE = $savedExitCode
+            } else {
+                Remove-Variable LASTEXITCODE -Scope Global -ErrorAction SilentlyContinue
+            }
+            [Console]::OutputEncoding = $savedOutputEncoding
         }
     }
 
@@ -261,6 +275,10 @@ if ([string]::IsNullOrWhiteSpace($Version)) {
 }
 if ($Version -notmatch "^\d+\.\d+\.\d+\.\d+$") {
     throw "Version '$Version' must be a 4-part version (X.Y.Z.W), required by GithubUtil.GetVersion."
+}
+
+if ($RequireChangelog) {
+    Get-ReleaseChangelogText -RepoRoot $repoRoot -Version $Version -RequireChangelog:$RequireChangelog | Out-Null
 }
 
 if ([string]::IsNullOrWhiteSpace($OutputRoot)) {
@@ -517,7 +535,7 @@ $signStatusNote = if ($isSigned) {
     '本安装包尚未进行代码签名，首次安装时 Windows SmartScreen 可能会提示「Windows 已保护你的电脑」，请核对下方 SHA-256 校验值后选择「仍要运行」。'
 }
 
-$changelogBody = Get-ReleaseChangelogText -RepoRoot $repoRoot -Version $Version
+$changelogBody = Get-ReleaseChangelogText -RepoRoot $repoRoot -Version $Version -RequireChangelog:$RequireChangelog
 $changelogPath = Join-Path $outDir "changelog.txt"
 $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
 [System.IO.File]::WriteAllText($changelogPath, $changelogBody + "`n", $utf8NoBom)

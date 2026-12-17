@@ -1,6 +1,6 @@
 # 更新日志
 
-本文件作为面包集壁纸 Windows 版本的更新日志单一事实源，供 GitHub Releases、`latest.json`、官网下载页与客户端更新提示共同复用。
+本文件作为面包集壁纸 Windows 版本的更新日志单一事实源，供 GitHub Releases、`latest.json` 与官网下载页共同复用（客户端更新提示引导用户前往官网查看完整日志）。
 
 ## v2.2.3.0
 

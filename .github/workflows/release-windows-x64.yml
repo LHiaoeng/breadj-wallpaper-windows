@@ -14,6 +14,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: release-windows-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build-and-draft-release:
     runs-on: windows-latest
@@ -97,7 +101,7 @@ jobs:
             $buildArgs.SignPfxPath = $env:SIGN_PFX_PATH
             $buildArgs.SignPfxPassword = $env:SIGN_PFX_PWD
           }
-          & .\scripts\build-release-installer.ps1 @buildArgs
+          & .\scripts\build-release-installer.ps1 @buildArgs -RequireChangelog
 
       - name: Verify installer contract, SHA-256, and signature
         shell: pwsh
