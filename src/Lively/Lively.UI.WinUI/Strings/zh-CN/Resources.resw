@@ -1624,8 +1624,8 @@ Grid 网格：利用网格算法更精准地确定暂停时机</value>
     <value>轮换先知</value>
   </data>
   <data name="MiniProgramDescription.Text" xml:space="preserve">
-    <value>微信扫码查英雄联盟神话商城轮换
-臻彩原画 · 云顶商城 · 圣堂等信息</value>
+    <value>联盟轮换与活动，掌上一眼先知&#10;神话商城 · 臻彩原画 · 云顶商城 · 圣堂 · 通行证 · 联盟日历</value>
+
   </data>
   <data name="MiniProgramQrImage.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>轮换先知微信小程序码</value>
@@ -1661,6 +1661,6 @@ Grid 网格：利用网格算法更精准地确定暂停时机</value>
     <value>轮换先知</value>
   </data>
   <data name="AboutMiniProgram.Description" xml:space="preserve">
-    <value>微信扫码查询英雄联盟神话商城轮换、臻彩原画、云顶商城与圣堂等信息</value>
+    <value>联盟轮换与活动，掌上一眼先知 · 神话商城 · 臻彩原画 · 云顶商城 · 圣堂 · 通行证 · 联盟日历</value>
   </data>
 </root>

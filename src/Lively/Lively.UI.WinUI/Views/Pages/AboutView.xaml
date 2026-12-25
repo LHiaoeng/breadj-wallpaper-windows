@@ -179,7 +179,28 @@
                         </controls:SettingsExpander.HeaderIcon>
                         <controls:SettingsExpander.Items>
                             <controls:SettingsCard ContentAlignment="Left" HorizontalContentAlignment="Stretch">
-                                <usercontrols:MiniProgramQrControl IsHorizontal="True" ShowTitle="False" />
+                                <StackPanel Spacing="12">
+                                    <usercontrols:MiniProgramQrControl IsHorizontal="True" ShowTitle="False" />
+                                    <Border
+                                        Padding="8,6"
+                                        HorizontalAlignment="Left"
+                                        Background="{ThemeResource QrQuietZoneBackgroundBrush}"
+                                        BorderBrush="{ThemeResource QrQuietZoneBorderBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="{StaticResource BreadJCornerRadiusMedium}"
+                                        HighContrastAdjustment="None">
+                                        <Image
+                                            MaxWidth="320"
+                                            Stretch="Uniform"
+                                            AutomationProperties.Name="微信搜一搜 轮换先知">
+                                            <Image.Source>
+                                                <BitmapImage
+                                                    DecodePixelWidth="640"
+                                                    UriSource="ms-appx:///Assets/promo-miniprogram-search-bar.jpg" />
+                                            </Image.Source>
+                                        </Image>
+                                    </Border>
+                                </StackPanel>
                             </controls:SettingsCard>
                         </controls:SettingsExpander.Items>
                     </controls:SettingsExpander>

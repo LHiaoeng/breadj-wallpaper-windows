@@ -1620,8 +1620,8 @@ If still not working, close &amp; start BreadJ Wallpaper again/restart Windows.
     <value>轮换先知 (WeChat Mini Program)</value>
   </data>
   <data name="MiniProgramDescription.Text" xml:space="preserve">
-    <value>Scan in WeChat for LoL Mythic Shop rotations,
-Chroma arts, TFT Shop, Sanctum &amp; more</value>
+    <value>LoL rotations &amp; events at a glance
+Mythic Shop · Prestige Chromas · TFT Shop · Sanctum · Pass · Calendar</value>
   </data>
   <data name="MiniProgramQrImage.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>QR code for the 轮换先知 WeChat Mini Program</value>
@@ -1657,6 +1657,6 @@ Chroma arts, TFT Shop, Sanctum &amp; more</value>
     <value>轮换先知 (WeChat Mini Program)</value>
   </data>
   <data name="AboutMiniProgram.Description" xml:space="preserve">
-    <value>Scan in WeChat for LoL Mythic Shop rotations, Chroma arts, TFT Shop, Sanctum &amp; more</value>
+    <value>LoL rotations &amp; events at a glance · Mythic Shop · Prestige Chromas · TFT Shop · Sanctum · Pass · Calendar</value>
   </data>
 </root>
